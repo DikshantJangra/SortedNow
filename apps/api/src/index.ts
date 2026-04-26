@@ -37,9 +37,6 @@ app.use('*', sessionMiddleware);
 // Routes
 app.route('/api', routes);
 
-// API Documentation with Scalar
-setupScalar(app);
-
 // Health check
 app.get('/', (c) => {
   const user = c.get('user');
@@ -50,6 +47,9 @@ app.get('/', (c) => {
     authenticated: !!user,
   });
 });
+
+// API Documentation with Scalar - must be after routes
+setupScalar(app);
 
 const port = Number(process.env.PORT) || 3000;
 const host = '0.0.0.0'; // Important for Docker/Render

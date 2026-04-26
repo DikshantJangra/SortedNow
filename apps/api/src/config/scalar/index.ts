@@ -2,7 +2,7 @@ import { apiReference } from '@scalar/hono-api-reference';
 import type { Hono } from 'hono';
 import { authPaths } from './auth';
 
-export function setupScalar(app: Hono) {
+export function setupScalar(app: any) {
   app.get(
     '/docs',
     apiReference({
@@ -17,31 +17,13 @@ export function setupScalar(app: Hono) {
           },
         },
       },
-      defaultOpenAllTags: true,
-      expandAllResponses: true,
       layout: 'modern',
       theme: 'deepSpace',
-      defaultOpenFirstTag: false,
-      hideClientButton: false,
-      showSidebar: true,
-      showDeveloperTools: 'never',
-      showToolbar: false,
-      operationTitleSource: 'summary',
-      persistAuth: false,
-      isEditable: false,
-      hideModels: false,
-      hideTestRequestButton: false,
-      hideSearch: false,
-      showOperationId: false,
-      hideDarkModeToggle: false,
-      withDefaultFonts: true,
-      expandAllModelSections: false,
-      hideDownloadButton: false,
     })
   );
 
   // OpenAPI spec endpoint
-  app.get('/openapi.json', (c) => {
+  app.get('/openapi.json', (c: any) => {
     return c.json({
       openapi: '3.1.0',
       info: {
