@@ -4,9 +4,9 @@ import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import 'dotenv/config';
 
-import { routes } from './routes';
-import { setupScalar } from './config/scalar';
-import { sessionMiddleware } from './middleware/session';
+import { routes } from './routes/index.js';
+import { setupScalar } from './config/scalar/index.js';
+import { sessionMiddleware } from './middleware/session.js';
 
 type Variables = {
   user: any | null;

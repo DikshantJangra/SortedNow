@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
-import { authRoutes } from './auth';
-import { apiRoutes } from './api';
-import { testEmailRoutes } from './test-email';
+import { authRoutes } from './auth.js';
+import { apiRoutes } from './api.js';
+import { testEmailRoutes } from './test-email.js';
 
 type Variables = {
   user: any | null;

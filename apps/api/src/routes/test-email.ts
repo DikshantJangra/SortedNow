@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
-import { sendEmail } from '../lib/email/resend';
-import { getVerificationEmailTemplate } from '../lib/email/templates/verification';
-import { logger } from '../lib/logger';
+import { sendEmail } from '../lib/email/resend.js';
+import { getVerificationEmailTemplate } from '../lib/email/templates/verification.js';
+import { logger } from '../lib/logger.js';
 
 export const testEmailRoutes = new Hono();
 

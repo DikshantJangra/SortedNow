@@ -1,5 +1,5 @@
 import type { Context, Next } from 'hono';
-import { getAuth } from '../controllers/auth/better-auth';
+import { getAuth } from '../controllers/auth/better-auth.js';
 
 export async function sessionMiddleware(c: Context, next: Next) {
   const auth = await getAuth();

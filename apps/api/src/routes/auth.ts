@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { getAuth } from '../controllers/auth/better-auth';
+import { getAuth } from '../controllers/auth/better-auth.js';
 
 export const authRoutes = new Hono();
 

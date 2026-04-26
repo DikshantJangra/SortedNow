@@ -1,10 +1,10 @@
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
-import { getDB, getClient } from '../../db';
-import { sendEmail } from '../../lib/email/resend';
-import { getVerificationEmailTemplate } from '../../lib/email/templates/verification';
-import { getResetPasswordEmailTemplate } from '../../lib/email/templates/reset-password';
-import { logger } from '../../lib/logger';
+import { getDB, getClient } from '../../db/index.js';
+import { sendEmail } from '../../lib/email/resend.js';
+import { getVerificationEmailTemplate } from '../../lib/email/templates/verification.js';
+import { getResetPasswordEmailTemplate } from '../../lib/email/templates/reset-password.js';
+import { logger } from '../../lib/logger.js';
 
 // Initialize auth with async database connection
 const initAuth = async () => {

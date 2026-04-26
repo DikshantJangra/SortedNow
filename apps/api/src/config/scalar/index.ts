@@ -1,6 +1,6 @@
 import { apiReference } from '@scalar/hono-api-reference';
 import type { Hono } from 'hono';
-import { authPaths } from './auth';
+import { authPaths } from './auth.js';
 
 export function setupScalar(app: any) {
   app.get(

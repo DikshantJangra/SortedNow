@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { getDB } from '../db';
+import { getDB } from '../db/index.js';
 
 type Variables = {
   user: any | null;
