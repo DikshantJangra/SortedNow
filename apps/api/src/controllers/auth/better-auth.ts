@@ -1,0 +1,48 @@
+import { betterAuth } from 'better-auth';
+import { mongodbAdapter } from '@better-auth/mongo-adapter';
+import { getDB, getClient } from '../../db';
+import { sendEmail } from '../../lib/email/resend';
+import { getVerificationEmailTemplate } from '../../lib/email/templates/verification';
+import { getResetPasswordEmailTemplate } from '../../lib/email/templates/reset-password';
+import { logger } from '../../lib/logger';
+
+// Initialize auth with async database connection
+const initAuth = async () => {
+  const db = await getDB();
+  const client = await getClient();
+
+  logger.info('🔐 Initializing Better Auth with email verification');
+
+  const authInstance = betterAuth({
+    secret: process.env.BETTER_AUTH_SECRET || 'default-secret-change-in-production',
+    baseURL: process.env.BETTER_AUTH_URL || 'http://localhost:3000',
+    database: mongodbAdapter(db, { client }),
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: async ({ user, url, token }) => {
+        logger.info({ email: user.email, url, token }, '🔔 Email verification triggered');
+        const html = getVerificationEmailTemplate(url, user.name);
+        const result = await sendEmail({
+          to: user.email,
+          subject: 'Verify your email address',
+          html,
+        });
+        logger.info({ result }, '📬 Verification email sent');
+      },
+    },
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: true,
+    },
+  });
+
+  logger.info('✅ Better Auth initialized successfully');
+  return authInstance;
+};
+
+// Export a promise that resolves to the auth instance
+export const authPromise = initAuth();
+
+// For convenience, export a function to get the auth instance
+export const getAuth = async () => await authPromise;
