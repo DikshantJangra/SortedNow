@@ -1,6 +1,9 @@
 import { apiReference } from '@scalar/hono-api-reference';
 import type { Hono } from 'hono';
 import { authPaths } from './auth.js';
+import { adminPaths } from './admin.js';
+import { userPaths } from './user.js';
+import { categoryPaths } from './category.js';
 
 export function setupScalar(app: any) {
   app.get(
@@ -29,7 +32,7 @@ export function setupScalar(app: any) {
       info: {
         title: 'Electrical and Plumbing Services API',
         version: '1.0.0',
-        description: 'API for managing electrical and plumbing services and  booking ',
+        description: 'API for managing electrical and plumbing services with Better Auth and Admin features',
       },
       servers: [
         {
@@ -49,12 +52,16 @@ export function setupScalar(app: any) {
           },
         },
         ...authPaths,
+        ...userPaths,
+        ...adminPaths,
+        ...categoryPaths,
       },
       components: {
         securitySchemes: {
           bearerAuth: {
             type: 'http',
             scheme: 'bearer',
+            description: 'Enter your JWT token from sign-in response',
           },
         },
       },

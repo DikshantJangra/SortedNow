@@ -13,11 +13,6 @@ export async function sendEmail({
   html: string;
 }) {
   logger.info({ to, subject }, '📧 Attempting to send email');
-  logger.info({ 
-    apiKeySet: !!process.env.RESEND_API_KEY,
-    from: process.env.EMAIL_FROM 
-  }, '📧 Email configuration');
-  
   try {
     const data = await resend.emails.send({
       from: process.env.EMAIL_FROM || 'onboarding@resend.dev',

@@ -1,9 +1,9 @@
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
+import { admin } from 'better-auth/plugins';
 import { getDB, getClient } from '../../db/index.js';
 import { sendEmail } from '../../lib/email/resend.js';
 import { getVerificationEmailTemplate } from '../../lib/email/templates/verification.js';
-import { getResetPasswordEmailTemplate } from '../../lib/email/templates/reset-password.js';
 import { logger } from '../../lib/logger.js';
 
 // Initialize auth with async database connection
@@ -11,7 +11,7 @@ const initAuth = async () => {
   const db = await getDB();
   const client = await getClient();
 
-  logger.info('🔐 Initializing Better Auth with email verification');
+  logger.info('🔐 Initializing Better Auth with admin plugin');
 
   const authInstance = betterAuth({
     secret: process.env.BETTER_AUTH_SECRET || 'default-secret-change-in-production',
@@ -35,9 +35,14 @@ const initAuth = async () => {
       enabled: true,
       requireEmailVerification: true,
     },
+    plugins: [
+      admin({
+        defaultRole: 'user',
+      }),
+    ],
   });
 
-  logger.info('✅ Better Auth initialized successfully');
+  logger.info('✅ Better Auth initialized successfully with admin plugin');
   return authInstance;
 };
 

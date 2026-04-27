@@ -7,6 +7,7 @@ import 'dotenv/config';
 import { routes } from './routes/index.js';
 import { setupScalar } from './config/scalar/index.js';
 import { sessionMiddleware } from './middleware/session.js';
+import { seedAdmin } from './db/seed.js';
 
 type Variables = {
   user: any | null;
@@ -54,11 +55,14 @@ setupScalar(app);
 const port = Number(process.env.PORT) || 3000;
 const host = '0.0.0.0'; // Important for Docker/Render
 
-console.log(`Server is running on http://localhost:${port}`);
-console.log(`API Documentation available at http://localhost:${port}/docs`);
+// Seed admin user on startup
+seedAdmin().then(() => {
+  console.log(`Server is running on http://localhost:${port}`);
+  console.log(`API Documentation available at http://localhost:${port}/docs`);
 
-serve({
-  fetch: app.fetch,
-  port,
-  hostname: host,
+  serve({
+    fetch: app.fetch,
+    port,
+    hostname: host,
+  });
 });
