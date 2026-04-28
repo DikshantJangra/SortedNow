@@ -1,6 +1,7 @@
 import { Context } from 'hono';
 import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
+import { ResponseHelper } from '../lib/response.js';
 
 export class ServiceController {
   // Get all services (with optional category filter)
@@ -22,10 +23,10 @@ export class ServiceController {
 
       logger.info({ count: services.length, categoryId }, 'Fetched services');
 
-      return c.json({ services });
+      return ResponseHelper.ok(c, { services });
     } catch (error) {
       logger.error({ error }, 'Error fetching services');
-      return c.json({ error: 'Failed to fetch services' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to fetch services');
     }
   }
 
@@ -40,14 +41,14 @@ export class ServiceController {
 
       if (!service) {
         logger.warn({ id }, 'Service not found');
-        return c.json({ error: 'Service not found' }, 404);
+        return ResponseHelper.notFound(c, 'Service not found');
       }
 
       logger.info({ id }, 'Fetched service by ID');
-      return c.json({ service });
+      return ResponseHelper.ok(c, { service });
     } catch (error) {
       logger.error({ error }, 'Error fetching service');
-      return c.json({ error: 'Failed to fetch service' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to fetch service');
     }
   }
 
@@ -65,10 +66,12 @@ export class ServiceController {
         isActive = true 
       } = body;
 
-      if (!name || !price || !categoryId) {
-        return c.json({ 
-          error: 'Name, price, and categoryId are required' 
-        }, 400);
+      const validationError = ResponseHelper.validateRequired(
+        { name, price, categoryId },
+        ['name', 'price', 'categoryId']
+      );
+      if (validationError) {
+        return ResponseHelper.badRequest(c, validationError);
       }
 
       const db = await getDB();
@@ -78,7 +81,7 @@ export class ServiceController {
       // Verify category exists
       const category = await categoriesCollection.findOne({ id: categoryId });
       if (!category) {
-        return c.json({ error: 'Category not found' }, 404);
+        return ResponseHelper.notFound(c, 'Category not found');
       }
 
       const newService = {
@@ -98,13 +101,10 @@ export class ServiceController {
 
       logger.info({ name, categoryId }, 'Service created');
 
-      return c.json({ 
-        message: 'Service created successfully',
-        service: newService
-      }, 201);
+      return ResponseHelper.created(c, { service: newService }, 'Service created successfully');
     } catch (error) {
       logger.error({ error }, 'Error creating service');
-      return c.json({ error: 'Failed to create service' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to create service');
     }
   }
 
@@ -121,7 +121,7 @@ export class ServiceController {
       // Check if service exists
       const existingService = await servicesCollection.findOne({ id });
       if (!existingService) {
-        return c.json({ error: 'Service not found' }, 404);
+        return ResponseHelper.notFound(c, 'Service not found');
       }
 
       // If categoryId is being updated, verify it exists
@@ -129,7 +129,7 @@ export class ServiceController {
         const categoriesCollection = db.collection('categories');
         const category = await categoriesCollection.findOne({ id: categoryId });
         if (!category) {
-          return c.json({ error: 'Category not found' }, 404);
+          return ResponseHelper.notFound(c, 'Category not found');
         }
       }
 
@@ -154,13 +154,10 @@ export class ServiceController {
 
       logger.info({ id, updates: Object.keys(updateData) }, 'Service updated');
 
-      return c.json({ 
-        message: 'Service updated successfully',
-        service: updatedService
-      });
+      return ResponseHelper.ok(c, { service: updatedService }, 'Service updated successfully');
     } catch (error) {
       logger.error({ error }, 'Error updating service');
-      return c.json({ error: 'Failed to update service' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to update service');
     }
   }
 
@@ -175,15 +172,15 @@ export class ServiceController {
 
       if (result.deletedCount === 0) {
         logger.warn({ id }, 'Service not found for deletion');
-        return c.json({ error: 'Service not found' }, 404);
+        return ResponseHelper.notFound(c, 'Service not found');
       }
 
       logger.info({ id }, 'Service deleted');
 
-      return c.json({ message: 'Service deleted successfully' });
+      return ResponseHelper.ok(c, null, 'Service deleted successfully');
     } catch (error) {
       logger.error({ error }, 'Error deleting service');
-      return c.json({ error: 'Failed to delete service' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to delete service');
     }
   }
 
@@ -198,7 +195,7 @@ export class ServiceController {
       // Verify category exists
       const category = await categoriesCollection.findOne({ id: categoryId });
       if (!category) {
-        return c.json({ error: 'Category not found' }, 404);
+        return ResponseHelper.notFound(c, 'Category not found');
       }
 
       const services = await servicesCollection
@@ -208,13 +205,10 @@ export class ServiceController {
 
       logger.info({ categoryId, count: services.length }, 'Fetched services by category');
 
-      return c.json({ 
-        category,
-        services 
-      });
+      return ResponseHelper.ok(c, { category, services });
     } catch (error) {
       logger.error({ error }, 'Error fetching services by category');
-      return c.json({ error: 'Failed to fetch services' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to fetch services');
     }
   }
 }

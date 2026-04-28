@@ -5,6 +5,7 @@ import { userPaths } from './user.js';
 import { categoryPaths } from './category.js';
 import { servicePaths } from './service.js';
 import { engineerPaths } from './engineer.js';
+import { bookingPaths } from './booking.js';
 
 export function setupScalar(app: any) {
   app.get(
@@ -56,8 +57,9 @@ export function setupScalar(app: any) {
         ...userPaths,
         ...adminPaths,
         ...categoryPaths,
-        ...engineerPaths,
         ...servicePaths,
+        ...engineerPaths,
+        ...bookingPaths,
       },
       components: {
         securitySchemes: {

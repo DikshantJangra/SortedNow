@@ -1,6 +1,7 @@
 import { Context } from 'hono';
 import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
+import { ResponseHelper } from '../lib/response.js';
 
 export class CategoryController {
   // Get all categories
@@ -16,10 +17,10 @@ export class CategoryController {
 
       logger.info({ count: categories.length }, 'Fetched all categories');
 
-      return c.json({ categories });
+      return ResponseHelper.ok(c, { categories });
     } catch (error) {
       logger.error({ error }, 'Error fetching categories');
-      return c.json({ error: 'Failed to fetch categories' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to fetch categories');
     }
   }
 
@@ -34,14 +35,14 @@ export class CategoryController {
 
       if (!category) {
         logger.warn({ id }, 'Category not found');
-        return c.json({ error: 'Category not found' }, 404);
+        return ResponseHelper.notFound(c, 'Category not found');
       }
 
       logger.info({ id }, 'Fetched category by ID');
-      return c.json({ category });
+      return ResponseHelper.ok(c, { category });
     } catch (error) {
       logger.error({ error }, 'Error fetching category');
-      return c.json({ error: 'Failed to fetch category' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to fetch category');
     }
   }
 
@@ -52,7 +53,7 @@ export class CategoryController {
       const { name, description, icon } = body;
 
       if (!name) {
-        return c.json({ error: 'Category name is required' }, 400);
+        return ResponseHelper.badRequest(c, 'Category name is required');
       }
 
       const db = await getDB();
@@ -64,7 +65,7 @@ export class CategoryController {
       });
 
       if (existingCategory) {
-        return c.json({ error: 'Category with this name already exists' }, 400);
+        return ResponseHelper.badRequest(c, 'Category with this name already exists');
       }
 
       const newCategory = {
@@ -80,13 +81,10 @@ export class CategoryController {
 
       logger.info({ name }, 'Category created');
 
-      return c.json({ 
-        message: 'Category created successfully',
-        category: newCategory
-      }, 201);
+      return ResponseHelper.created(c, { category: newCategory }, 'Category created successfully');
     } catch (error) {
       logger.error({ error }, 'Error creating category');
-      return c.json({ error: 'Failed to create category' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to create category');
     }
   }
 
@@ -103,7 +101,7 @@ export class CategoryController {
       // Check if category exists
       const existingCategory = await categoriesCollection.findOne({ id });
       if (!existingCategory) {
-        return c.json({ error: 'Category not found' }, 404);
+        return ResponseHelper.notFound(c, 'Category not found');
       }
 
       // Check if new name conflicts with another category
@@ -114,7 +112,7 @@ export class CategoryController {
         });
 
         if (nameConflict) {
-          return c.json({ error: 'Category with this name already exists' }, 400);
+          return ResponseHelper.badRequest(c, 'Category with this name already exists');
         }
       }
 
@@ -135,13 +133,10 @@ export class CategoryController {
 
       logger.info({ id, updates: Object.keys(updateData) }, 'Category updated');
 
-      return c.json({ 
-        message: 'Category updated successfully',
-        category: updatedCategory
-      });
+      return ResponseHelper.ok(c, { category: updatedCategory }, 'Category updated successfully');
     } catch (error) {
       logger.error({ error }, 'Error updating category');
-      return c.json({ error: 'Failed to update category' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to update category');
     }
   }
 
@@ -156,15 +151,15 @@ export class CategoryController {
 
       if (result.deletedCount === 0) {
         logger.warn({ id }, 'Category not found for deletion');
-        return c.json({ error: 'Category not found' }, 404);
+        return ResponseHelper.notFound(c, 'Category not found');
       }
 
       logger.info({ id }, 'Category deleted');
 
-      return c.json({ message: 'Category deleted successfully' });
+      return ResponseHelper.ok(c, null, 'Category deleted successfully');
     } catch (error) {
       logger.error({ error }, 'Error deleting category');
-      return c.json({ error: 'Failed to delete category' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to delete category');
     }
   }
 }

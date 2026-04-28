@@ -12,17 +12,23 @@ export const categoryPaths = {
               schema: {
                 type: 'object',
                 properties: {
-                  categories: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        id: { type: 'string' },
-                        name: { type: 'string' },
-                        description: { type: 'string' },
-                        icon: { type: 'string' },
-                        createdAt: { type: 'string', format: 'date-time' },
-                        updatedAt: { type: 'string', format: 'date-time' },
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      categories: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string' },
+                            name: { type: 'string' },
+                            description: { type: 'string' },
+                            icon: { type: 'string' },
+                            createdAt: { type: 'string', format: 'date-time' },
+                            updatedAt: { type: 'string', format: 'date-time' },
+                          },
+                        },
                       },
                     },
                   },
@@ -31,8 +37,34 @@ export const categoryPaths = {
             },
           },
         },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
     post: {
@@ -56,10 +88,68 @@ export const categoryPaths = {
         },
       },
       responses: {
-        '201': { description: 'Category created successfully' },
-        '400': { description: 'Invalid input or category already exists' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '201': {
+          description: 'Category created successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Category created successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      category: { type: 'object' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid input or category already exists',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Category name is required' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   },
@@ -85,15 +175,60 @@ export const categoryPaths = {
               schema: {
                 type: 'object',
                 properties: {
-                  category: { type: 'object' },
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      category: { type: 'object' },
+                    },
+                  },
                 },
               },
             },
           },
         },
-        '404': { description: 'Category not found' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '404': {
+          description: 'Category not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Category not found' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
     put: {
@@ -125,11 +260,82 @@ export const categoryPaths = {
         },
       },
       responses: {
-        '200': { description: 'Category updated successfully' },
-        '400': { description: 'Invalid input or name conflict' },
-        '404': { description: 'Category not found' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '200': {
+          description: 'Category updated successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Category updated successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      category: { type: 'object' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid input or name conflict',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Category with this name already exists' },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Category not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Category not found' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
     delete: {
@@ -146,10 +352,62 @@ export const categoryPaths = {
         },
       ],
       responses: {
-        '200': { description: 'Category deleted successfully' },
-        '404': { description: 'Category not found' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '200': {
+          description: 'Category deleted successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Category deleted successfully' },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Category not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Category not found' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   },

@@ -26,9 +26,15 @@ export const authPaths = {
               schema: {
                 type: 'object',
                 properties: {
-                  user: { type: 'object' },
-                  session: { type: 'object' },
-                  token: { type: 'string' },
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      user: { type: 'object' },
+                      session: { type: 'object' },
+                      token: { type: 'string' },
+                    },
+                  },
                 },
               },
             },
@@ -36,6 +42,17 @@ export const authPaths = {
         },
         '401': {
           description: 'Invalid credentials',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Invalid credentials' },
+                },
+              },
+            },
+          },
         },
       },
     },
@@ -63,9 +80,31 @@ export const authPaths = {
       responses: {
         '201': {
           description: 'User created successfully. Verification email sent.',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'User created successfully. Verification email sent.' },
+                },
+              },
+            },
+          },
         },
         '400': {
           description: 'User already exists',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'User already exists' },
+                },
+              },
+            },
+          },
         },
       },
     },
@@ -94,9 +133,31 @@ export const authPaths = {
       responses: {
         '200': {
           description: 'Email verified successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Email verified successfully' },
+                },
+              },
+            },
+          },
         },
         '400': {
           description: 'Invalid or expired token',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Invalid or expired token' },
+                },
+              },
+            },
+          },
         },
       },
     },
@@ -126,9 +187,31 @@ export const authPaths = {
       responses: {
         '200': {
           description: 'Password reset email sent',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Password reset email sent' },
+                },
+              },
+            },
+          },
         },
         '404': {
           description: 'User not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'User not found' },
+                },
+              },
+            },
+          },
         },
       },
     },
@@ -162,9 +245,31 @@ export const authPaths = {
       responses: {
         '200': {
           description: 'Password reset successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Password reset successfully' },
+                },
+              },
+            },
+          },
         },
         '400': {
           description: 'Invalid or expired token',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Invalid or expired token' },
+                },
+              },
+            },
+          },
         },
       },
     },
@@ -176,6 +281,17 @@ export const authPaths = {
       responses: {
         '200': {
           description: 'Signed out successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Signed out successfully' },
+                },
+              },
+            },
+          },
         },
       },
     },
@@ -193,8 +309,28 @@ export const authPaths = {
               schema: {
                 type: 'object',
                 properties: {
-                  user: { type: 'object' },
-                  session: { type: 'object' },
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      user: { type: 'object' },
+                      session: { type: 'object' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
                 },
               },
             },

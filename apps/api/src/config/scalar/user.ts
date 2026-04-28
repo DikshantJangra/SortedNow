@@ -27,10 +27,208 @@ export const userPaths = {
         },
       },
       responses: {
-        '200': { description: 'Password updated successfully' },
-        '400': { description: 'Invalid input' },
-        '401': { description: 'Unauthorized' },
-        '500': { description: 'Failed to update password' },
+        '200': {
+          description: 'Password updated successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Password updated successfully' },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid input',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Current password and new password are required' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '500': {
+          description: 'Server error',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Failed to update password' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  '/api/user/profile': {
+    get: {
+      summary: 'Get user profile',
+      tags: ['User'],
+      security: [{ bearerAuth: [] }],
+      responses: {
+        '200': {
+          description: 'User profile',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      user: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          name: { type: 'string' },
+                          email: { type: 'string' },
+                          phone: { type: 'string' },
+                          address: { type: 'string' },
+                          emailVerified: { type: 'boolean' },
+                          createdAt: { type: 'string', format: 'date-time' },
+                          updatedAt: { type: 'string', format: 'date-time' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    put: {
+      summary: 'Update user profile',
+      tags: ['User'],
+      security: [{ bearerAuth: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['name'],
+              properties: {
+                name: { 
+                  type: 'string',
+                  description: 'User full name'
+                },
+                phone: { 
+                  type: 'string',
+                  description: 'Phone number'
+                },
+                address: { 
+                  type: 'string',
+                  description: 'Full address'
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Profile updated successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Profile updated successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      user: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          name: { type: 'string' },
+                          email: { type: 'string' },
+                          phone: { type: 'string' },
+                          address: { type: 'string' },
+                          emailVerified: { type: 'boolean' },
+                          createdAt: { type: 'string', format: 'date-time' },
+                          updatedAt: { type: 'string', format: 'date-time' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid input',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Name is required' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   },

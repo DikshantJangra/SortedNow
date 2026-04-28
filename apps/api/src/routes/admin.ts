@@ -4,6 +4,7 @@ import { UserController } from '../controllers/user.controller.js';
 import { CategoryController } from '../controllers/category.controller.js';
 import { ServiceController } from '../controllers/service.controller.js';
 import { EngineerController } from '../controllers/engineer.controller.js';
+import { BookingController } from '../controllers/booking.controller.js';
 
 type Variables = {
   user: any | null;
@@ -42,3 +43,9 @@ adminRoutes.get('/engineers/:id', EngineerController.getEngineerById);
 adminRoutes.post('/engineers', EngineerController.createEngineer);
 adminRoutes.put('/engineers/:id', EngineerController.updateEngineer);
 adminRoutes.delete('/engineers/:id', EngineerController.deleteEngineer);
+
+// Booking management routes
+adminRoutes.get('/bookings', BookingController.getAllBookings);
+adminRoutes.get('/bookings/:id', BookingController.getBookingById);
+adminRoutes.put('/bookings/:id/status', BookingController.updateBookingStatus);
+adminRoutes.put('/bookings/:id/engineers', BookingController.assignEngineers);

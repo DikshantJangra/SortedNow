@@ -1,6 +1,7 @@
 import { Context } from 'hono';
 import { getAuth } from './auth/better-auth.js';
 import { logger } from '../lib/logger.js';
+import { ResponseHelper } from '../lib/response.js';
 
 export class UserController {
   // Get all users with pagination
@@ -23,18 +24,19 @@ export class UserController {
 
       logger.info({ page, limit }, 'Fetched users via Better Auth admin API');
 
-      return c.json({
-        users: result.users,
-        pagination: {
+      return ResponseHelper.paginated(
+        c,
+        result.users,
+        {
           page,
           limit,
           total: result.total,
           totalPages: Math.ceil(result.total / limit),
-        },
-      });
+        }
+      );
     } catch (error) {
       logger.error({ error }, 'Error fetching users');
-      return c.json({ error: 'Failed to fetch users' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to fetch users');
     }
   }
 
@@ -42,23 +44,28 @@ export class UserController {
   static async getUserById(c: Context) {
     try {
       const id = c.req.param('id');
+      
+      if (!id) {
+        return ResponseHelper.badRequest(c, 'User ID is required');
+      }
+
       const auth = await getAuth();
 
       const user = await auth.api.getUser({
         headers: c.req.raw.headers,
-        query: { id: id }, // Use 'id' instead of 'userId'
+        query: { id }, // Use 'id' instead of 'userId'
       });
 
       if (!user) {
         logger.warn({ id }, 'User not found');
-        return c.json({ error: 'User not found' }, 404);
+        return ResponseHelper.notFound(c, 'User not found');
       }
 
       logger.info({ id }, 'Fetched user by ID');
-      return c.json({ user });
+      return ResponseHelper.ok(c, { user });
     } catch (error) {
       logger.error({ error }, 'Error fetching user');
-      return c.json({ error: 'Failed to fetch user' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to fetch user');
     }
   }
 
@@ -66,10 +73,14 @@ export class UserController {
   static async createUser(c: Context) {
     try {
       const body = await c.req.json();
-      const { email, name, password, role = 'user' } = body;
+      const { email, name, password, role = 'user', phone, address } = body;
 
-      if (!email || !name || !password) {
-        return c.json({ error: 'Email, name, and password are required' }, 400);
+      const validationError = ResponseHelper.validateRequired(
+        { email, name, password },
+        ['email', 'name', 'password']
+      );
+      if (validationError) {
+        return ResponseHelper.badRequest(c, validationError);
       }
 
       const auth = await getAuth();
@@ -82,20 +93,19 @@ export class UserController {
           name,
           password,
           role,
+          data: {
+            phone: phone || '',
+            address: address || '',
+          },
         },
       });
 
       logger.info({ email, role }, 'User created via Better Auth admin API');
 
-      return c.json({ 
-        message: 'User created successfully',
-        user: result
-      }, 201);
+      return ResponseHelper.created(c, { user: result }, 'User created successfully');
     } catch (error: any) {
       logger.error({ error }, 'Error creating user');
-      return c.json({ 
-        error: error.message || 'Failed to create user' 
-      }, 500);
+      return ResponseHelper.serverError(c, error.message || 'Failed to create user');
     }
   }
 
@@ -104,7 +114,7 @@ export class UserController {
     try {
       const id = c.req.param('id');
       const body = await c.req.json();
-      const { name, email, role, emailVerified, banned } = body;
+      const { name, email, role, emailVerified, banned, phone, address } = body;
 
       const auth = await getAuth();
 
@@ -116,6 +126,8 @@ export class UserController {
       if (role !== undefined) updateData.role = role;
       if (emailVerified !== undefined) updateData.emailVerified = emailVerified;
       if (banned !== undefined) updateData.banned = banned;
+      if (phone !== undefined) updateData.phone = phone;
+      if (address !== undefined) updateData.address = address;
 
       // Use Better Auth admin API to update user
       const result = await auth.api.updateUser({
@@ -125,15 +137,10 @@ export class UserController {
 
       logger.info({ id, updates: Object.keys(updateData) }, 'User updated via Better Auth admin API');
 
-      return c.json({ 
-        message: 'User updated successfully',
-        user: result
-      });
+      return ResponseHelper.ok(c, { user: result }, 'User updated successfully');
     } catch (error: any) {
       logger.error({ error }, 'Error updating user');
-      return c.json({ 
-        error: error.message || 'Failed to update user' 
-      }, 500);
+      return ResponseHelper.serverError(c, error.message || 'Failed to update user');
     }
   }
 
@@ -143,18 +150,22 @@ export class UserController {
       const user = c.get('user');
       
       if (!user) {
-        return c.json({ error: 'Unauthorized' }, 401);
+        return ResponseHelper.unauthorized(c);
       }
 
       const body = await c.req.json();
       const { currentPassword, newPassword } = body;
 
-      if (!currentPassword || !newPassword) {
-        return c.json({ error: 'Current password and new password are required' }, 400);
+      const validationError = ResponseHelper.validateRequired(
+        { currentPassword, newPassword },
+        ['currentPassword', 'newPassword']
+      );
+      if (validationError) {
+        return ResponseHelper.badRequest(c, validationError);
       }
 
       if (newPassword.length < 8) {
-        return c.json({ error: 'New password must be at least 8 characters' }, 400);
+        return ResponseHelper.badRequest(c, 'New password must be at least 8 characters');
       }
 
       const auth = await getAuth();
@@ -170,14 +181,91 @@ export class UserController {
 
       logger.info({ userId: user.id }, 'Password updated successfully');
 
-      return c.json({ 
-        message: 'Password updated successfully'
-      });
+      return ResponseHelper.ok(c, null, 'Password updated successfully');
     } catch (error: any) {
       logger.error({ error }, 'Error updating password');
-      return c.json({ 
-        error: error.message || 'Failed to update password. Please check your current password.' 
-      }, 500);
+      return ResponseHelper.serverError(c, error.message || 'Failed to update password. Please check your current password.');
+    }
+  }
+
+  // Get user profile (authenticated user)
+  static async getProfile(c: Context) {
+    try {
+      const user = c.get('user');
+      
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      logger.info({ userId: user.id }, 'Fetched user profile');
+
+      return ResponseHelper.ok(c, {
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone || '',
+          address: user.address || '',
+          emailVerified: user.emailVerified,
+          createdAt: user.createdAt,
+          updatedAt: user.updatedAt,
+        }
+      });
+    } catch (error: any) {
+      logger.error({ error }, 'Error fetching profile');
+      return ResponseHelper.serverError(c, 'Failed to fetch profile');
+    }
+  }
+
+  // Update user profile (authenticated user)
+  static async updateProfile(c: Context) {
+    try {
+      const user = c.get('user');
+      
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const body = await c.req.json();
+      const { name, phone, address } = body;
+
+      if (!name) {
+        return ResponseHelper.badRequest(c, 'Name is required');
+      }
+
+      const auth = await getAuth();
+
+      const updateData: any = {
+        id: user.id,
+        name,
+      };
+
+      if (phone !== undefined) updateData.phone = phone;
+      if (address !== undefined) updateData.address = address;
+
+      // Use Better Auth admin API to update user profile
+      await auth.api.updateUser({
+        headers: c.req.raw.headers,
+        body: updateData,
+      });
+
+      logger.info({ userId: user.id, updates: Object.keys(updateData) }, 'Profile updated successfully');
+
+      return ResponseHelper.ok(c, {
+        user: {
+          id: user.id,
+          name: name,
+          email: user.email,
+          phone: phone || '',
+          address: address || '',
+          emailVerified: user.emailVerified,
+          createdAt: user.createdAt,
+          updatedAt: new Date(),
+        }
+      }, 'Profile updated successfully');
+    } catch (error: any) {
+      logger.error({ error }, 'Error updating profile');
+      return ResponseHelper.serverError(c, error.message || 'Failed to update profile');
     }
   }
 
@@ -194,7 +282,7 @@ export class UserController {
       const result = await auth.api.banUser({
         headers: c.req.raw.headers,
         body: {
-          id: id, // Use 'id' instead of 'userId'
+          userId: id, // Use 'userId' for banUser API
           banReason,
           banExpiresIn, // Duration in seconds
         },
@@ -202,15 +290,10 @@ export class UserController {
 
       logger.info({ id }, 'User ban status updated');
 
-      return c.json({ 
-        message: 'User banned successfully',
-        user: result
-      });
+      return ResponseHelper.ok(c, { user: result }, 'User banned successfully');
     } catch (error: any) {
       logger.error({ error }, 'Error banning/unbanning user');
-      return c.json({ 
-        error: error.message || 'Failed to update ban status' 
-      }, 500);
+      return ResponseHelper.serverError(c, error.message || 'Failed to update ban status');
     }
   }
 }

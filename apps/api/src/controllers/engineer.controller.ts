@@ -1,6 +1,7 @@
 import { Context } from 'hono';
 import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
+import { ResponseHelper } from '../lib/response.js';
 
 export class EngineerController {
   // Get all engineers with pagination
@@ -31,18 +32,19 @@ export class EngineerController {
 
       logger.info({ page, limit, total }, 'Fetched engineers');
 
-      return c.json({
+      return ResponseHelper.paginated(
+        c,
         engineers,
-        pagination: {
+        {
           page,
           limit,
           total,
           totalPages: Math.ceil(total / limit),
-        },
-      });
+        }
+      );
     } catch (error) {
       logger.error({ error }, 'Error fetching engineers');
-      return c.json({ error: 'Failed to fetch engineers' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to fetch engineers');
     }
   }
 
@@ -57,14 +59,14 @@ export class EngineerController {
 
       if (!engineer) {
         logger.warn({ id }, 'Engineer not found');
-        return c.json({ error: 'Engineer not found' }, 404);
+        return ResponseHelper.notFound(c, 'Engineer not found');
       }
 
       logger.info({ id }, 'Fetched engineer by ID');
-      return c.json({ engineer });
+      return ResponseHelper.ok(c, { engineer });
     } catch (error) {
       logger.error({ error }, 'Error fetching engineer');
-      return c.json({ error: 'Failed to fetch engineer' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to fetch engineer');
     }
   }
 
@@ -74,10 +76,12 @@ export class EngineerController {
       const body = await c.req.json();
       const { name, email, phone, assignedServices = [], image } = body;
 
-      if (!name || !email || !phone) {
-        return c.json({
-          error: 'Name, email, and phone are required',
-        }, 400);
+      const validationError = ResponseHelper.validateRequired(
+        { name, email, phone },
+        ['name', 'email', 'phone']
+      );
+      if (validationError) {
+        return ResponseHelper.badRequest(c, validationError);
       }
 
       const db = await getDB();
@@ -86,7 +90,7 @@ export class EngineerController {
       // Check if email already exists
       const existingEngineer = await engineersCollection.findOne({ email });
       if (existingEngineer) {
-        return c.json({ error: 'Engineer with this email already exists' }, 409);
+        return ResponseHelper.conflict(c, 'Engineer with this email already exists');
       }
 
       // Validate assigned services exist
@@ -97,7 +101,7 @@ export class EngineerController {
           .toArray();
 
         if (services.length !== assignedServices.length) {
-          return c.json({ error: 'One or more assigned services not found' }, 404);
+          return ResponseHelper.notFound(c, 'One or more assigned services not found');
         }
       }
 
@@ -117,13 +121,10 @@ export class EngineerController {
 
       logger.info({ name, email }, 'Engineer created');
 
-      return c.json({
-        message: 'Engineer created successfully',
-        engineer: newEngineer,
-      }, 201);
+      return ResponseHelper.created(c, { engineer: newEngineer }, 'Engineer created successfully');
     } catch (error) {
       logger.error({ error }, 'Error creating engineer');
-      return c.json({ error: 'Failed to create engineer' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to create engineer');
     }
   }
 
@@ -140,14 +141,14 @@ export class EngineerController {
       // Check if engineer exists
       const existingEngineer = await engineersCollection.findOne({ id });
       if (!existingEngineer) {
-        return c.json({ error: 'Engineer not found' }, 404);
+        return ResponseHelper.notFound(c, 'Engineer not found');
       }
 
       // Check email uniqueness if being updated
       if (email && email !== existingEngineer.email) {
         const emailExists = await engineersCollection.findOne({ email });
         if (emailExists) {
-          return c.json({ error: 'Engineer with this email already exists' }, 409);
+          return ResponseHelper.conflict(c, 'Engineer with this email already exists');
         }
       }
 
@@ -159,7 +160,7 @@ export class EngineerController {
           .toArray();
 
         if (services.length !== assignedServices.length) {
-          return c.json({ error: 'One or more assigned services not found' }, 404);
+          return ResponseHelper.notFound(c, 'One or more assigned services not found');
         }
       }
 
@@ -183,13 +184,10 @@ export class EngineerController {
 
       logger.info({ id, updates: Object.keys(updateData) }, 'Engineer updated');
 
-      return c.json({
-        message: 'Engineer updated successfully',
-        engineer: updatedEngineer,
-      });
+      return ResponseHelper.ok(c, { engineer: updatedEngineer }, 'Engineer updated successfully');
     } catch (error) {
       logger.error({ error }, 'Error updating engineer');
-      return c.json({ error: 'Failed to update engineer' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to update engineer');
     }
   }
 
@@ -204,7 +202,7 @@ export class EngineerController {
 
       if (!engineer) {
         logger.warn({ id }, 'Engineer not found for deletion');
-        return c.json({ error: 'Engineer not found' }, 404);
+        return ResponseHelper.notFound(c, 'Engineer not found');
       }
 
       await engineersCollection.updateOne(
@@ -219,10 +217,10 @@ export class EngineerController {
 
       logger.info({ id }, 'Engineer soft deleted');
 
-      return c.json({ message: 'Engineer deleted successfully' });
+      return ResponseHelper.ok(c, null, 'Engineer deleted successfully');
     } catch (error) {
       logger.error({ error }, 'Error deleting engineer');
-      return c.json({ error: 'Failed to delete engineer' }, 500);
+      return ResponseHelper.serverError(c, 'Failed to delete engineer');
     }
   }
 }

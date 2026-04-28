@@ -17,6 +17,18 @@ const initAuth = async () => {
     secret: process.env.BETTER_AUTH_SECRET || 'default-secret-change-in-production',
     baseURL: process.env.BETTER_AUTH_URL || 'http://localhost:3000',
     database: mongodbAdapter(db, { client }),
+    user: {
+      additionalFields: {
+        phone: {
+          type: 'string',
+          required: false,
+        },
+        address: {
+          type: 'string',
+          required: false,
+        },
+      },
+    },
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: true,

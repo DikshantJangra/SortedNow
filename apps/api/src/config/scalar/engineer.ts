@@ -32,7 +32,8 @@ export const engineerPaths = {
               schema: {
                 type: 'object',
                 properties: {
-                  engineers: {
+                  success: { type: 'boolean', example: true },
+                  data: {
                     type: 'array',
                     items: {
                       type: 'object',
@@ -67,8 +68,34 @@ export const engineerPaths = {
             },
           },
         },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
     post: {
@@ -98,12 +125,112 @@ export const engineerPaths = {
         },
       },
       responses: {
-        '201': { description: 'Engineer created successfully' },
-        '400': { description: 'Invalid input' },
-        '404': { description: 'One or more assigned services not found' },
-        '409': { description: 'Engineer with this email already exists' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '201': {
+          description: 'Engineer created successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Engineer created successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      engineer: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          name: { type: 'string' },
+                          email: { type: 'string' },
+                          phone: { type: 'string' },
+                          assignedServices: {
+                            type: 'array',
+                            items: { type: 'string' },
+                          },
+                          image: { type: 'string' },
+                          isActive: { type: 'boolean' },
+                          createdAt: { type: 'string', format: 'date-time' },
+                          updatedAt: { type: 'string', format: 'date-time' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid input',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Name, email, and phone are required' },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'One or more assigned services not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'One or more assigned services not found' },
+                },
+              },
+            },
+          },
+        },
+        '409': {
+          description: 'Engineer with this email already exists',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Engineer with this email already exists' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   },
@@ -121,10 +248,84 @@ export const engineerPaths = {
         },
       ],
       responses: {
-        '200': { description: 'Engineer details' },
-        '404': { description: 'Engineer not found' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '200': {
+          description: 'Engineer details',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      engineer: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          name: { type: 'string' },
+                          email: { type: 'string' },
+                          phone: { type: 'string' },
+                          assignedServices: {
+                            type: 'array',
+                            items: { type: 'string' },
+                            description: 'Array of service IDs',
+                          },
+                          image: { type: 'string' },
+                          isActive: { type: 'boolean' },
+                          createdAt: { type: 'string', format: 'date-time' },
+                          updatedAt: { type: 'string', format: 'date-time' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Engineer not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Engineer not found' },
+                },
+              },
+            },
+          },
+        },
       },
     },
     put: {
@@ -161,11 +362,104 @@ export const engineerPaths = {
         },
       },
       responses: {
-        '200': { description: 'Engineer updated successfully' },
-        '404': { description: 'Engineer or service not found' },
-        '409': { description: 'Engineer with this email already exists' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '200': {
+          description: 'Engineer updated successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Engineer updated successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      engineer: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          name: { type: 'string' },
+                          email: { type: 'string' },
+                          phone: { type: 'string' },
+                          assignedServices: {
+                            type: 'array',
+                            items: { type: 'string' },
+                          },
+                          image: { type: 'string' },
+                          isActive: { type: 'boolean' },
+                          createdAt: { type: 'string', format: 'date-time' },
+                          updatedAt: { type: 'string', format: 'date-time' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Engineer or service not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { 
+                    type: 'string', 
+                    oneOf: [
+                      { example: 'Engineer not found' },
+                      { example: 'One or more assigned services not found' }
+                    ]
+                  },
+                },
+              },
+            },
+          },
+        },
+        '409': {
+          description: 'Engineer with this email already exists',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Engineer with this email already exists' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
     delete: {
@@ -181,10 +475,62 @@ export const engineerPaths = {
         },
       ],
       responses: {
-        '200': { description: 'Engineer deleted successfully (soft delete)' },
-        '404': { description: 'Engineer not found' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '200': {
+          description: 'Engineer deleted successfully (soft delete)',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Engineer deleted successfully' },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Engineer not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Engineer not found' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   },

@@ -26,7 +26,8 @@ export const adminPaths = {
               schema: {
                 type: 'object',
                 properties: {
-                  users: {
+                  success: { type: 'boolean', example: true },
+                  data: {
                     type: 'array',
                     items: { type: 'object' },
                   },
@@ -44,8 +45,34 @@ export const adminPaths = {
             },
           },
         },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
     post: {
@@ -68,16 +95,76 @@ export const adminPaths = {
                   enum: ['user', 'admin'],
                   default: 'user'
                 },
+                phone: { type: 'string' },
+                address: { type: 'string' },
               },
             },
           },
         },
       },
       responses: {
-        '201': { description: 'User created successfully' },
-        '400': { description: 'Invalid input' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '201': {
+          description: 'User created successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'User created successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      user: { type: 'object' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid input',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Email, name, and password are required' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   },
@@ -103,15 +190,60 @@ export const adminPaths = {
               schema: {
                 type: 'object',
                 properties: {
-                  user: { type: 'object' },
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      user: { type: 'object' },
+                    },
+                  },
                 },
               },
             },
           },
         },
-        '404': { description: 'User not found' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '404': {
+          description: 'User not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'User not found' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
     put: {
@@ -139,16 +271,76 @@ export const adminPaths = {
                 role: { type: 'string', enum: ['user', 'admin'] },
                 emailVerified: { type: 'boolean' },
                 banned: { type: 'boolean' },
+                phone: { type: 'string' },
+                address: { type: 'string' },
               },
             },
           },
         },
       },
       responses: {
-        '200': { description: 'User updated successfully' },
-        '404': { description: 'User not found' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '200': {
+          description: 'User updated successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'User updated successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      user: { type: 'object' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'User not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'User not found' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   },
@@ -173,10 +365,6 @@ export const adminPaths = {
             schema: {
               type: 'object',
               properties: {
-                banned: { 
-                  type: 'boolean',
-                  description: 'true to ban, false to unban'
-                },
                 banReason: { 
                   type: 'string',
                   description: 'Reason for banning (optional)'
@@ -191,10 +379,68 @@ export const adminPaths = {
         },
       },
       responses: {
-        '200': { description: 'User ban status updated' },
-        '404': { description: 'User not found' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '200': {
+          description: 'User ban status updated',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'User banned successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      user: { type: 'object' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'User not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'User not found' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   },

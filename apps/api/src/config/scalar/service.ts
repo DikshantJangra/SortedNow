@@ -19,21 +19,27 @@ export const servicePaths = {
               schema: {
                 type: 'object',
                 properties: {
-                  services: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        id: { type: 'string' },
-                        name: { type: 'string' },
-                        description: { type: 'string' },
-                        price: { type: 'number' },
-                        categoryId: { type: 'string' },
-                        duration: { type: 'number', description: 'Duration in minutes' },
-                        image: { type: 'string' },
-                        isActive: { type: 'boolean' },
-                        createdAt: { type: 'string', format: 'date-time' },
-                        updatedAt: { type: 'string', format: 'date-time' },
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      services: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string' },
+                            name: { type: 'string' },
+                            description: { type: 'string' },
+                            price: { type: 'number' },
+                            categoryId: { type: 'string' },
+                            duration: { type: 'number', description: 'Duration in minutes' },
+                            image: { type: 'string' },
+                            isActive: { type: 'boolean' },
+                            createdAt: { type: 'string', format: 'date-time' },
+                            updatedAt: { type: 'string', format: 'date-time' },
+                          },
+                        },
                       },
                     },
                   },
@@ -61,8 +67,37 @@ export const servicePaths = {
       responses: {
         '200': {
           description: 'Service details',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      service: { type: 'object' },
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
-        '404': { description: 'Service not found' },
+        '404': {
+          description: 'Service not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Service not found' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   },
@@ -82,8 +117,38 @@ export const servicePaths = {
       responses: {
         '200': {
           description: 'Services in category',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      category: { type: 'object' },
+                      services: { type: 'array' },
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
-        '404': { description: 'Category not found' },
+        '404': {
+          description: 'Category not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Category not found' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   },
@@ -101,9 +166,53 @@ export const servicePaths = {
         },
       ],
       responses: {
-        '200': { description: 'List of services' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '200': {
+          description: 'List of services',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      services: { type: 'array' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
     post: {
@@ -131,11 +240,82 @@ export const servicePaths = {
         },
       },
       responses: {
-        '201': { description: 'Service created successfully' },
-        '400': { description: 'Invalid input' },
-        '404': { description: 'Category not found' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '201': {
+          description: 'Service created successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Service created successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      service: { type: 'object' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid input',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Name, price, and categoryId are required' },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Category not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Category not found' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   },
@@ -153,10 +333,67 @@ export const servicePaths = {
         },
       ],
       responses: {
-        '200': { description: 'Service details' },
-        '404': { description: 'Service not found' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '200': {
+          description: 'Service details',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      service: { type: 'object' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Service not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Service not found' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
     put: {
@@ -191,10 +428,68 @@ export const servicePaths = {
         },
       },
       responses: {
-        '200': { description: 'Service updated successfully' },
-        '404': { description: 'Service or category not found' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '200': {
+          description: 'Service updated successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Service updated successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      service: { type: 'object' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Service or category not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Service not found' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
     delete: {
@@ -210,10 +505,62 @@ export const servicePaths = {
         },
       ],
       responses: {
-        '200': { description: 'Service deleted successfully' },
-        '404': { description: 'Service not found' },
-        '401': { description: 'Unauthorized' },
-        '403': { description: 'Forbidden - Admin access required' },
+        '200': {
+          description: 'Service deleted successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Service deleted successfully' },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Service not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Service not found' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Forbidden - Admin access required',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Forbidden - Admin access required' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   },
