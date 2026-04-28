@@ -2,6 +2,8 @@ import { Hono } from 'hono';
 import { adminMiddleware } from '../middleware/admin.js';
 import { UserController } from '../controllers/user.controller.js';
 import { CategoryController } from '../controllers/category.controller.js';
+import { ServiceController } from '../controllers/service.controller.js';
+import { EngineerController } from '../controllers/engineer.controller.js';
 
 type Variables = {
   user: any | null;
@@ -26,3 +28,17 @@ adminRoutes.get('/categories/:id', CategoryController.getCategoryById);
 adminRoutes.post('/categories', CategoryController.createCategory);
 adminRoutes.put('/categories/:id', CategoryController.updateCategory);
 adminRoutes.delete('/categories/:id', CategoryController.deleteCategory);
+
+// Service management routes
+adminRoutes.get('/services', ServiceController.getAllServices);
+adminRoutes.get('/services/:id', ServiceController.getServiceById);
+adminRoutes.post('/services', ServiceController.createService);
+adminRoutes.put('/services/:id', ServiceController.updateService);
+adminRoutes.delete('/services/:id', ServiceController.deleteService);
+
+// Engineer management routes
+adminRoutes.get('/engineers', EngineerController.getAllEngineers);
+adminRoutes.get('/engineers/:id', EngineerController.getEngineerById);
+adminRoutes.post('/engineers', EngineerController.createEngineer);
+adminRoutes.put('/engineers/:id', EngineerController.updateEngineer);
+adminRoutes.delete('/engineers/:id', EngineerController.deleteEngineer);
