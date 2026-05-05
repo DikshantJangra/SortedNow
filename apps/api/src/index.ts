@@ -40,6 +40,14 @@ app.route('/api', routes);
 
 // Better Auth routes (must be mounted directly for OAuth to work)
 app.on(['POST', 'GET'], '/api/auth/*', async (c) => {
+  // Block the default sign-up route - users must use custom sign-up
+  if (c.req.path === '/api/auth/sign-up/email' && c.req.method === 'POST') {
+    return c.json({
+      success: false,
+      error: 'This sign-up endpoint is disabled. Please use /api/signup-with-role instead',
+    }, 403);
+  }
+  
   const { getAuth } = await import('./controllers/auth/better-auth.js');
   const auth = await getAuth();
   return auth.handler(c.req.raw);

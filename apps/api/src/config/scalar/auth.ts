@@ -1,7 +1,11 @@
+// NOTE: The default Better Auth sign-up endpoint (/api/auth/sign-up/email) is BLOCKED
+// Users must use the custom /api/signup-with-role endpoint instead
+
 export const authPaths = {
   '/api/signup-with-role': {
     post: {
       summary: 'Sign up with email, password, and role selection',
+      description: 'Custom sign-up endpoint with role selection. The default Better Auth sign-up endpoint is disabled.',
       tags: ['Authentication'],
       requestBody: {
         required: true,
