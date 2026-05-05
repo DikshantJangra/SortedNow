@@ -8,6 +8,7 @@ import { routes } from './routes/index.js';
 import { setupScalar } from './config/scalar/index.js';
 import { sessionMiddleware } from './middleware/session.js';
 import { seedAdmin } from './db/seed.js';
+import { startEngineerOfflineCron } from './lib/cron.js';
 
 type Variables = {
   user: any | null;
@@ -101,6 +102,9 @@ const host = '0.0.0.0'; // Important for Docker/Render
 
 // Seed admin user on startup
 seedAdmin().then(() => {
+  // Start cron jobs
+  startEngineerOfflineCron();
+  
   console.log(`Server is running on http://localhost:${port}`);
   console.log(`API Documentation available at http://localhost:${port}/docs`);
 

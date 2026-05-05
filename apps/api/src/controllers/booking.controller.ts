@@ -13,20 +13,52 @@ export class BookingController {
         serviceId,
         scheduledDate,
         scheduledTime,
-        notes = ''
+        priority = 'standard',
+        issueDetails,
+        photos = [],
+        location,
       } = body;
 
+      // Validate required fields based on priority
+      let requiredFields = ['serviceId', 'issueDetails', 'location'];
+      if (priority === 'standard') {
+        requiredFields.push('scheduledDate', 'scheduledTime');
+      }
+
       const validationError = ResponseHelper.validateRequired(
-        { serviceId, scheduledDate, scheduledTime },
-        ['serviceId', 'scheduledDate', 'scheduledTime']
+        body,
+        requiredFields
       );
       if (validationError) {
         return ResponseHelper.badRequest(c, validationError);
       }
 
+      // Validate priority
+      const validPriorities = ['emergency', 'standard'];
+      if (!validPriorities.includes(priority)) {
+        return ResponseHelper.badRequest(c, 'Priority must be either "emergency" or "standard"');
+      }
+
+      // Validate location fields
+      if (!location.state || !location.city || !location.streetAddress || !location.nearestLandmark) {
+        return ResponseHelper.badRequest(c, 'Location must include state, city, streetAddress, and nearestLandmark');
+      }
+
+      // Validate GPS coordinates if provided
+      if (location.latitude !== undefined && location.longitude !== undefined) {
+        if (typeof location.latitude !== 'number' || typeof location.longitude !== 'number') {
+          return ResponseHelper.badRequest(c, 'GPS coordinates must be numbers');
+        }
+      }
+
+      // Validate photos (max 3, must be URLs)
+      if (photos.length > 3) {
+        return ResponseHelper.badRequest(c, 'Maximum 3 photos allowed');
+      }
+
       // Check if user has complete profile
-      if (!user.name || !user.email || !user.phone || !user.address) {
-        return ResponseHelper.badRequest(c, 'Please complete your profile (name, email, phone, address) before booking');
+      if (!user.name || !user.email || !user.phone) {
+        return ResponseHelper.badRequest(c, 'Please complete your profile (name, email, phone) before booking');
       }
 
       const db = await getDB();
@@ -39,27 +71,49 @@ export class BookingController {
         return ResponseHelper.notFound(c, 'Service not found or inactive');
       }
 
-      // Validate date is in the future
-      const bookingDateTime = new Date(`${scheduledDate}T${scheduledTime}`);
-      if (bookingDateTime <= new Date()) {
-        return ResponseHelper.badRequest(c, 'Booking date must be in the future');
+      // Handle emergency vs standard booking
+      let finalScheduledDate = scheduledDate;
+      let finalScheduledTime = scheduledTime;
+
+      if (priority === 'emergency') {
+        // Auto-set to current time + 60 minutes
+        const now = new Date();
+        const emergencyTime = new Date(now.getTime() + 60 * 60 * 1000); // +60 minutes
+        
+        finalScheduledDate = emergencyTime.toISOString().split('T')[0]; // YYYY-MM-DD
+        finalScheduledTime = emergencyTime.toTimeString().slice(0, 5); // HH:MM
+      } else {
+        // Validate date is in the future for standard bookings
+        const bookingDateTime = new Date(`${scheduledDate}T${scheduledTime}`);
+        if (bookingDateTime <= new Date()) {
+          return ResponseHelper.badRequest(c, 'Booking date must be in the future');
+        }
       }
 
       const newBooking = {
         id: crypto.randomUUID(),
         customerId: user.id,
         serviceId,
-        engineerIds: [], // Will be assigned by admin later
-        scheduledDate,
-        scheduledTime,
+        engineerId: null, // Will be selected by user from available engineers
+        scheduledDate: finalScheduledDate,
+        scheduledTime: finalScheduledTime,
+        priority,
+        issueDetails,
+        photos,
+        location: {
+          state: location.state,
+          city: location.city,
+          streetAddress: location.streetAddress,
+          nearestLandmark: location.nearestLandmark,
+          latitude: location.latitude || null,
+          longitude: location.longitude || null,
+        },
         customerDetails: {
           name: user.name,
           email: user.email,
           phone: user.phone,
-          address: user.address
         },
         status: 'pending',
-        notes,
         totalPrice: service.price,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -67,7 +121,7 @@ export class BookingController {
 
       await bookingsCollection.insertOne(newBooking);
 
-      logger.info({ bookingId: newBooking.id, customerId: user.id, serviceId }, 'Booking created');
+      logger.info({ bookingId: newBooking.id, customerId: user.id, serviceId, priority }, 'Booking created');
 
       return ResponseHelper.created(c, { booking: newBooking }, 'Booking created successfully');
     } catch (error) {
@@ -378,4 +432,102 @@ export class BookingController {
       return ResponseHelper.serverError(c, 'Failed to assign engineers');
     }
   }
+
+  // Get available engineers for booking (authenticated users)
+  static async getAvailableEngineers(c: Context) {
+    try {
+      const user = c.get('user');
+      
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const serviceId = c.req.query('serviceId');
+      const latitude = parseFloat(c.req.query('latitude') || '0');
+      const longitude = parseFloat(c.req.query('longitude') || '0');
+
+      if (!serviceId) {
+        return ResponseHelper.badRequest(c, 'Service ID is required');
+      }
+
+      if (!latitude || !longitude) {
+        return ResponseHelper.badRequest(c, 'GPS coordinates (latitude, longitude) are required');
+      }
+
+      const db = await getDB();
+      const engineersCollection = db.collection('engineers');
+
+      // Find online engineers who have this service assigned
+      const engineers = await engineersCollection
+        .find({
+          isOnline: true,
+          isActive: true,
+          assignedServices: { $in: [serviceId] },
+          'location.latitude': { $ne: null },
+          'location.longitude': { $ne: null },
+        })
+        .toArray();
+
+      // Calculate distance for each engineer and add it to the response
+      const engineersWithDistance = engineers.map((engineer: any) => {
+        const distance = calculateDistance(
+          latitude,
+          longitude,
+          engineer.location.latitude,
+          engineer.location.longitude
+        );
+
+        return {
+          id: engineer.id,
+          name: engineer.name,
+          image: engineer.image,
+          rating: engineer.rating || 0,
+          completedJobs: engineer.completedJobs || 0,
+          distance: parseFloat(distance.toFixed(2)), // in km
+          location: {
+            latitude: engineer.location.latitude,
+            longitude: engineer.location.longitude,
+          },
+        };
+      });
+
+      // Sort by distance (closest first)
+      engineersWithDistance.sort((a, b) => a.distance - b.distance);
+
+      logger.info({ 
+        serviceId, 
+        userLocation: { latitude, longitude },
+        engineersFound: engineersWithDistance.length 
+      }, 'Fetched available engineers');
+
+      return ResponseHelper.ok(c, { 
+        engineers: engineersWithDistance,
+        count: engineersWithDistance.length 
+      });
+    } catch (error) {
+      logger.error({ error }, 'Error fetching available engineers');
+      return ResponseHelper.serverError(c, 'Failed to fetch available engineers');
+    }
+  }
+}
+
+// Helper function to calculate distance between two GPS coordinates (Haversine formula)
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371; // Radius of the Earth in km
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const distance = R * c;
+  
+  return distance;
+}
+
+function toRad(degrees: number): number {
+  return degrees * (Math.PI / 180);
 }

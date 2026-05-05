@@ -32,6 +32,7 @@ apiRoutes.get('/user/profile', authMiddleware, UserController.getProfile);
 apiRoutes.put('/user/profile', authMiddleware, UserController.updateProfile);
 
 // Booking routes (authenticated users only)
+apiRoutes.get('/bookings/available-engineers', authMiddleware, BookingController.getAvailableEngineers);
 apiRoutes.post('/bookings', authMiddleware, BookingController.createBooking);
 apiRoutes.get('/bookings', authMiddleware, BookingController.getUserBookings);
 apiRoutes.put('/bookings/:id/cancel', authMiddleware, BookingController.cancelBooking);

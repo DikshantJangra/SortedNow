@@ -24,11 +24,6 @@ const initAuth = async () => {
           required: false,
           input: true, // Users can provide this during sign-up
         },
-        address: {
-          type: 'string',
-          required: false,
-          input: false, // Users can't set this during sign-up (profile only)
-        },
         role: {
           type: 'string',
           required: false,

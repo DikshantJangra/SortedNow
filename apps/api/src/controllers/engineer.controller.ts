@@ -113,6 +113,14 @@ export class EngineerController {
         assignedServices,
         image: image || '',
         isActive: true,
+        isOnline: false,
+        lastActivityAt: null,
+        location: {
+          latitude: null,
+          longitude: null,
+        },
+        rating: 0,
+        completedJobs: 0,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -133,7 +141,7 @@ export class EngineerController {
     try {
       const id = c.req.param('id');
       const body = await c.req.json();
-      const { name, email, phone, assignedServices, image, isActive } = body;
+      const { name, email, phone, assignedServices, image, isActive, location } = body;
 
       const db = await getDB();
       const engineersCollection = db.collection('engineers');
@@ -174,6 +182,7 @@ export class EngineerController {
       if (assignedServices !== undefined) updateData.assignedServices = assignedServices;
       if (image !== undefined) updateData.image = image;
       if (isActive !== undefined) updateData.isActive = isActive;
+      if (location !== undefined) updateData.location = location;
 
       await engineersCollection.updateOne(
         { id },

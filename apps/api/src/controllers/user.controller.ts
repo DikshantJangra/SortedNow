@@ -73,7 +73,7 @@ export class UserController {
   static async createUser(c: Context) {
     try {
       const body = await c.req.json();
-      const { email, name, password, role = 'user', phone, address } = body;
+      const { email, name, password, role = 'user', phone } = body;
 
       const validationError = ResponseHelper.validateRequired(
         { email, name, password },
@@ -95,7 +95,6 @@ export class UserController {
           role,
           data: {
             phone: phone || '',
-            address: address || '',
           },
         },
       });
@@ -114,7 +113,7 @@ export class UserController {
     try {
       const id = c.req.param('id');
       const body = await c.req.json();
-      const { name, email, role, emailVerified, banned, phone, address } = body;
+      const { name, email, role, emailVerified, banned, phone } = body;
 
       const auth = await getAuth();
 
@@ -127,7 +126,6 @@ export class UserController {
       if (emailVerified !== undefined) updateData.emailVerified = emailVerified;
       if (banned !== undefined) updateData.banned = banned;
       if (phone !== undefined) updateData.phone = phone;
-      if (address !== undefined) updateData.address = address;
 
       // Use Better Auth admin API to update user
       const result = await auth.api.updateUser({
@@ -205,7 +203,6 @@ export class UserController {
           name: user.name,
           email: user.email,
           phone: user.phone || '',
-          address: user.address || '',
           image: user.image || '',
           role: user.role || 'user',
           emailVerified: user.emailVerified,
@@ -229,7 +226,7 @@ export class UserController {
       }
 
       const body = await c.req.json();
-      const { name, phone, address, image } = body;
+      const { name, phone, image } = body;
 
       if (!name) {
         return ResponseHelper.badRequest(c, 'Name is required');
@@ -243,7 +240,6 @@ export class UserController {
       };
 
       if (phone !== undefined) updateData.phone = phone;
-      if (address !== undefined) updateData.address = address;
       if (image !== undefined) updateData.image = image;
 
       // Use Better Auth admin API to update user profile
@@ -260,7 +256,6 @@ export class UserController {
           name: name,
           email: user.email, // Email cannot be changed
           phone: phone || '',
-          address: address || '',
           image: image || '',
           role: user.role || 'user',
           emailVerified: user.emailVerified,
