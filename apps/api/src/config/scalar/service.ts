@@ -1,4 +1,59 @@
 export const servicePaths = {
+  '/api/categories': {
+    get: {
+      summary: 'Get all categories',
+      description: 'Get list of all service categories. Public endpoint - no authentication required.',
+      tags: ['Services'],
+      responses: {
+        '200': {
+          description: 'List of categories',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      categories: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string' },
+                            name: { type: 'string' },
+                            description: { type: 'string' },
+                            icon: { type: 'string' },
+                            createdAt: { type: 'string', format: 'date-time' },
+                            updatedAt: { type: 'string', format: 'date-time' },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '500': {
+          description: 'Server error',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Failed to fetch categories' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
   '/api/services': {
     get: {
       summary: 'Get all services',

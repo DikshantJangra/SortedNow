@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { UserController } from '../controllers/user.controller.js';
 import { ServiceController } from '../controllers/service.controller.js';
+import { CategoryController } from '../controllers/category.controller.js';
 import { BookingController } from '../controllers/booking.controller.js';
 import { CustomAuthController } from '../controllers/auth/custom-auth.controller.js';
 import { UploadController } from '../controllers/upload.controller.js';
@@ -21,7 +22,8 @@ apiRoutes.get('/upload/config', authMiddleware, UploadController.getUppyConfig);
 apiRoutes.post('/upload', authMiddleware, UploadController.uploadFile);
 apiRoutes.delete('/upload', authMiddleware, UploadController.deleteFile);
 
-// Public routes - Get services
+// Public routes - Get categories and services
+apiRoutes.get('/categories', CategoryController.getAllCategories);
 apiRoutes.get('/services', ServiceController.getAllServices);
 apiRoutes.get('/services/:id', ServiceController.getServiceById);
 apiRoutes.get('/categories/:categoryId/services', ServiceController.getServicesByCategory);
