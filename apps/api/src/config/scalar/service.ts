@@ -106,56 +106,6 @@ export const servicePaths = {
       },
     },
   },
-  '/api/services/{id}': {
-    get: {
-      summary: 'Get service by ID',
-      tags: ['Services'],
-      parameters: [
-        {
-          name: 'id',
-          in: 'path',
-          required: true,
-          schema: { type: 'string' },
-          description: 'Service ID',
-        },
-      ],
-      responses: {
-        '200': {
-          description: 'Service details',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: true },
-                  data: {
-                    type: 'object',
-                    properties: {
-                      service: { type: 'object' },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-        '404': {
-          description: 'Service not found',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Service not found' },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  },
   '/api/categories/{categoryId}/services': {
     get: {
       summary: 'Get services by category',

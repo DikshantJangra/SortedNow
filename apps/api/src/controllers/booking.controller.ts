@@ -660,11 +660,29 @@ export class BookingController {
         }
       );
 
+      // Create chat between customer and engineer
+      const chatsCollection = db.collection('chats');
+      
+      const newChat = {
+        id: crypto.randomUUID(),
+        bookingId: bookingId,
+        customerId: user.id,
+        workerId: engineerId,
+        participants: [user.id, engineerId],
+        createdAt: new Date(),
+        lastMessageAt: new Date(),
+      };
+
+      await chatsCollection.insertOne(newChat);
+
       const updatedBooking = await bookingsCollection.findOne({ id: bookingId });
 
-      logger.info({ bookingId, engineerId }, 'Engineer selected for booking');
+      logger.info({ bookingId, engineerId, chatId: newChat.id }, 'Engineer selected and chat created');
 
-      return ResponseHelper.ok(c, { booking: updatedBooking }, 'Engineer selected successfully');
+      return ResponseHelper.ok(c, { 
+        booking: updatedBooking,
+        chat: newChat
+      }, 'Engineer selected successfully');
     } catch (error) {
       logger.error({ error }, 'Error selecting engineer');
       return ResponseHelper.serverError(c, 'Failed to select engineer');

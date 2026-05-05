@@ -3,6 +3,7 @@ import { UserController } from '../controllers/user.controller.js';
 import { ServiceController } from '../controllers/service.controller.js';
 import { CategoryController } from '../controllers/category.controller.js';
 import { BookingController } from '../controllers/booking.controller.js';
+import { ChatController } from '../controllers/chat.controller.js';
 import { CustomAuthController } from '../controllers/auth/custom-auth.controller.js';
 import { UploadController } from '../controllers/upload.controller.js';
 import { authMiddleware } from '../middleware/auth.js';
@@ -25,7 +26,6 @@ apiRoutes.delete('/upload', authMiddleware, UploadController.deleteFile);
 // Public routes - Get categories and services
 apiRoutes.get('/categories', CategoryController.getAllCategories);
 apiRoutes.get('/services', ServiceController.getAllServices);
-apiRoutes.get('/services/:id', ServiceController.getServiceById);
 apiRoutes.get('/categories/:categoryId/services', ServiceController.getServicesByCategory);
 
 // Authenticated user routes
@@ -40,3 +40,8 @@ apiRoutes.get('/bookings', authMiddleware, BookingController.getUserBookings);
 apiRoutes.put('/bookings/:id/select-engineer', authMiddleware, BookingController.selectEngineer);
 apiRoutes.post('/bookings/:id/review', authMiddleware, BookingController.createReview);
 apiRoutes.put('/bookings/:id/cancel', authMiddleware, BookingController.cancelBooking);
+
+// Chat routes (authenticated users only)
+apiRoutes.get('/chats', authMiddleware, ChatController.getUserChats);
+apiRoutes.get('/chats/:chatId/messages', authMiddleware, ChatController.getChatMessages);
+apiRoutes.put('/chats/:chatId/read', authMiddleware, ChatController.markMessagesAsRead);

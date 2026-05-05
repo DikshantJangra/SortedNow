@@ -9,6 +9,7 @@ import { setupScalar } from './config/scalar/index.js';
 import { sessionMiddleware } from './middleware/session.js';
 import { seedAdmin } from './db/seed.js';
 import { startEngineerOfflineCron } from './lib/cron.js';
+import { setupSocketIO } from './lib/socket.js';
 
 type Variables = {
   user: any | null;
@@ -108,9 +109,15 @@ seedAdmin().then(() => {
   console.log(`Server is running on http://localhost:${port}`);
   console.log(`API Documentation available at http://localhost:${port}/docs`);
 
-  serve({
+  // Start Hono server
+  const server = serve({
     fetch: app.fetch,
     port,
     hostname: host,
   });
+
+  // Setup Socket.IO on the same server
+  setupSocketIO(server);
+  
+  console.log(`Socket.IO server running`);
 });
