@@ -123,7 +123,72 @@ export class BookingController {
 
       logger.info({ bookingId: newBooking.id, customerId: user.id, serviceId, priority }, 'Booking created');
 
-      return ResponseHelper.created(c, { booking: newBooking }, 'Booking created successfully');
+      // Get available engineers for this booking
+      const engineersCollection = db.collection('engineers');
+      const reviewsCollection = db.collection('reviews');
+
+      const userLatitude = location.latitude || 0;
+      const userLongitude = location.longitude || 0;
+
+      // Find online engineers who have this service assigned
+      const engineers = await engineersCollection
+        .find({
+          isOnline: true,
+          isActive: true,
+          assignedServices: { $in: [serviceId] },
+          'location.latitude': { $ne: null },
+          'location.longitude': { $ne: null },
+        })
+        .toArray();
+
+      // Calculate distance and get reviews for each engineer
+      const engineersWithDetails = await Promise.all(
+        engineers.map(async (engineer: any) => {
+          const distance = calculateDistance(
+            userLatitude,
+            userLongitude,
+            engineer.location.latitude,
+            engineer.location.longitude
+          );
+
+          // Get reviews for this engineer
+          const reviews = await reviewsCollection
+            .find({ engineerId: engineer.id })
+            .sort({ createdAt: -1 })
+            .limit(5) // Get last 5 reviews
+            .toArray();
+
+          return {
+            id: engineer.id,
+            name: engineer.name,
+            image: engineer.image,
+            rating: engineer.rating || 0,
+            completedJobs: engineer.completedJobs || 0,
+            distance: parseFloat(distance.toFixed(2)), // in km
+            location: {
+              latitude: engineer.location.latitude,
+              longitude: engineer.location.longitude,
+            },
+            reviews: reviews.map((review: any) => ({
+              id: review.id,
+              customerId: review.customerId,
+              customerName: review.customerName,
+              rating: review.rating,
+              comment: review.comment,
+              createdAt: review.createdAt,
+            })),
+          };
+        })
+      );
+
+      // Sort by distance (closest first)
+      engineersWithDetails.sort((a, b) => a.distance - b.distance);
+
+      return ResponseHelper.created(c, { 
+        booking: newBooking,
+        availableEngineers: engineersWithDetails,
+        engineersCount: engineersWithDetails.length
+      }, 'Booking created successfully');
     } catch (error) {
       logger.error({ error }, 'Error creating booking');
       return ResponseHelper.serverError(c, 'Failed to create booking');
@@ -442,71 +507,262 @@ export class BookingController {
         return ResponseHelper.unauthorized(c);
       }
 
-      const serviceId = c.req.query('serviceId');
-      const latitude = parseFloat(c.req.query('latitude') || '0');
-      const longitude = parseFloat(c.req.query('longitude') || '0');
+      const bookingId = c.req.query('bookingId');
 
-      if (!serviceId) {
-        return ResponseHelper.badRequest(c, 'Service ID is required');
-      }
-
-      if (!latitude || !longitude) {
-        return ResponseHelper.badRequest(c, 'GPS coordinates (latitude, longitude) are required');
+      if (!bookingId) {
+        return ResponseHelper.badRequest(c, 'Booking ID is required');
       }
 
       const db = await getDB();
+      const bookingsCollection = db.collection('bookings');
       const engineersCollection = db.collection('engineers');
+      const reviewsCollection = db.collection('reviews');
+
+      // Get booking details
+      const booking = await bookingsCollection.findOne({ id: bookingId, customerId: user.id });
+      
+      if (!booking) {
+        return ResponseHelper.notFound(c, 'Booking not found');
+      }
+
+      const userLatitude = booking.location.latitude || 0;
+      const userLongitude = booking.location.longitude || 0;
+
+      if (!userLatitude || !userLongitude) {
+        return ResponseHelper.badRequest(c, 'Booking must have GPS coordinates');
+      }
 
       // Find online engineers who have this service assigned
       const engineers = await engineersCollection
         .find({
           isOnline: true,
           isActive: true,
-          assignedServices: { $in: [serviceId] },
+          assignedServices: { $in: [booking.serviceId] },
           'location.latitude': { $ne: null },
           'location.longitude': { $ne: null },
         })
         .toArray();
 
-      // Calculate distance for each engineer and add it to the response
-      const engineersWithDistance = engineers.map((engineer: any) => {
-        const distance = calculateDistance(
-          latitude,
-          longitude,
-          engineer.location.latitude,
-          engineer.location.longitude
-        );
+      // Calculate distance and get reviews for each engineer
+      const engineersWithDetails = await Promise.all(
+        engineers.map(async (engineer: any) => {
+          const distance = calculateDistance(
+            userLatitude,
+            userLongitude,
+            engineer.location.latitude,
+            engineer.location.longitude
+          );
 
-        return {
-          id: engineer.id,
-          name: engineer.name,
-          image: engineer.image,
-          rating: engineer.rating || 0,
-          completedJobs: engineer.completedJobs || 0,
-          distance: parseFloat(distance.toFixed(2)), // in km
-          location: {
-            latitude: engineer.location.latitude,
-            longitude: engineer.location.longitude,
-          },
-        };
-      });
+          // Get reviews for this engineer
+          const reviews = await reviewsCollection
+            .find({ engineerId: engineer.id })
+            .sort({ createdAt: -1 })
+            .limit(5) // Get last 5 reviews
+            .toArray();
+
+          return {
+            id: engineer.id,
+            name: engineer.name,
+            image: engineer.image,
+            rating: engineer.rating || 0,
+            completedJobs: engineer.completedJobs || 0,
+            distance: parseFloat(distance.toFixed(2)), // in km
+            location: {
+              latitude: engineer.location.latitude,
+              longitude: engineer.location.longitude,
+            },
+            reviews: reviews.map((review: any) => ({
+              id: review.id,
+              customerId: review.customerId,
+              customerName: review.customerName,
+              rating: review.rating,
+              comment: review.comment,
+              createdAt: review.createdAt,
+            })),
+          };
+        })
+      );
 
       // Sort by distance (closest first)
-      engineersWithDistance.sort((a, b) => a.distance - b.distance);
+      engineersWithDetails.sort((a, b) => a.distance - b.distance);
 
       logger.info({ 
-        serviceId, 
-        userLocation: { latitude, longitude },
-        engineersFound: engineersWithDistance.length 
+        bookingId, 
+        serviceId: booking.serviceId,
+        userLocation: { latitude: userLatitude, longitude: userLongitude },
+        engineersFound: engineersWithDetails.length 
       }, 'Fetched available engineers');
 
       return ResponseHelper.ok(c, { 
-        engineers: engineersWithDistance,
-        count: engineersWithDistance.length 
+        engineers: engineersWithDetails,
+        count: engineersWithDetails.length 
       });
     } catch (error) {
       logger.error({ error }, 'Error fetching available engineers');
       return ResponseHelper.serverError(c, 'Failed to fetch available engineers');
+    }
+  }
+
+  // Select engineer for booking (authenticated users)
+  static async selectEngineer(c: Context) {
+    try {
+      const user = c.get('user');
+      
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const bookingId = c.req.param('id');
+      const body = await c.req.json();
+      const { engineerId } = body;
+
+      if (!engineerId) {
+        return ResponseHelper.badRequest(c, 'Engineer ID is required');
+      }
+
+      const db = await getDB();
+      const bookingsCollection = db.collection('bookings');
+      const engineersCollection = db.collection('engineers');
+
+      // Get booking
+      const booking = await bookingsCollection.findOne({ id: bookingId, customerId: user.id });
+      
+      if (!booking) {
+        return ResponseHelper.notFound(c, 'Booking not found');
+      }
+
+      // Check if booking is still pending
+      if (booking.status !== 'pending') {
+        return ResponseHelper.badRequest(c, 'Can only select engineer for pending bookings');
+      }
+
+      // Verify engineer exists and is online
+      const engineer = await engineersCollection.findOne({ 
+        id: engineerId, 
+        isActive: true,
+        isOnline: true,
+        assignedServices: { $in: [booking.serviceId] }
+      });
+
+      if (!engineer) {
+        return ResponseHelper.notFound(c, 'Engineer not found, offline, or not assigned to this service');
+      }
+
+      // Update booking with selected engineer
+      await bookingsCollection.updateOne(
+        { id: bookingId },
+        {
+          $set: {
+            engineerId: engineerId,
+            status: 'confirmed',
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      const updatedBooking = await bookingsCollection.findOne({ id: bookingId });
+
+      logger.info({ bookingId, engineerId }, 'Engineer selected for booking');
+
+      return ResponseHelper.ok(c, { booking: updatedBooking }, 'Engineer selected successfully');
+    } catch (error) {
+      logger.error({ error }, 'Error selecting engineer');
+      return ResponseHelper.serverError(c, 'Failed to select engineer');
+    }
+  }
+
+  // Create review for completed booking (authenticated users)
+  static async createReview(c: Context) {
+    try {
+      const user = c.get('user');
+      
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const bookingId = c.req.param('id');
+      const body = await c.req.json();
+      const { rating, comment } = body;
+
+      const validationError = ResponseHelper.validateRequired(
+        { rating, comment },
+        ['rating', 'comment']
+      );
+      if (validationError) {
+        return ResponseHelper.badRequest(c, validationError);
+      }
+
+      // Validate rating
+      if (rating < 1 || rating > 5) {
+        return ResponseHelper.badRequest(c, 'Rating must be between 1 and 5');
+      }
+
+      const db = await getDB();
+      const bookingsCollection = db.collection('bookings');
+      const reviewsCollection = db.collection('reviews');
+      const engineersCollection = db.collection('engineers');
+
+      // Get booking
+      const booking = await bookingsCollection.findOne({ id: bookingId, customerId: user.id });
+      
+      if (!booking) {
+        return ResponseHelper.notFound(c, 'Booking not found');
+      }
+
+      // Check if booking is completed
+      if (booking.status !== 'completed') {
+        return ResponseHelper.badRequest(c, 'Can only review completed bookings');
+      }
+
+      // Check if engineer was assigned
+      if (!booking.engineerId) {
+        return ResponseHelper.badRequest(c, 'No engineer was assigned to this booking');
+      }
+
+      // Check if review already exists
+      const existingReview = await reviewsCollection.findOne({ bookingId });
+      if (existingReview) {
+        return ResponseHelper.conflict(c, 'Review already exists for this booking');
+      }
+
+      // Create review
+      const newReview = {
+        id: crypto.randomUUID(),
+        bookingId,
+        engineerId: booking.engineerId,
+        customerId: user.id,
+        customerName: user.name,
+        rating,
+        comment,
+        createdAt: new Date(),
+      };
+
+      await reviewsCollection.insertOne(newReview);
+
+      // Update engineer's rating and completed jobs
+      const engineerReviews = await reviewsCollection
+        .find({ engineerId: booking.engineerId })
+        .toArray();
+
+      const totalRating = engineerReviews.reduce((sum: number, review: any) => sum + review.rating, 0);
+      const averageRating = totalRating / engineerReviews.length;
+
+      await engineersCollection.updateOne(
+        { id: booking.engineerId },
+        {
+          $set: {
+            rating: parseFloat(averageRating.toFixed(1)),
+            completedJobs: engineerReviews.length,
+          },
+        }
+      );
+
+      logger.info({ bookingId, engineerId: booking.engineerId, rating }, 'Review created');
+
+      return ResponseHelper.created(c, { review: newReview }, 'Review created successfully');
+    } catch (error) {
+      logger.error({ error }, 'Error creating review');
+      return ResponseHelper.serverError(c, 'Failed to create review');
     }
   }
 }

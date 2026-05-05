@@ -2,35 +2,21 @@ export const bookingPaths = {
   '/api/bookings/available-engineers': {
     get: {
       summary: 'Get available engineers for booking',
-      description: 'Get list of online engineers who can handle the requested service, sorted by distance from user location.',
+      description: 'Get list of online engineers who can handle the booking service, sorted by distance. Includes reviews.',
       tags: ['Bookings'],
       security: [{ bearerAuth: [] }],
       parameters: [
         {
-          name: 'serviceId',
+          name: 'bookingId',
           in: 'query',
           required: true,
           schema: { type: 'string' },
-          description: 'Service ID to filter engineers',
-        },
-        {
-          name: 'latitude',
-          in: 'query',
-          required: true,
-          schema: { type: 'number' },
-          description: 'User GPS latitude',
-        },
-        {
-          name: 'longitude',
-          in: 'query',
-          required: true,
-          schema: { type: 'number' },
-          description: 'User GPS longitude',
+          description: 'Booking ID to get available engineers for',
         },
       ],
       responses: {
         '200': {
-          description: 'List of available engineers',
+          description: 'List of available engineers with reviews',
           content: {
             'application/json': {
               schema: {
@@ -58,6 +44,20 @@ export const bookingPaths = {
                                 longitude: { type: 'number' },
                               },
                             },
+                            reviews: {
+                              type: 'array',
+                              items: {
+                                type: 'object',
+                                properties: {
+                                  id: { type: 'string' },
+                                  customerId: { type: 'string' },
+                                  customerName: { type: 'string' },
+                                  rating: { type: 'number', example: 5 },
+                                  comment: { type: 'string' },
+                                  createdAt: { type: 'string', format: 'date-time' },
+                                },
+                              },
+                            },
                           },
                         },
                       },
@@ -80,10 +80,24 @@ export const bookingPaths = {
                   error: { 
                     type: 'string',
                     oneOf: [
-                      { example: 'Service ID is required' },
-                      { example: 'GPS coordinates (latitude, longitude) are required' }
+                      { example: 'Booking ID is required' },
+                      { example: 'Booking must have GPS coordinates' }
                     ]
                   },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Booking not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Booking not found' },
                 },
               },
             },
@@ -165,7 +179,7 @@ export const bookingPaths = {
       },
       responses: {
         '201': {
-          description: 'Booking created successfully',
+          description: 'Booking created successfully with available engineers',
           content: {
             'application/json': {
               schema: {
@@ -196,6 +210,24 @@ export const bookingPaths = {
                           updatedAt: { type: 'string', format: 'date-time' },
                         },
                       },
+                      availableEngineers: {
+                        type: 'array',
+                        description: 'List of available engineers sorted by distance',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string' },
+                            name: { type: 'string' },
+                            image: { type: 'string' },
+                            rating: { type: 'number' },
+                            completedJobs: { type: 'number' },
+                            distance: { type: 'number' },
+                            location: { type: 'object' },
+                            reviews: { type: 'array', items: { type: 'object' } },
+                          },
+                        },
+                      },
+                      engineersCount: { type: 'number', example: 5 },
                     },
                   },
                 },
@@ -323,6 +355,254 @@ export const bookingPaths = {
                       totalPages: { type: 'integer' },
                     },
                   },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  '/api/bookings/{id}/select-engineer': {
+    put: {
+      summary: 'Select engineer for booking',
+      description: 'Select an engineer from available engineers list. Changes booking status to confirmed.',
+      tags: ['Bookings'],
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+          description: 'Booking ID',
+        },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['engineerId'],
+              properties: {
+                engineerId: { 
+                  type: 'string', 
+                  description: 'Engineer ID from available engineers list' 
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Engineer selected successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Engineer selected successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      booking: { type: 'object', description: 'Updated booking with engineerId and status=confirmed' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid input or booking not pending',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { 
+                    type: 'string',
+                    oneOf: [
+                      { example: 'Engineer ID is required' },
+                      { example: 'Can only select engineer for pending bookings' }
+                    ]
+                  },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Booking or engineer not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { 
+                    type: 'string',
+                    oneOf: [
+                      { example: 'Booking not found' },
+                      { example: 'Engineer not found, offline, or not assigned to this service' }
+                    ]
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  '/api/bookings/{id}/review': {
+    post: {
+      summary: 'Create review for completed booking',
+      description: 'Leave a review and rating for the engineer after booking completion. Updates engineer rating.',
+      tags: ['Bookings'],
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+          description: 'Booking ID',
+        },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['rating', 'comment'],
+              properties: {
+                rating: { 
+                  type: 'number', 
+                  minimum: 1,
+                  maximum: 5,
+                  description: 'Rating from 1 to 5' 
+                },
+                comment: { 
+                  type: 'string', 
+                  description: 'Review comment' 
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '201': {
+          description: 'Review created successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Review created successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      review: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          bookingId: { type: 'string' },
+                          engineerId: { type: 'string' },
+                          customerId: { type: 'string' },
+                          customerName: { type: 'string' },
+                          rating: { type: 'number' },
+                          comment: { type: 'string' },
+                          createdAt: { type: 'string', format: 'date-time' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid input or booking not completed',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { 
+                    type: 'string',
+                    oneOf: [
+                      { example: 'Rating and comment are required' },
+                      { example: 'Rating must be between 1 and 5' },
+                      { example: 'Can only review completed bookings' },
+                      { example: 'No engineer was assigned to this booking' }
+                    ]
+                  },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Booking not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Booking not found' },
+                },
+              },
+            },
+          },
+        },
+        '409': {
+          description: 'Review already exists',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Review already exists for this booking' },
                 },
               },
             },
