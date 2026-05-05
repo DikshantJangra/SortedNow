@@ -6,6 +6,7 @@ import { categoryPaths } from './category.js';
 import { servicePaths } from './service.js';
 import { engineerPaths } from './engineer.js';
 import { bookingPaths } from './booking.js';
+import { chatPaths } from './chat.js';
 import { uploadPaths } from './upload.js';
 
 export function setupScalar(app: any) {
@@ -62,6 +63,7 @@ export function setupScalar(app: any) {
         ...servicePaths,
         ...engineerPaths,
         ...bookingPaths,
+        ...chatPaths,
       },
       components: {
         securitySchemes: {
