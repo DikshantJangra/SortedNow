@@ -123,7 +123,7 @@ export const bookingPaths = {
   '/api/bookings': {
     post: {
       summary: 'Create a new booking',
-      description: 'Create a booking with priority, issue details, photos, and location. Emergency bookings auto-set time to now + 60 minutes.',
+      description: 'Create a booking with priority, issue details, photos, and location. **Emergency bookings**: Do NOT send scheduledDate/scheduledTime - they are auto-set to now + 60 minutes. **Standard bookings**: Must provide scheduledDate and scheduledTime.',
       tags: ['Bookings'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -139,16 +139,16 @@ export const bookingPaths = {
                   type: 'string', 
                   enum: ['emergency', 'standard'],
                   default: 'standard',
-                  description: 'Emergency (60-min response) or Standard'
+                  description: 'Priority: "emergency" (60-min response, auto-scheduled) or "standard" (user provides date/time)'
                 },
                 scheduledDate: { 
                   type: 'string', 
                   format: 'date', 
-                  description: 'Booking date (YYYY-MM-DD) - Required for standard, auto-set for emergency'
+                  description: '**REQUIRED for standard priority only**. Booking date (YYYY-MM-DD). **Do NOT send for emergency** - auto-set to today.'
                 },
                 scheduledTime: { 
                   type: 'string', 
-                  description: 'Booking time (HH:MM) - Required for standard, auto-set for emergency'
+                  description: '**REQUIRED for standard priority only**. Booking time (HH:MM). **Do NOT send for emergency** - auto-set to now + 60 minutes.'
                 },
                 issueDetails: {
                   type: 'string',
@@ -168,11 +168,25 @@ export const bookingPaths = {
                     city: { type: 'string', description: 'City' },
                     streetAddress: { type: 'string', description: 'Street address' },
                     nearestLandmark: { type: 'string', description: 'Nearest landmark' },
-                    latitude: { type: 'number', description: 'GPS latitude (optional)' },
-                    longitude: { type: 'number', description: 'GPS longitude (optional)' },
+                    latitude: { type: 'number', description: 'GPS latitude (optional but recommended)' },
+                    longitude: { type: 'number', description: 'GPS longitude (optional but recommended)' },
                   },
                 },
               },
+              example: {
+                serviceId: 'service-123',
+                priority: 'emergency',
+                issueDetails: 'Power outage in the entire house, urgent help needed',
+                photos: ['/uploads/user123_1234567890_abc123.jpg'],
+                location: {
+                  state: 'Lagos',
+                  city: 'Ikeja',
+                  streetAddress: '15 Mobolaji Bank, Anthony Way',
+                  nearestLandmark: 'Near Ikeja Mall',
+                  latitude: 6.5833,
+                  longitude: 3.3500
+                }
+              }
             },
           },
         },
