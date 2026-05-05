@@ -49,6 +49,17 @@ export const engineerPaths = {
                         },
                         image: { type: 'string' },
                         isActive: { type: 'boolean' },
+                        isOnline: { type: 'boolean', description: 'Online status (auto-tracked)' },
+                        lastActivityAt: { type: 'string', format: 'date-time', description: 'Last activity timestamp' },
+                        location: {
+                          type: 'object',
+                          properties: {
+                            latitude: { type: 'number', nullable: true },
+                            longitude: { type: 'number', nullable: true },
+                          },
+                        },
+                        rating: { type: 'number', description: 'Engineer rating (0-5)' },
+                        completedJobs: { type: 'number', description: 'Number of completed jobs' },
                         createdAt: { type: 'string', format: 'date-time' },
                         updatedAt: { type: 'string', format: 'date-time' },
                       },

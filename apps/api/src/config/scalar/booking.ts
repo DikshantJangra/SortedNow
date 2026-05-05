@@ -1,7 +1,115 @@
 export const bookingPaths = {
+  '/api/bookings/available-engineers': {
+    get: {
+      summary: 'Get available engineers for booking',
+      description: 'Get list of online engineers who can handle the requested service, sorted by distance from user location.',
+      tags: ['Bookings'],
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'serviceId',
+          in: 'query',
+          required: true,
+          schema: { type: 'string' },
+          description: 'Service ID to filter engineers',
+        },
+        {
+          name: 'latitude',
+          in: 'query',
+          required: true,
+          schema: { type: 'number' },
+          description: 'User GPS latitude',
+        },
+        {
+          name: 'longitude',
+          in: 'query',
+          required: true,
+          schema: { type: 'number' },
+          description: 'User GPS longitude',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'List of available engineers',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      engineers: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string' },
+                            name: { type: 'string' },
+                            image: { type: 'string' },
+                            rating: { type: 'number', example: 4.5 },
+                            completedJobs: { type: 'number', example: 25 },
+                            distance: { type: 'number', example: 2.4, description: 'Distance in km' },
+                            location: {
+                              type: 'object',
+                              properties: {
+                                latitude: { type: 'number' },
+                                longitude: { type: 'number' },
+                              },
+                            },
+                          },
+                        },
+                      },
+                      count: { type: 'number', example: 5 },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid input',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { 
+                    type: 'string',
+                    oneOf: [
+                      { example: 'Service ID is required' },
+                      { example: 'GPS coordinates (latitude, longitude) are required' }
+                    ]
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
   '/api/bookings': {
     post: {
       summary: 'Create a new booking',
+      description: 'Create a booking with priority, issue details, photos, and location. Emergency bookings auto-set time to now + 60 minutes.',
       tags: ['Bookings'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -10,12 +118,46 @@ export const bookingPaths = {
           'application/json': {
             schema: {
               type: 'object',
-              required: ['serviceId', 'scheduledDate', 'scheduledTime'],
+              required: ['serviceId', 'issueDetails', 'location'],
               properties: {
                 serviceId: { type: 'string', description: 'Service ID' },
-                scheduledDate: { type: 'string', format: 'date', description: 'Booking date (YYYY-MM-DD)' },
-                scheduledTime: { type: 'string', description: 'Booking time (HH:MM)' },
-                notes: { type: 'string', description: 'Additional notes' },
+                priority: { 
+                  type: 'string', 
+                  enum: ['emergency', 'standard'],
+                  default: 'standard',
+                  description: 'Emergency (60-min response) or Standard'
+                },
+                scheduledDate: { 
+                  type: 'string', 
+                  format: 'date', 
+                  description: 'Booking date (YYYY-MM-DD) - Required for standard, auto-set for emergency'
+                },
+                scheduledTime: { 
+                  type: 'string', 
+                  description: 'Booking time (HH:MM) - Required for standard, auto-set for emergency'
+                },
+                issueDetails: {
+                  type: 'string',
+                  description: 'Detailed description of the issue (required)'
+                },
+                photos: {
+                  type: 'array',
+                  items: { type: 'string' },
+                  maxItems: 3,
+                  description: 'Array of photo URLs (max 3, upload via /api/upload first)'
+                },
+                location: {
+                  type: 'object',
+                  required: ['state', 'city', 'streetAddress', 'nearestLandmark'],
+                  properties: {
+                    state: { type: 'string', description: 'State' },
+                    city: { type: 'string', description: 'City' },
+                    streetAddress: { type: 'string', description: 'Street address' },
+                    nearestLandmark: { type: 'string', description: 'Nearest landmark' },
+                    latitude: { type: 'number', description: 'GPS latitude (optional)' },
+                    longitude: { type: 'number', description: 'GPS longitude (optional)' },
+                  },
+                },
               },
             },
           },
@@ -40,12 +182,15 @@ export const bookingPaths = {
                           id: { type: 'string' },
                           customerId: { type: 'string' },
                           serviceId: { type: 'string' },
-                          engineerIds: { type: 'array', items: { type: 'string' } },
+                          engineerId: { type: 'string', nullable: true },
                           scheduledDate: { type: 'string' },
                           scheduledTime: { type: 'string' },
+                          priority: { type: 'string', enum: ['emergency', 'standard'] },
+                          issueDetails: { type: 'string' },
+                          photos: { type: 'array', items: { type: 'string' } },
+                          location: { type: 'object' },
                           customerDetails: { type: 'object' },
                           status: { type: 'string', enum: ['pending', 'confirmed', 'in-progress', 'completed', 'cancelled'] },
-                          notes: { type: 'string' },
                           totalPrice: { type: 'number' },
                           createdAt: { type: 'string', format: 'date-time' },
                           updatedAt: { type: 'string', format: 'date-time' },
@@ -69,8 +214,11 @@ export const bookingPaths = {
                   error: { 
                     type: 'string',
                     oneOf: [
-                      { example: 'Service ID, scheduled date, and scheduled time are required' },
-                      { example: 'Please complete your profile (name, email, phone, address) before booking' },
+                      { example: 'Service ID, issue details, and location are required' },
+                      { example: 'Priority must be either "emergency" or "standard"' },
+                      { example: 'Location must include state, city, streetAddress, and nearestLandmark' },
+                      { example: 'Maximum 3 photos allowed' },
+                      { example: 'Please complete your profile (name, email, phone) before booking' },
                       { example: 'Booking date must be in the future' }
                     ]
                   },
@@ -151,12 +299,15 @@ export const bookingPaths = {
                         customerId: { type: 'string' },
                         serviceId: { type: 'string' },
                         service: { type: 'object', description: 'Populated service details' },
-                        engineerIds: { type: 'array', items: { type: 'string' } },
+                        engineerId: { type: 'string', nullable: true },
                         scheduledDate: { type: 'string' },
                         scheduledTime: { type: 'string' },
+                        priority: { type: 'string' },
+                        issueDetails: { type: 'string' },
+                        photos: { type: 'array', items: { type: 'string' } },
+                        location: { type: 'object' },
                         customerDetails: { type: 'object' },
                         status: { type: 'string' },
-                        notes: { type: 'string' },
                         totalPrice: { type: 'number' },
                         createdAt: { type: 'string', format: 'date-time' },
                         updatedAt: { type: 'string', format: 'date-time' },
@@ -323,13 +474,16 @@ export const bookingPaths = {
                         customerId: { type: 'string' },
                         serviceId: { type: 'string' },
                         service: { type: 'object', description: 'Populated service details' },
-                        engineerIds: { type: 'array', items: { type: 'string' } },
-                        engineers: { type: 'array', description: 'Populated engineer details' },
+                        engineerId: { type: 'string', nullable: true },
+                        engineer: { type: 'object', description: 'Populated engineer details' },
                         scheduledDate: { type: 'string' },
                         scheduledTime: { type: 'string' },
+                        priority: { type: 'string' },
+                        issueDetails: { type: 'string' },
+                        photos: { type: 'array', items: { type: 'string' } },
+                        location: { type: 'object' },
                         customerDetails: { type: 'object' },
                         status: { type: 'string' },
-                        notes: { type: 'string' },
                         totalPrice: { type: 'number' },
                         createdAt: { type: 'string', format: 'date-time' },
                         updatedAt: { type: 'string', format: 'date-time' },
@@ -414,13 +568,16 @@ export const bookingPaths = {
                           customerId: { type: 'string' },
                           serviceId: { type: 'string' },
                           service: { type: 'object', description: 'Populated service details' },
-                          engineerIds: { type: 'array', items: { type: 'string' } },
-                          engineers: { type: 'array', description: 'Populated engineer details' },
+                          engineerId: { type: 'string', nullable: true },
+                          engineer: { type: 'object', description: 'Populated engineer details' },
                           scheduledDate: { type: 'string' },
                           scheduledTime: { type: 'string' },
+                          priority: { type: 'string' },
+                          issueDetails: { type: 'string' },
+                          photos: { type: 'array', items: { type: 'string' } },
+                          location: { type: 'object' },
                           customerDetails: { type: 'object' },
                           status: { type: 'string' },
-                          notes: { type: 'string' },
                           totalPrice: { type: 'number' },
                           createdAt: { type: 'string', format: 'date-time' },
                           updatedAt: { type: 'string', format: 'date-time' },

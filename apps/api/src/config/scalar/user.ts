@@ -110,7 +110,6 @@ export const userPaths = {
                           name: { type: 'string' },
                           email: { type: 'string', description: 'Email (read-only, cannot be changed)' },
                           phone: { type: 'string' },
-                          address: { type: 'string' },
                           image: { type: 'string', description: 'Profile image URL' },
                           role: { type: 'string', enum: ['user', 'admin', 'worker'] },
                           emailVerified: { type: 'boolean' },
@@ -143,7 +142,7 @@ export const userPaths = {
     },
     put: {
       summary: 'Update user profile',
-      description: 'Update user profile information. Note: Email cannot be changed for security reasons. Use Uppy for image uploads.',
+      description: 'Update user profile information. Note: Email cannot be changed for security reasons. Address removed - bookings now use detailed location. Use Uppy for image uploads.',
       tags: ['User'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -161,10 +160,6 @@ export const userPaths = {
                 phone: { 
                   type: 'string',
                   description: 'Phone number (optional)'
-                },
-                address: { 
-                  type: 'string',
-                  description: 'Full address (optional)'
                 },
                 image: {
                   type: 'string',
@@ -195,7 +190,6 @@ export const userPaths = {
                           name: { type: 'string' },
                           email: { type: 'string', description: 'Email (unchanged)' },
                           phone: { type: 'string' },
-                          address: { type: 'string' },
                           image: { type: 'string', description: 'Profile image URL' },
                           role: { type: 'string', enum: ['user', 'admin', 'worker'] },
                           emailVerified: { type: 'boolean' },
