@@ -2,7 +2,76 @@ export const chatPaths = {
   '/api/chats': {
     get: {
       summary: 'Get all user chats',
-      description: 'Get list of all chats for authenticated user (customer or worker) with unread message counts and last message preview.',
+      description: `Get list of all chats for authenticated user (customer or worker) with unread message counts and last message preview.
+
+## Socket.IO Real-Time Events
+
+After fetching chats via REST API, connect to Socket.IO for real-time messaging:
+
+**Connection:**
+\`\`\`javascript
+const socket = io('http://localhost:3000');
+socket.emit('join', userId); // Join with your userId
+\`\`\`
+
+**Join a chat:**
+\`\`\`javascript
+socket.emit('join_chat', chatId);
+\`\`\`
+
+**Send message:**
+\`\`\`javascript
+socket.emit('send_message', { chatId, message: 'Hello!' });
+\`\`\`
+
+**Receive messages:**
+\`\`\`javascript
+socket.on('receive_message', (message) => {
+  // message: { id, chatId, senderId, message, isRead, createdAt }
+});
+\`\`\`
+
+**Typing indicator:**
+\`\`\`javascript
+// Emit when typing
+socket.emit('typing', { chatId });
+
+// Listen for others typing
+socket.on('user_typing', ({ chatId, userId }) => {
+  // Show "User is typing..."
+});
+
+// Emit when stopped
+socket.emit('stop_typing', { chatId });
+
+// Listen for others stopped
+socket.on('user_stopped_typing', ({ chatId, userId }) => {
+  // Hide typing indicator
+});
+\`\`\`
+
+**Mark as read:**
+\`\`\`javascript
+socket.emit('mark_read', { chatId });
+
+// Listen for read confirmation
+socket.on('messages_read', ({ chatId, readBy }) => {
+  // Update UI to show messages were read
+});
+\`\`\`
+
+**Online status:**
+\`\`\`javascript
+socket.on('user_online', ({ userId }) => {
+  // User came online
+});
+
+socket.on('user_offline', ({ userId }) => {
+  // User went offline
+});
+\`\`\`
+
+See \`SOCKET_IO_DOCUMENTATION.md\` for complete reference.`,
       tags: ['Chat'],
       security: [{ bearerAuth: [] }],
       responses: {
