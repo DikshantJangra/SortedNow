@@ -2,6 +2,8 @@ import { Hono } from 'hono';
 import { UserController } from '../controllers/user.controller.js';
 import { ServiceController } from '../controllers/service.controller.js';
 import { BookingController } from '../controllers/booking.controller.js';
+import { CustomAuthController } from '../controllers/auth/custom-auth.controller.js';
+import { UploadController } from '../controllers/upload.controller.js';
 import { authMiddleware } from '../middleware/auth.js';
 
 type Variables = {
@@ -10,6 +12,14 @@ type Variables = {
 };
 
 export const apiRoutes = new Hono<{ Variables: Variables }>();
+
+// Custom auth routes (non-conflicting with Better Auth)
+apiRoutes.post('/signup-with-role', CustomAuthController.signUpWithRole);
+
+// File upload routes (authenticated users only)
+apiRoutes.get('/upload/config', authMiddleware, UploadController.getUppyConfig);
+apiRoutes.post('/upload', authMiddleware, UploadController.uploadFile);
+apiRoutes.delete('/upload', authMiddleware, UploadController.deleteFile);
 
 // Public routes - Get services
 apiRoutes.get('/services', ServiceController.getAllServices);

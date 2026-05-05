@@ -1,4 +1,172 @@
 export const authPaths = {
+  '/api/signup-with-role': {
+    post: {
+      summary: 'Sign up with email, password, and role selection',
+      tags: ['Authentication'],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['email', 'password', 'name'],
+              properties: {
+                email: { type: 'string', format: 'email' },
+                password: { type: 'string', minLength: 8 },
+                name: { type: 'string' },
+                phone: { 
+                  type: 'string', 
+                  description: 'Phone number (optional)',
+                  required: false
+                },
+                role: {
+                  type: 'string',
+                  enum: ['user', 'admin', 'worker'],
+                  default: 'user',
+                  description: 'User role (optional, defaults to "user")',
+                  required: false
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '201': {
+          description: 'User created successfully. Verification email sent.',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'User created successfully. Verification email sent.' },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid input or user already exists',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { 
+                    type: 'string',
+                    oneOf: [
+                      { example: 'Email, password, and name are required' },
+                      { example: 'Role must be one of: user, admin, worker' },
+                      { example: 'User already exists' }
+                    ]
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  '/api/auth/sign-in/social': {
+    post: {
+      summary: 'Sign in with social provider (Google, etc.)',
+      tags: ['Authentication - Social'],
+      description: 'Initiates social authentication flow. Returns OAuth URL for redirect or direct redirect based on disableRedirect parameter.',
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['provider'],
+              properties: {
+                provider: {
+                  type: 'string',
+                  enum: ['google'],
+                  description: 'Social provider to use for authentication',
+                  example: 'google'
+                },
+                callbackURL: {
+                  type: 'string',
+                  description: 'URL to redirect after successful authentication (optional)',
+                  example: '/dashboard'
+                },
+                disableRedirect: {
+                  type: 'boolean',
+                  description: 'If true, returns OAuth URL instead of redirecting (optional)',
+                  default: false,
+                  example: true
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'OAuth URL returned (when disableRedirect is true)',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  url: {
+                    type: 'string',
+                    description: 'Google OAuth authorization URL',
+                    example: 'https://accounts.google.com/o/oauth2/v2/auth?client_id=...'
+                  },
+                  redirect: {
+                    type: 'boolean',
+                    example: false
+                  },
+                },
+              },
+            },
+          },
+        },
+        '302': {
+          description: 'Redirect to OAuth provider (when disableRedirect is false or not provided)',
+        },
+        '400': {
+          description: 'Invalid provider or missing configuration',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { 
+                    type: 'string',
+                    example: 'Invalid provider or provider not configured'
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Authentication failed',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { 
+                    type: 'string',
+                    example: 'Authentication failed'
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
   '/api/auth/sign-in/email': {
     post: {
       summary: 'Sign in with email and password',
@@ -49,58 +217,6 @@ export const authPaths = {
                 properties: {
                   success: { type: 'boolean', example: false },
                   error: { type: 'string', example: 'Invalid credentials' },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  },
-  '/api/auth/sign-up/email': {
-    post: {
-      summary: 'Sign up with email and password',
-      tags: ['Authentication'],
-      requestBody: {
-        required: true,
-        content: {
-          'application/json': {
-            schema: {
-              type: 'object',
-              required: ['email', 'password', 'name'],
-              properties: {
-                email: { type: 'string', format: 'email' },
-                password: { type: 'string', minLength: 8 },
-                name: { type: 'string' },
-              },
-            },
-          },
-        },
-      },
-      responses: {
-        '201': {
-          description: 'User created successfully. Verification email sent.',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: true },
-                  message: { type: 'string', example: 'User created successfully. Verification email sent.' },
-                },
-              },
-            },
-          },
-        },
-        '400': {
-          description: 'User already exists',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'User already exists' },
                 },
               },
             },

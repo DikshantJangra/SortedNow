@@ -92,7 +92,7 @@ export const adminPaths = {
                 password: { type: 'string', minLength: 8 },
                 role: { 
                   type: 'string', 
-                  enum: ['user', 'admin'],
+                  enum: ['user', 'admin', 'worker'],
                   default: 'user'
                 },
                 phone: { type: 'string' },
@@ -268,7 +268,7 @@ export const adminPaths = {
               properties: {
                 name: { type: 'string' },
                 email: { type: 'string', format: 'email' },
-                role: { type: 'string', enum: ['user', 'admin'] },
+                role: { type: 'string', enum: ['user', 'admin', 'worker'] },
                 emailVerified: { type: 'boolean' },
                 banned: { type: 'boolean' },
                 phone: { type: 'string' },

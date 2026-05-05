@@ -38,14 +38,50 @@ app.use('*', sessionMiddleware);
 // Routes
 app.route('/api', routes);
 
+// Better Auth routes (must be mounted directly for OAuth to work)
+app.on(['POST', 'GET'], '/api/auth/*', async (c) => {
+  const { getAuth } = await import('./controllers/auth/better-auth.js');
+  const auth = await getAuth();
+  return auth.handler(c.req.raw);
+});
+
+// Serve uploaded files
+app.get('/uploads/*', async (c) => {
+  const filepath = c.req.path.replace('/uploads/', '');
+  const { readFile } = await import('fs/promises');
+  const path = await import('path');
+  
+  try {
+    const file = await readFile(path.join(process.cwd(), 'uploads', filepath));
+    const ext = path.extname(filepath).toLowerCase();
+    
+    const mimeTypes: Record<string, string> = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.gif': 'image/gif',
+      '.webp': 'image/webp',
+    };
+    
+    const contentType = mimeTypes[ext] || 'application/octet-stream';
+    
+    return new Response(file, {
+      headers: {
+        'Content-Type': contentType,
+        'Cache-Control': 'public, max-age=31536000',
+      },
+    });
+  } catch (error) {
+    return c.json({ error: 'File not found' }, 404);
+  }
+});
+
 // Health check
 app.get('/', (c) => {
-  const user = c.get('user');
   return c.json({ 
     message: 'Electrical and Plumbing Services API',
     status: 'running',
     docs: '/docs',
-    authenticated: !!user,
   });
 });
 

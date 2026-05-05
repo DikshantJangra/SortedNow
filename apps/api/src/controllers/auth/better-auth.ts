@@ -22,10 +22,23 @@ const initAuth = async () => {
         phone: {
           type: 'string',
           required: false,
+          input: true, // Users can provide this during sign-up
         },
         address: {
           type: 'string',
           required: false,
+          input: false, // Users can't set this during sign-up (profile only)
+        },
+        role: {
+          type: 'string',
+          required: false,
+          input: true, // Users CAN set this during sign-up
+          defaultValue: 'user', // Default role for new users if not specified
+        },
+        image: {
+          type: 'string',
+          required: false,
+          input: false, // Users can't set this during sign-up (profile only)
         },
       },
     },
@@ -46,6 +59,13 @@ const initAuth = async () => {
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
+    },
+    socialProviders: {
+      google: {
+        prompt: "select_account", 
+        clientId: process.env.GOOGLE_CLIENT_ID || '',
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+      },
     },
     plugins: [
       admin({

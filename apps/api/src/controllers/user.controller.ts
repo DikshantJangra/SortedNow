@@ -206,6 +206,8 @@ export class UserController {
           email: user.email,
           phone: user.phone || '',
           address: user.address || '',
+          image: user.image || '',
+          role: user.role || 'user',
           emailVerified: user.emailVerified,
           createdAt: user.createdAt,
           updatedAt: user.updatedAt,
@@ -227,7 +229,7 @@ export class UserController {
       }
 
       const body = await c.req.json();
-      const { name, phone, address } = body;
+      const { name, phone, address, image } = body;
 
       if (!name) {
         return ResponseHelper.badRequest(c, 'Name is required');
@@ -242,6 +244,7 @@ export class UserController {
 
       if (phone !== undefined) updateData.phone = phone;
       if (address !== undefined) updateData.address = address;
+      if (image !== undefined) updateData.image = image;
 
       // Use Better Auth admin API to update user profile
       await auth.api.updateUser({
@@ -255,9 +258,11 @@ export class UserController {
         user: {
           id: user.id,
           name: name,
-          email: user.email,
+          email: user.email, // Email cannot be changed
           phone: phone || '',
           address: address || '',
+          image: image || '',
+          role: user.role || 'user',
           emailVerified: user.emailVerified,
           createdAt: user.createdAt,
           updatedAt: new Date(),

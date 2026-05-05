@@ -6,6 +6,7 @@ import { categoryPaths } from './category.js';
 import { servicePaths } from './service.js';
 import { engineerPaths } from './engineer.js';
 import { bookingPaths } from './booking.js';
+import { uploadPaths } from './upload.js';
 
 export function setupScalar(app: any) {
   app.get(
@@ -55,6 +56,7 @@ export function setupScalar(app: any) {
         },
         ...authPaths,
         ...userPaths,
+        ...uploadPaths,
         ...adminPaths,
         ...categoryPaths,
         ...servicePaths,

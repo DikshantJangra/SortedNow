@@ -1,0 +1,72 @@
+import { Context } from 'hono';
+import { getAuth } from './better-auth.js';
+import { getDB } from '../../db/index.js';
+import { logger } from '../../lib/logger.js';
+import { ResponseHelper } from '../../lib/response.js';
+
+export class CustomAuthController {
+  // Custom sign-up that allows role selection
+  static async signUpWithRole(c: Context) {
+    try {
+      const body = await c.req.json();
+      const { email, password, name, phone, role = 'user' } = body;
+
+      const validationError = ResponseHelper.validateRequired(
+        { email, password, name },
+        ['email', 'password', 'name']
+      );
+      if (validationError) {
+        return ResponseHelper.badRequest(c, validationError);
+      }
+
+      // Validate role
+      const validRoles = ['user', 'admin', 'worker'];
+      if (!validRoles.includes(role)) {
+        return ResponseHelper.badRequest(c, `Role must be one of: ${validRoles.join(', ')}`);
+      }
+
+      const auth = await getAuth();
+
+      // First, create user with Better Auth (this will assign default role)
+      const signUpResult = await auth.api.signUpEmail({
+        body: {
+          email,
+          password,
+          name,
+          phone: phone || '',
+        },
+      } as any);
+
+      // If sign-up was successful, update the role in the database
+      if (signUpResult) {
+        const db = await getDB();
+        const usersCollection = db.collection('user');
+
+        // Update the user's role
+        await usersCollection.updateOne(
+          { email },
+          { 
+            $set: { 
+              role,
+              updatedAt: new Date(),
+            } 
+          }
+        );
+
+        logger.info({ email, role }, 'User created with custom role');
+
+        return ResponseHelper.created(c, null, 'User created successfully. Verification email sent.');
+      }
+
+      return ResponseHelper.serverError(c, 'Failed to create user');
+    } catch (error: any) {
+      logger.error({ error }, 'Error in custom sign-up');
+      
+      if (error.message?.includes('already exists') || error.message?.includes('duplicate')) {
+        return ResponseHelper.badRequest(c, 'User already exists');
+      }
+      
+      return ResponseHelper.serverError(c, 'Failed to create user');
+    }
+  }
+}

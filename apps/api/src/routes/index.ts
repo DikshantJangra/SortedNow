@@ -10,7 +10,6 @@ type Variables = {
 
 export const routes = new Hono<{ Variables: Variables }>();
 
-// Mount all routes
-routes.route('/auth', authRoutes);
+// Mount routes (auth routes are handled directly in index.ts)
 routes.route('/admin', adminRoutes);
 routes.route('/', apiRoutes);
