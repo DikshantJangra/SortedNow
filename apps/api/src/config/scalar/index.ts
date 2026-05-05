@@ -36,7 +36,40 @@ export function setupScalar(app: any) {
       info: {
         title: 'Electrical and Plumbing Services API',
         version: '1.0.0',
-        description: 'API for managing electrical and plumbing services with Better Auth and Admin features',
+        description: `
+# API Documentation
+
+API for managing electrical and plumbing services with Better Auth and Admin features.
+
+## Real-Time Chat (Socket.IO)
+
+This API includes a real-time chat system using Socket.IO for bidirectional communication between customers and workers.
+
+**Socket.IO Server:** \`ws://localhost:3000\`
+
+**Documentation:** See \`SOCKET_IO_DOCUMENTATION.md\` in the project root for complete Socket.IO event reference, examples, and integration guide.
+
+**Key Features:**
+- Real-time messaging
+- Typing indicators
+- Read receipts
+- Online/offline status
+- Message history with pagination
+
+**Quick Start:**
+\`\`\`javascript
+import { io } from 'socket.io-client';
+
+const socket = io('http://localhost:3000');
+socket.emit('join', userId);
+socket.emit('join_chat', chatId);
+socket.on('receive_message', (message) => {
+  console.log('New message:', message);
+});
+\`\`\`
+
+For REST API endpoints related to chat, see the **Chat** section below.
+        `,
       },
       servers: [
         {
