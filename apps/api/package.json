@@ -18,6 +18,7 @@
     "@hono/node-server": "^1.19.14",
     "@scalar/hono-api-reference": "^0.5.184",
     "@types/socket.io": "^3.0.1",
+    "axios": "^1.16.0",
     "better-auth": "^1.6.9",
     "dotenv": "^16.6.1",
     "hono": "^4.12.15",

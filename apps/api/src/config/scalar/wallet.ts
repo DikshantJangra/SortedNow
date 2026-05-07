@@ -215,4 +215,177 @@ export const walletPaths = {
       },
     },
   },
+  '/api/wallet/deposit/initialize': {
+    post: {
+      summary: 'Initialize wallet deposit',
+      description: 'Initialize a Paystack payment to deposit funds into wallet. Returns authorization URL for payment.',
+      tags: ['Wallet'],
+      security: [{ bearerAuth: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['amount'],
+              properties: {
+                amount: {
+                  type: 'number',
+                  example: 10000,
+                  description: 'Amount to deposit in Naira (minimum ₦100)',
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Deposit initialized successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      message: { type: 'string', example: 'Deposit initialized successfully' },
+                      authorizationUrl: {
+                        type: 'string',
+                        example: 'https://checkout.paystack.com/xxxxxxxxxx',
+                        description: 'Redirect user to this URL to complete payment',
+                      },
+                      reference: { type: 'string', example: 'DEP-1234567890-123456' },
+                      amount: { type: 'number', example: 10000 },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid amount or minimum deposit not met',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+        '404': {
+          description: 'Wallet not found',
+        },
+      },
+    },
+  },
+  '/api/wallet/deposit/verify/{reference}': {
+    get: {
+      summary: 'Verify wallet deposit',
+      description: 'Verify Paystack payment and credit wallet balance. Call this after user completes payment.',
+      tags: ['Wallet'],
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'reference',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+          description: 'Payment reference from initialize endpoint',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'Deposit verified and wallet credited',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      message: { type: 'string', example: 'Deposit successful' },
+                      amount: { type: 'number', example: 10000 },
+                      newBalance: { type: 'number', example: 60000 },
+                      transaction: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          type: { type: 'string', example: 'deposit' },
+                          amount: { type: 'number' },
+                          status: { type: 'string', example: 'completed' },
+                          reference: { type: 'string' },
+                          balanceBefore: { type: 'number' },
+                          balanceAfter: { type: 'number' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Payment verification failed',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+        '404': {
+          description: 'Transaction not found',
+        },
+      },
+    },
+  },
+  '/api/webhooks/paystack': {
+    post: {
+      summary: 'Paystack webhook',
+      description: 'Webhook endpoint for Paystack payment notifications. Automatically credits wallet on successful payment.',
+      tags: ['Wallet'],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {
+                event: { type: 'string', example: 'charge.success' },
+                data: {
+                  type: 'object',
+                  properties: {
+                    reference: { type: 'string' },
+                    amount: { type: 'number' },
+                    status: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Webhook processed successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      message: { type: 'string', example: 'Webhook processed' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
 };

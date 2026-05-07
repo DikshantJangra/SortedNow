@@ -54,6 +54,11 @@ apiRoutes.get('/wallet', authMiddleware, WalletController.getWallet);
 apiRoutes.get('/wallet/balance', authMiddleware, WalletController.getBalance);
 apiRoutes.get('/wallet/statistics', authMiddleware, WalletController.getStatistics);
 apiRoutes.get('/wallet/transactions', authMiddleware, WalletController.getTransactions);
+apiRoutes.post('/wallet/deposit/initialize', authMiddleware, WalletController.initializeDeposit);
+apiRoutes.get('/wallet/deposit/verify/:reference', authMiddleware, WalletController.verifyDeposit);
+
+// Paystack webhook (no auth required - verified by signature)
+apiRoutes.post('/webhooks/paystack', WalletController.paystackWebhook);
 
 // Quotation routes (authenticated users only)
 apiRoutes.post('/quotations', authMiddleware, QuotationController.createQuotation);
@@ -66,9 +71,3 @@ apiRoutes.put('/quotations/:id/revise', authMiddleware, QuotationController.revi
 apiRoutes.post('/payments/booking/:bookingId/pay', authMiddleware, PaymentController.payFromWallet);
 apiRoutes.post('/payments/booking/:bookingId/release-escrow', authMiddleware, PaymentController.releaseEscrow);
 apiRoutes.post('/payments/booking/:bookingId/refund-escrow', authMiddleware, PaymentController.refundEscrow);
-
-// Get user wallet
-apiRoutes.get('/', WalletController.getWallet);
-apiRoutes.get('/balance', WalletController.getBalance);
-apiRoutes.get('/statistics', WalletController.getStatistics);
-apiRoutes.get('/transactions', WalletController.getTransactions);

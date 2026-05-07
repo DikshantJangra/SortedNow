@@ -2,6 +2,7 @@ import { Context } from 'hono';
 import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
+import { PaystackService } from '../lib/paystack.js';
 
 export class WalletController {
   // Create wallet for new user
@@ -207,6 +208,315 @@ export class WalletController {
     } catch (error) {
       logger.error({ error }, 'Error fetching statistics');
       return ResponseHelper.serverError(c, 'Failed to fetch statistics');
+    }
+  }
+
+  // Initialize deposit (Paystack payment)
+  static async initializeDeposit(c: Context) {
+    try {
+      const user = c.get('user');
+
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const body = await c.req.json();
+      const { amount } = body;
+
+      // Validate amount
+      if (!amount || amount <= 0) {
+        return ResponseHelper.badRequest(c, 'Invalid amount. Amount must be greater than 0');
+      }
+
+      // Minimum deposit: ₦100
+      if (amount < 100) {
+        return ResponseHelper.badRequest(c, 'Minimum deposit amount is ₦100');
+      }
+
+      const db = await getDB();
+      const walletsCollection = db.collection('wallets');
+
+      // Check if wallet exists
+      const wallet = await walletsCollection.findOne({ userId: user.id });
+      if (!wallet) {
+        return ResponseHelper.notFound(c, 'Wallet not found');
+      }
+
+      // Generate unique reference
+      const reference = PaystackService.generateReference('DEP');
+
+      // Convert amount to kobo
+      const amountInKobo = PaystackService.nairaToKobo(amount);
+
+      // Initialize Paystack payment
+      const paystackResponse = await PaystackService.initializePayment({
+        email: user.email,
+        amount: amountInKobo,
+        reference,
+        callback_url: `${process.env.FRONTEND_URL}/wallet/verify-deposit`,
+        metadata: {
+          userId: user.id,
+          walletId: wallet.id,
+          type: 'deposit',
+        },
+      });
+
+      // Create pending transaction
+      const transactionsCollection = db.collection('transactions');
+      const transaction = {
+        id: crypto.randomUUID(),
+        walletId: wallet.id,
+        userId: user.id,
+        type: 'deposit',
+        amount,
+        balanceBefore: wallet.balance,
+        balanceAfter: wallet.balance, // Will be updated on verification
+        status: 'pending',
+        reference,
+        description: `Wallet deposit of ₦${amount.toLocaleString()}`,
+        metadata: {
+          paystackReference: reference,
+          authorizationUrl: paystackResponse.data.authorization_url,
+          accessCode: paystackResponse.data.access_code,
+        },
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      await transactionsCollection.insertOne(transaction);
+
+      logger.info(
+        { userId: user.id, amount, reference },
+        'Deposit initialization successful'
+      );
+
+      return ResponseHelper.ok(c, {
+        message: 'Deposit initialized successfully',
+        authorizationUrl: paystackResponse.data.authorization_url,
+        reference,
+        amount,
+      });
+    } catch (error: any) {
+      logger.error({ error }, 'Error initializing deposit');
+      return ResponseHelper.serverError(c, error.message || 'Failed to initialize deposit');
+    }
+  }
+
+  // Verify deposit (after Paystack payment)
+  static async verifyDeposit(c: Context) {
+    try {
+      const user = c.get('user');
+
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const { reference } = c.req.param();
+
+      if (!reference) {
+        return ResponseHelper.badRequest(c, 'Payment reference is required');
+      }
+
+      const db = await getDB();
+      const transactionsCollection = db.collection('transactions');
+      const walletsCollection = db.collection('wallets');
+
+      // Find transaction
+      const transaction = await transactionsCollection.findOne({
+        reference,
+        userId: user.id,
+        type: 'deposit',
+      });
+
+      if (!transaction) {
+        return ResponseHelper.notFound(c, 'Transaction not found');
+      }
+
+      // Check if already verified
+      if (transaction.status === 'completed') {
+        return ResponseHelper.ok(c, {
+          message: 'Deposit already verified',
+          transaction,
+        });
+      }
+
+      // Verify payment with Paystack
+      const paystackResponse = await PaystackService.verifyPayment(reference);
+
+      if (!paystackResponse.status || paystackResponse.data.status !== 'success') {
+        // Update transaction as failed
+        await transactionsCollection.updateOne(
+          { id: transaction.id },
+          {
+            $set: {
+              status: 'failed',
+              metadata: {
+                ...transaction.metadata,
+                paystackResponse: paystackResponse.data,
+              },
+              updatedAt: new Date(),
+            },
+          }
+        );
+
+        return ResponseHelper.badRequest(c, 'Payment verification failed');
+      }
+
+      // Get wallet
+      const wallet = await walletsCollection.findOne({ userId: user.id });
+      if (!wallet) {
+        return ResponseHelper.notFound(c, 'Wallet not found');
+      }
+
+      // Convert amount from kobo to naira
+      const amountInNaira = PaystackService.koboToNaira(paystackResponse.data.amount);
+
+      // Update wallet balance
+      const newBalance = wallet.balance + amountInNaira;
+      const newTotalDeposits = wallet.totalDeposits + amountInNaira;
+
+      await walletsCollection.updateOne(
+        { id: wallet.id },
+        {
+          $set: {
+            balance: newBalance,
+            totalDeposits: newTotalDeposits,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      // Update transaction
+      await transactionsCollection.updateOne(
+        { id: transaction.id },
+        {
+          $set: {
+            status: 'completed',
+            balanceAfter: newBalance,
+            metadata: {
+              ...transaction.metadata,
+              paystackResponse: paystackResponse.data,
+              verifiedAt: new Date(),
+            },
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      logger.info(
+        {
+          userId: user.id,
+          amount: amountInNaira,
+          reference,
+          newBalance,
+        },
+        'Deposit verified and wallet credited'
+      );
+
+      return ResponseHelper.ok(c, {
+        message: 'Deposit successful',
+        amount: amountInNaira,
+        newBalance,
+        transaction: {
+          ...transaction,
+          status: 'completed',
+          balanceAfter: newBalance,
+        },
+      });
+    } catch (error: any) {
+      logger.error({ error }, 'Error verifying deposit');
+      return ResponseHelper.serverError(c, error.message || 'Failed to verify deposit');
+    }
+  }
+
+  // Paystack webhook handler
+  static async paystackWebhook(c: Context) {
+    try {
+      const body = await c.req.json();
+      const event = body.event;
+      const data = body.data;
+
+      logger.info({ event, reference: data.reference }, 'Paystack webhook received');
+
+      // Verify webhook signature (optional but recommended)
+      const signature = c.req.header('x-paystack-signature');
+      // TODO: Implement signature verification for production
+
+      if (event === 'charge.success') {
+        const reference = data.reference;
+        const db = await getDB();
+        const transactionsCollection = db.collection('transactions');
+        const walletsCollection = db.collection('wallets');
+
+        // Find transaction
+        const transaction = await transactionsCollection.findOne({
+          reference,
+          type: 'deposit',
+          status: 'pending',
+        });
+
+        if (!transaction) {
+          logger.warn({ reference }, 'Transaction not found for webhook');
+          return ResponseHelper.ok(c, { message: 'Transaction not found' });
+        }
+
+        // Get wallet
+        const wallet = await walletsCollection.findOne({ id: transaction.walletId });
+        if (!wallet) {
+          logger.error({ walletId: transaction.walletId }, 'Wallet not found for webhook');
+          return ResponseHelper.ok(c, { message: 'Wallet not found' });
+        }
+
+        // Convert amount from kobo to naira
+        const amountInNaira = PaystackService.koboToNaira(data.amount);
+
+        // Update wallet balance
+        const newBalance = wallet.balance + amountInNaira;
+        const newTotalDeposits = wallet.totalDeposits + amountInNaira;
+
+        await walletsCollection.updateOne(
+          { id: wallet.id },
+          {
+            $set: {
+              balance: newBalance,
+              totalDeposits: newTotalDeposits,
+              updatedAt: new Date(),
+            },
+          }
+        );
+
+        // Update transaction
+        await transactionsCollection.updateOne(
+          { id: transaction.id },
+          {
+            $set: {
+              status: 'completed',
+              balanceAfter: newBalance,
+              metadata: {
+                ...transaction.metadata,
+                webhookData: data,
+                verifiedAt: new Date(),
+              },
+              updatedAt: new Date(),
+            },
+          }
+        );
+
+        logger.info(
+          {
+            userId: transaction.userId,
+            amount: amountInNaira,
+            reference,
+            newBalance,
+          },
+          'Deposit verified via webhook and wallet credited'
+        );
+      }
+
+      return ResponseHelper.ok(c, { message: 'Webhook processed' });
+    } catch (error) {
+      logger.error({ error }, 'Error processing Paystack webhook');
+      return ResponseHelper.serverError(c, 'Failed to process webhook');
     }
   }
 }
