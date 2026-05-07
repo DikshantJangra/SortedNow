@@ -4,14 +4,15 @@ export const chatPaths = {
       summary: 'Get all user chats',
       description: `Get list of all chats for authenticated user (customer or worker) with unread message counts and last message preview.
 
-## Socket.IO Real-Time Events
+## Socket.IO
 
-After fetching chats via REST API, connect to Socket.IO for real-time messaging:
+Connect to Socket.IO for real-time messaging:
+
+**Server URL:** \`http://localhost:3000\`
 
 **Connection:**
 \`\`\`javascript
 const socket = io('http://localhost:3000');
-socket.emit('join', userId); // Join with your userId
 \`\`\`
 
 **Join a chat:**
@@ -50,16 +51,6 @@ socket.on('user_stopped_typing', ({ chatId, userId }) => {
 });
 \`\`\`
 
-**Mark as read:**
-\`\`\`javascript
-socket.emit('mark_read', { chatId });
-
-// Listen for read confirmation
-socket.on('messages_read', ({ chatId, readBy }) => {
-  // Update UI to show messages were read
-});
-\`\`\`
-
 **Online status:**
 \`\`\`javascript
 socket.on('user_online', ({ userId }) => {
@@ -69,9 +60,7 @@ socket.on('user_online', ({ userId }) => {
 socket.on('user_offline', ({ userId }) => {
   // User went offline
 });
-\`\`\`
-
-See \`SOCKET_IO_DOCUMENTATION.md\` for complete reference.`,
+\`\`\``,
       tags: ['Chat'],
       security: [{ bearerAuth: [] }],
       responses: {

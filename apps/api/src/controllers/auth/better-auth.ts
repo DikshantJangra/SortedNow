@@ -2,7 +2,7 @@ import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
 import { admin } from 'better-auth/plugins';
 import { getDB, getClient } from '../../db/index.js';
-import { sendEmail } from '../../lib/email/resend.js';
+import { sendEmail } from '../../lib/email/brevo.js';
 import { getVerificationEmailTemplate } from '../../lib/email/templates/verification.js';
 import { logger } from '../../lib/logger.js';
 

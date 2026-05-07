@@ -36,11 +36,15 @@ export function setupScalar(app: any) {
       info: {
         title: 'Electrical and Plumbing Services API',
         version: '1.0.0',
-        description: 'API for managing electrical and plumbing services with Better Auth and Admin features',
+        description: `API for managing electrical and plumbing services with Better Auth and Admin features.`,
       },
       servers: [
         {
-          url: process.env.BETTER_AUTH_URL || 'http://localhost:3000',
+          url: 'http://localhost:3000',
+          description: 'Production server',
+        },
+        {
+          url: 'http://localhost:3000',
           description: 'Development server',
         },
       ],
