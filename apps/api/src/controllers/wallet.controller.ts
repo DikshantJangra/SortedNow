@@ -5,7 +5,7 @@ import { ResponseHelper } from '../lib/response.js';
 
 export class WalletController {
   // Create wallet for new user
-  static async createWallet(userId: string, userEmail: string) {
+  static async createWallet(userId: string) {
     try {
       const db = await getDB();
       const walletsCollection = db.collection('wallets');
@@ -58,7 +58,7 @@ export class WalletController {
 
       if (!wallet) {
         // Create wallet if it doesn't exist (for existing users)
-        const createResult = await WalletController.createWallet(user.id, user.email);
+        const createResult = await WalletController.createWallet(user.id);
         if (createResult.success) {
           return ResponseHelper.ok(c, { wallet: createResult.wallet });
         }
