@@ -183,6 +183,7 @@ export class QuotationController {
       const db = await getDB();
       const quotationsCollection = db.collection('quotations');
       const bookingsCollection = db.collection('bookings');
+      const walletsCollection = db.collection('wallets');
 
       // Get quotation
       const quotation = await quotationsCollection.findOne({ id: quotationId });
@@ -199,6 +200,20 @@ export class QuotationController {
       // Check if quotation is pending
       if (quotation.status !== 'pending') {
         return ResponseHelper.badRequest(c, 'Only pending quotations can be approved');
+      }
+
+      // Check wallet balance
+      const wallet = await walletsCollection.findOne({ userId: user.id });
+
+      if (!wallet) {
+        return ResponseHelper.notFound(c, 'Wallet not found. Please contact support.');
+      }
+
+      if (wallet.balance < quotation.totalCost) {
+        return ResponseHelper.badRequest(
+          c,
+          `Insufficient wallet balance. Required: ₦${quotation.totalCost.toLocaleString()}, Available: ₦${wallet.balance.toLocaleString()}`
+        );
       }
 
       // Update quotation status
@@ -236,11 +251,21 @@ export class QuotationController {
           quotationId,
           bookingId: quotation.bookingId,
           customerId: user.id,
+          totalCost: quotation.totalCost,
+          walletBalance: wallet.balance,
         },
-        'Quotation approved'
+        'Quotation approved - wallet balance verified'
       );
 
-      return ResponseHelper.ok(c, { quotation: updatedQuotation }, 'Quotation approved successfully');
+      return ResponseHelper.ok(
+        c,
+        {
+          quotation: updatedQuotation,
+          walletBalance: wallet.balance,
+          message: 'Quotation approved. Please proceed to payment.',
+        },
+        'Quotation approved successfully'
+      );
     } catch (error) {
       logger.error({ error }, 'Error approving quotation');
       return ResponseHelper.serverError(c, 'Failed to approve quotation');

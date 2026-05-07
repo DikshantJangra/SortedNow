@@ -1,0 +1,400 @@
+import { Context } from 'hono';
+import { getDB } from '../db/index.js';
+import { logger } from '../lib/logger.js';
+import { ResponseHelper } from '../lib/response.js';
+
+export class PaymentController {
+  // Pay for booking from wallet (customer only)
+  static async payFromWallet(c: Context) {
+    try {
+      const user = c.get('user');
+
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const bookingId = c.req.param('bookingId');
+
+      const db = await getDB();
+      const bookingsCollection = db.collection('bookings');
+      const walletsCollection = db.collection('wallets');
+      const transactionsCollection = db.collection('transactions');
+      const escrowCollection = db.collection('escrow');
+
+      // Get booking
+      const booking = await bookingsCollection.findOne({ id: bookingId, customerId: user.id });
+
+      if (!booking) {
+        return ResponseHelper.notFound(c, 'Booking not found');
+      }
+
+      // Check if booking is in payment_pending status
+      if (booking.status !== 'payment_pending') {
+        return ResponseHelper.badRequest(c, 'Booking is not ready for payment');
+      }
+
+      // Check if payment already made
+      const existingEscrow = await escrowCollection.findOne({ bookingId, status: 'held' });
+      if (existingEscrow) {
+        return ResponseHelper.conflict(c, 'Payment already made for this booking');
+      }
+
+      // Get customer wallet
+      const wallet = await walletsCollection.findOne({ userId: user.id });
+
+      if (!wallet) {
+        return ResponseHelper.notFound(c, 'Wallet not found');
+      }
+
+      const totalCost = booking.totalPrice;
+
+      // Check sufficient balance
+      if (wallet.balance < totalCost) {
+        return ResponseHelper.badRequest(
+          c,
+          `Insufficient balance. Required: ₦${totalCost.toLocaleString()}, Available: ₦${wallet.balance.toLocaleString()}`
+        );
+      }
+
+      // Start transaction-like operations
+      const balanceBefore = wallet.balance;
+      const balanceAfter = balanceBefore - totalCost;
+
+      // Deduct from wallet
+      await walletsCollection.updateOne(
+        { userId: user.id },
+        {
+          $set: {
+            balance: balanceAfter,
+            totalSpent: (wallet.totalSpent || 0) + totalCost,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      // Create transaction record
+      const transaction = {
+        id: crypto.randomUUID(),
+        walletId: wallet.id,
+        userId: user.id,
+        type: 'escrow_hold',
+        amount: totalCost,
+        balanceBefore,
+        balanceAfter,
+        status: 'completed',
+        reference: `ESCROW-${bookingId}`,
+        description: `Payment for booking ${bookingId} - held in escrow`,
+        metadata: {
+          bookingId,
+          engineerId: booking.engineerId,
+          callOutFee: booking.callOutFee,
+          workmanshipCost: booking.workmanshipCost,
+          materialCost: booking.materialCost,
+          platformFee: booking.platformFee,
+        },
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      await transactionsCollection.insertOne(transaction);
+
+      // Create escrow record
+      const escrow = {
+        id: crypto.randomUUID(),
+        bookingId,
+        customerId: user.id,
+        workerId: booking.engineerId,
+        amount: totalCost,
+        callOutFee: booking.callOutFee,
+        workmanshipCost: booking.workmanshipCost,
+        materialCost: booking.materialCost,
+        platformFee: booking.platformFee,
+        status: 'held',
+        heldAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      await escrowCollection.insertOne(escrow);
+
+      // Update booking status
+      await bookingsCollection.updateOne(
+        { id: bookingId },
+        {
+          $set: {
+            status: 'payment_completed',
+            paymentStatus: 'paid',
+            paidAt: new Date(),
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      logger.info(
+        {
+          bookingId,
+          customerId: user.id,
+          amount: totalCost,
+          escrowId: escrow.id,
+          transactionId: transaction.id,
+        },
+        'Payment completed - funds held in escrow'
+      );
+
+      return ResponseHelper.ok(
+        c,
+        {
+          booking: await bookingsCollection.findOne({ id: bookingId }),
+          transaction,
+          escrow,
+          newWalletBalance: balanceAfter,
+        },
+        'Payment successful. Funds held in escrow until work is completed.'
+      );
+    } catch (error) {
+      logger.error({ error }, 'Error processing payment');
+      return ResponseHelper.serverError(c, 'Failed to process payment');
+    }
+  }
+
+  // Release escrow (system/admin - when work completed)
+  static async releaseEscrow(c: Context) {
+    try {
+      const bookingId = c.req.param('bookingId');
+
+      const db = await getDB();
+      const bookingsCollection = db.collection('bookings');
+      const escrowCollection = db.collection('escrow');
+      const walletsCollection = db.collection('wallets');
+      const transactionsCollection = db.collection('transactions');
+
+      // Get booking
+      const booking = await bookingsCollection.findOne({ id: bookingId });
+
+      if (!booking) {
+        return ResponseHelper.notFound(c, 'Booking not found');
+      }
+
+      // Check if booking is completed
+      if (booking.status !== 'completed') {
+        return ResponseHelper.badRequest(c, 'Can only release escrow for completed bookings');
+      }
+
+      // Get escrow
+      const escrow = await escrowCollection.findOne({ bookingId, status: 'held' });
+
+      if (!escrow) {
+        return ResponseHelper.notFound(c, 'Escrow not found or already released');
+      }
+
+      // Get engineer wallet
+      const engineerWallet = await walletsCollection.findOne({ userId: booking.engineerId });
+
+      if (!engineerWallet) {
+        return ResponseHelper.notFound(c, 'Engineer wallet not found');
+      }
+
+      // Calculate payouts
+      const engineerPayout = escrow.callOutFee + escrow.workmanshipCost * 0.8;
+      const materialVendorPayout = escrow.materialCost * 0.8;
+      const platformRevenue = escrow.platformFee;
+
+      // Credit engineer wallet
+      const engineerBalanceBefore = engineerWallet.balance;
+      const engineerBalanceAfter = engineerBalanceBefore + engineerPayout;
+
+      await walletsCollection.updateOne(
+        { userId: booking.engineerId },
+        {
+          $set: {
+            balance: engineerBalanceAfter,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      // Create transaction for engineer
+      const engineerTransaction = {
+        id: crypto.randomUUID(),
+        walletId: engineerWallet.id,
+        userId: booking.engineerId,
+        type: 'escrow_release',
+        amount: engineerPayout,
+        balanceBefore: engineerBalanceBefore,
+        balanceAfter: engineerBalanceAfter,
+        status: 'completed',
+        reference: `RELEASE-${bookingId}`,
+        description: `Payment received for booking ${bookingId}`,
+        metadata: {
+          bookingId,
+          customerId: booking.customerId,
+          callOutFee: escrow.callOutFee,
+          workmanshipPayout: escrow.workmanshipCost * 0.8,
+          totalPayout: engineerPayout,
+        },
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      await transactionsCollection.insertOne(engineerTransaction);
+
+      // Update escrow status
+      await escrowCollection.updateOne(
+        { id: escrow.id },
+        {
+          $set: {
+            status: 'released',
+            releasedAt: new Date(),
+            engineerPayout,
+            materialVendorPayout,
+            platformRevenue,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      logger.info(
+        {
+          bookingId,
+          escrowId: escrow.id,
+          engineerId: booking.engineerId,
+          engineerPayout,
+          platformRevenue,
+        },
+        'Escrow released - payment distributed'
+      );
+
+      return ResponseHelper.ok(
+        c,
+        {
+          escrow: await escrowCollection.findOne({ id: escrow.id }),
+          engineerTransaction,
+          payouts: {
+            engineer: engineerPayout,
+            materialVendor: materialVendorPayout,
+            platform: platformRevenue,
+          },
+        },
+        'Escrow released successfully'
+      );
+    } catch (error) {
+      logger.error({ error }, 'Error releasing escrow');
+      return ResponseHelper.serverError(c, 'Failed to release escrow');
+    }
+  }
+
+  // Refund escrow (system/admin - when booking cancelled)
+  static async refundEscrow(c: Context) {
+    try {
+      const bookingId = c.req.param('bookingId');
+      const body = await c.req.json();
+      const { reason } = body;
+
+      const db = await getDB();
+      const bookingsCollection = db.collection('bookings');
+      const escrowCollection = db.collection('escrow');
+      const walletsCollection = db.collection('wallets');
+      const transactionsCollection = db.collection('transactions');
+
+      // Get booking
+      const booking = await bookingsCollection.findOne({ id: bookingId });
+
+      if (!booking) {
+        return ResponseHelper.notFound(c, 'Booking not found');
+      }
+
+      // Check if booking is cancelled
+      if (booking.status !== 'cancelled') {
+        return ResponseHelper.badRequest(c, 'Can only refund escrow for cancelled bookings');
+      }
+
+      // Get escrow
+      const escrow = await escrowCollection.findOne({ bookingId, status: 'held' });
+
+      if (!escrow) {
+        return ResponseHelper.notFound(c, 'Escrow not found or already processed');
+      }
+
+      // Get customer wallet
+      const customerWallet = await walletsCollection.findOne({ userId: booking.customerId });
+
+      if (!customerWallet) {
+        return ResponseHelper.notFound(c, 'Customer wallet not found');
+      }
+
+      // Refund to customer wallet
+      const balanceBefore = customerWallet.balance;
+      const balanceAfter = balanceBefore + escrow.amount;
+
+      await walletsCollection.updateOne(
+        { userId: booking.customerId },
+        {
+          $set: {
+            balance: balanceAfter,
+            totalSpent: Math.max(0, (customerWallet.totalSpent || 0) - escrow.amount),
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      // Create refund transaction
+      const refundTransaction = {
+        id: crypto.randomUUID(),
+        walletId: customerWallet.id,
+        userId: booking.customerId,
+        type: 'refund',
+        amount: escrow.amount,
+        balanceBefore,
+        balanceAfter,
+        status: 'completed',
+        reference: `REFUND-${bookingId}`,
+        description: `Refund for cancelled booking ${bookingId}`,
+        metadata: {
+          bookingId,
+          reason: reason || 'Booking cancelled',
+          originalAmount: escrow.amount,
+        },
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      await transactionsCollection.insertOne(refundTransaction);
+
+      // Update escrow status
+      await escrowCollection.updateOne(
+        { id: escrow.id },
+        {
+          $set: {
+            status: 'refunded',
+            refundedAt: new Date(),
+            refundReason: reason || 'Booking cancelled',
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      logger.info(
+        {
+          bookingId,
+          escrowId: escrow.id,
+          customerId: booking.customerId,
+          refundAmount: escrow.amount,
+        },
+        'Escrow refunded to customer'
+      );
+
+      return ResponseHelper.ok(
+        c,
+        {
+          escrow: await escrowCollection.findOne({ id: escrow.id }),
+          refundTransaction,
+          newWalletBalance: balanceAfter,
+        },
+        'Refund processed successfully'
+      );
+    } catch (error) {
+      logger.error({ error }, 'Error refunding escrow');
+      return ResponseHelper.serverError(c, 'Failed to process refund');
+    }
+  }
+}
