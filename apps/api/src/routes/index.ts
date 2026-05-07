@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import { authRoutes } from './auth.js';
 import { apiRoutes } from './api.js';
 import { adminRoutes } from './admin.js';
 
