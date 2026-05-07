@@ -22,7 +22,17 @@ export class CustomAuthController {
       // Validate role
       const validRoles = ['Hire a professional', 'Work as a Professional'];
       if (!validRoles.includes(role)) {
-        return ResponseHelper.badRequest(c, `User   must be one of :  ${validRoles.join(', ')}`);
+        return ResponseHelper.badRequest(c, `User must be one of: ${validRoles.join(', ')}`);
+      }
+
+      // Check if email already exists
+      const db = await getDB();
+      const usersCollection = db.collection('user');
+      
+      const existingUser = await usersCollection.findOne({ email });
+      if (existingUser) {
+        logger.warn({ email }, 'Attempted sign-up with existing email');
+        return ResponseHelper.badRequest(c, 'Email already exists. Please use a different email or sign in.');
       }
 
       const auth = await getAuth();
@@ -39,9 +49,6 @@ export class CustomAuthController {
 
       // If sign-up was successful, update the role in the database
       if (signUpResult) {
-        const db = await getDB();
-        const usersCollection = db.collection('user');
-
         // Update the user's role
         await usersCollection.updateOne(
           { email },
@@ -63,7 +70,7 @@ export class CustomAuthController {
       logger.error({ error }, 'Error in custom sign-up');
       
       if (error.message?.includes('already exists') || error.message?.includes('duplicate')) {
-        return ResponseHelper.badRequest(c, 'User already exists');
+        return ResponseHelper.badRequest(c, 'Email already exists. Please use a different email or sign in.');
       }
       
       return ResponseHelper.serverError(c, 'Failed to create user');
