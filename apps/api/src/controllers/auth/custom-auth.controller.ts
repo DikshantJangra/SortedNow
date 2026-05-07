@@ -3,7 +3,6 @@ import { getAuth } from './better-auth.js';
 import { getDB } from '../../db/index.js';
 import { logger } from '../../lib/logger.js';
 import { ResponseHelper } from '../../lib/response.js';
-import { WalletController } from '../wallet.controller.js';
 
 export class CustomAuthController {
   // Custom sign-up that allows role selection
@@ -48,8 +47,10 @@ export class CustomAuthController {
         },
       } as any);
 
-      // If sign-up was successful, update the role in the database
+      // If sign-up was successful, update the role and create wallet
       if (signUpResult) {
+        const userId = signUpResult.user.id;
+
         // Update the user's role
         await usersCollection.updateOne(
           { email },
@@ -62,12 +63,23 @@ export class CustomAuthController {
         );
 
         // Create wallet for the new user
-        const walletResult = await WalletController.createWallet(signUpResult.user.id, email);
-        if (!walletResult.success) {
-          logger.warn({ email, userId: signUpResult.user.id }, 'Failed to create wallet for new user');
-        }
+        const walletsCollection = db.collection('wallets');
+        const newWallet = {
+          id: crypto.randomUUID(),
+          userId,
+          balance: 0,
+          totalDeposits: 0,
+          totalWithdrawals: 0,
+          totalSpent: 0,
+          currency: 'NGN',
+          status: 'active',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
 
-        logger.info({ email, role, walletCreated: walletResult.success }, 'User created with custom role and wallet');
+        await walletsCollection.insertOne(newWallet);
+
+        logger.info({ email, role, userId, walletId: newWallet.id }, 'User created with custom role and wallet');
 
         return ResponseHelper.created(c, null, 'User created successfully. Verification email sent.');
       }
