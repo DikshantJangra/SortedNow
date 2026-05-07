@@ -53,22 +53,8 @@ apiRoutes.get('/wallet/balance', authMiddleware, WalletController.getBalance);
 apiRoutes.get('/wallet/statistics', authMiddleware, WalletController.getStatistics);
 apiRoutes.get('/wallet/transactions', authMiddleware, WalletController.getTransactions);
 
-
-import { Hono } from 'hono';
-import { WalletController } from '../controllers/wallet.controller.js';
-
-const wallet = new Hono();
-
 // Get user wallet
-wallet.get('/', WalletController.getWallet);
-
-// Get wallet balance
-wallet.get('/balance', WalletController.getBalance);
-
-// Get wallet statistics
-wallet.get('/statistics', WalletController.getStatistics);
-
-// Get transaction history
-wallet.get('/transactions', WalletController.getTransactions);
-
-export { wallet };
+apiRoutes.get('/', WalletController.getWallet);
+apiRoutes.get('/balance', WalletController.getBalance);
+apiRoutes.get('/statistics', WalletController.getStatistics);
+apiRoutes.get('/transactions', WalletController.getTransactions);
