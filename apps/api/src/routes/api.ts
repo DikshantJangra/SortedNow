@@ -7,6 +7,7 @@ import { ChatController } from '../controllers/chat.controller.js';
 import { CustomAuthController } from '../controllers/auth/custom-auth.controller.js';
 import { UploadController } from '../controllers/upload.controller.js';
 import { WalletController } from '../controllers/wallet.controller.js';
+import { QuotationController } from '../controllers/quotation.controller.js';
 import { authMiddleware } from '../middleware/auth.js';
 
 type Variables = {
@@ -52,6 +53,13 @@ apiRoutes.get('/wallet', authMiddleware, WalletController.getWallet);
 apiRoutes.get('/wallet/balance', authMiddleware, WalletController.getBalance);
 apiRoutes.get('/wallet/statistics', authMiddleware, WalletController.getStatistics);
 apiRoutes.get('/wallet/transactions', authMiddleware, WalletController.getTransactions);
+
+// Quotation routes (authenticated users only)
+apiRoutes.post('/quotations', authMiddleware, QuotationController.createQuotation);
+apiRoutes.get('/quotations/booking/:bookingId', authMiddleware, QuotationController.getQuotationByBooking);
+apiRoutes.put('/quotations/:id/approve', authMiddleware, QuotationController.approveQuotation);
+apiRoutes.put('/quotations/:id/reject', authMiddleware, QuotationController.rejectQuotation);
+apiRoutes.put('/quotations/:id/revise', authMiddleware, QuotationController.reviseQuotation);
 
 // Get user wallet
 apiRoutes.get('/', WalletController.getWallet);
