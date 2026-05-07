@@ -3,6 +3,7 @@ import { getAuth } from './better-auth.js';
 import { getDB } from '../../db/index.js';
 import { logger } from '../../lib/logger.js';
 import { ResponseHelper } from '../../lib/response.js';
+import { WalletController } from '../wallet.controller.js';
 
 export class CustomAuthController {
   // Custom sign-up that allows role selection
@@ -60,7 +61,13 @@ export class CustomAuthController {
           }
         );
 
-        logger.info({ email, role }, 'User created with custom role');
+        // Create wallet for the new user
+        const walletResult = await WalletController.createWallet(signUpResult.user.id, email);
+        if (!walletResult.success) {
+          logger.warn({ email, userId: signUpResult.user.id }, 'Failed to create wallet for new user');
+        }
+
+        logger.info({ email, role, walletCreated: walletResult.success }, 'User created with custom role and wallet');
 
         return ResponseHelper.created(c, null, 'User created successfully. Verification email sent.');
       }

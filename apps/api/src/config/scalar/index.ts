@@ -8,6 +8,7 @@ import { engineerPaths } from './engineer.js';
 import { bookingPaths } from './booking.js';
 import { chatPaths } from './chat.js';
 import { uploadPaths } from './upload.js';
+import { walletPaths } from './wallet.js';
 
 export function setupScalar(app: any) {
   app.get(
@@ -68,6 +69,7 @@ export function setupScalar(app: any) {
         ...engineerPaths,
         ...bookingPaths,
         ...chatPaths,
+        ...walletPaths,
       },
       components: {
         securitySchemes: {

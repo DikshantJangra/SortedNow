@@ -6,6 +6,7 @@ import { BookingController } from '../controllers/booking.controller.js';
 import { ChatController } from '../controllers/chat.controller.js';
 import { CustomAuthController } from '../controllers/auth/custom-auth.controller.js';
 import { UploadController } from '../controllers/upload.controller.js';
+import { WalletController } from '../controllers/wallet.controller.js';
 import { authMiddleware } from '../middleware/auth.js';
 
 type Variables = {
@@ -45,3 +46,10 @@ apiRoutes.put('/bookings/:id/cancel', authMiddleware, BookingController.cancelBo
 apiRoutes.get('/chats', authMiddleware, ChatController.getUserChats);
 apiRoutes.get('/chats/:chatId/messages', authMiddleware, ChatController.getChatMessages);
 apiRoutes.put('/chats/:chatId/read', authMiddleware, ChatController.markMessagesAsRead);
+
+// Wallet routes (authenticated users only)
+apiRoutes.get('/wallet', authMiddleware, WalletController.getWallet);
+apiRoutes.get('/wallet/balance', authMiddleware, WalletController.getBalance);
+apiRoutes.get('/wallet/statistics', authMiddleware, WalletController.getStatistics);
+apiRoutes.get('/wallet/transactions', authMiddleware, WalletController.getTransactions);
+apiRoutes.get('/wallet/transactions/:id', authMiddleware, WalletController.getTransactionById);
