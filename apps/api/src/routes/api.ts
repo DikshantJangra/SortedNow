@@ -52,4 +52,3 @@ apiRoutes.get('/wallet', authMiddleware, WalletController.getWallet);
 apiRoutes.get('/wallet/balance', authMiddleware, WalletController.getBalance);
 apiRoutes.get('/wallet/statistics', authMiddleware, WalletController.getStatistics);
 apiRoutes.get('/wallet/transactions', authMiddleware, WalletController.getTransactions);
-apiRoutes.get('/wallet/transactions/:id', authMiddleware, WalletController.getTransactionById);

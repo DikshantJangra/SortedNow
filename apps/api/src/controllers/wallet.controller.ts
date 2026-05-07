@@ -155,38 +155,6 @@ export class WalletController {
     }
   }
 
-  // Get transaction by ID
-  static async getTransactionById(c: Context) {
-    try {
-      const user = c.get('user');
-
-      if (!user) {
-        return ResponseHelper.unauthorized(c);
-      }
-
-      const transactionId = c.req.param('id');
-
-      const db = await getDB();
-      const transactionsCollection = db.collection('transactions');
-
-      const transaction = await transactionsCollection.findOne({
-        id: transactionId,
-        userId: user.id,
-      });
-
-      if (!transaction) {
-        return ResponseHelper.notFound(c, 'Transaction not found');
-      }
-
-      logger.info({ userId: user.id, transactionId }, 'Fetched transaction details');
-
-      return ResponseHelper.ok(c, { transaction });
-    } catch (error) {
-      logger.error({ error }, 'Error fetching transaction');
-      return ResponseHelper.serverError(c, 'Failed to fetch transaction');
-    }
-  }
-
   // Get wallet statistics
   static async getStatistics(c: Context) {
     try {
