@@ -38,17 +38,17 @@ export class CustomAuthController {
       const auth = await getAuth();
 
       // First, create user with Better Auth (this will assign default role)
-      const signUpResult = await auth.api.signUpEmail({
+      const signUpResult: any = await auth.api.signUpEmail({
         body: {
           email,
           password,
           name,
           phone: phone || '',
         },
-      } as any);
+      });
 
       // If sign-up was successful, update the role and create wallet
-      if (signUpResult) {
+      if (signUpResult && signUpResult.user) {
         const userId = signUpResult.user.id;
 
         // Update the user's role
