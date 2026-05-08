@@ -62,18 +62,27 @@ export function setupScalar(app: any) {
             },
           },
         },
+        // Authentication
         ...authPaths,
-        ...userPaths,
+        // File Upload
         ...uploadPaths,
-        ...adminPaths,
+        // User Management
+        ...userPaths,
+        // Categories & Services
         ...categoryPaths,
         ...servicePaths,
+        // Engineer
         ...engineerPaths,
         ...engineerVerificationPaths,
+        // Bookings
         ...bookingPaths,
+        // Chat
         ...chatPaths,
+        // Wallet & Payments
         ...walletPaths,
         ...quotationPaths,
+        // Admin
+        ...adminPaths,
       },
       components: {
         securitySchemes: {
