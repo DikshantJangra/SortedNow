@@ -603,7 +603,7 @@ export class BookingController {
     }
   }
 
-  // Select engineer for booking (authenticated users)
+  // Select engineer for booking (authenticated users - customer)
   static async selectEngineer(c: Context) {
     try {
       const user = c.get('user');
@@ -648,12 +648,72 @@ export class BookingController {
         return ResponseHelper.notFound(c, 'Engineer not found, offline, or not assigned to this service');
       }
 
-      // Update booking with selected engineer
+      // Update booking with selected engineer - status becomes awaiting_engineer
       await bookingsCollection.updateOne(
         { id: bookingId },
         {
           $set: {
             engineerId: engineerId,
+            status: 'awaiting_engineer',
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      const updatedBooking = await bookingsCollection.findOne({ id: bookingId });
+
+      logger.info({ bookingId, engineerId }, 'Engineer selected, awaiting engineer response');
+
+      return ResponseHelper.ok(c, { 
+        booking: updatedBooking
+      }, 'Booking request sent to engineer');
+    } catch (error) {
+      logger.error({ error }, 'Error selecting engineer');
+      return ResponseHelper.serverError(c, 'Failed to select engineer');
+    }
+  }
+
+  // Engineer accepts booking (authenticated engineer)
+  static async acceptBooking(c: Context) {
+    try {
+      const user = c.get('user');
+      
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const bookingId = c.req.param('id');
+
+      const db = await getDB();
+      const bookingsCollection = db.collection('bookings');
+      const engineersCollection = db.collection('engineers');
+
+      // Verify user is an engineer
+      const engineer = await engineersCollection.findOne({ userId: user.id, isActive: true });
+      if (!engineer) {
+        return ResponseHelper.forbidden(c, 'Only engineers can accept bookings');
+      }
+
+      // Get booking
+      const booking = await bookingsCollection.findOne({ 
+        id: bookingId, 
+        engineerId: engineer.id 
+      });
+      
+      if (!booking) {
+        return ResponseHelper.notFound(c, 'Booking not found or not assigned to you');
+      }
+
+      // Check if booking is awaiting engineer response
+      if (booking.status !== 'awaiting_engineer') {
+        return ResponseHelper.badRequest(c, 'Booking is not awaiting engineer response');
+      }
+
+      // Update booking status to confirmed
+      await bookingsCollection.updateOne(
+        { id: bookingId },
+        {
+          $set: {
             status: 'confirmed',
             updatedAt: new Date(),
           },
@@ -666,9 +726,9 @@ export class BookingController {
       const newChat = {
         id: crypto.randomUUID(),
         bookingId: bookingId,
-        customerId: user.id,
-        workerId: engineerId,
-        participants: [user.id, engineerId],
+        customerId: booking.customerId,
+        workerId: engineer.id,
+        participants: [booking.customerId, engineer.id],
         createdAt: new Date(),
         lastMessageAt: new Date(),
       };
@@ -677,15 +737,143 @@ export class BookingController {
 
       const updatedBooking = await bookingsCollection.findOne({ id: bookingId });
 
-      logger.info({ bookingId, engineerId, chatId: newChat.id }, 'Engineer selected and chat created');
+      logger.info({ bookingId, engineerId: engineer.id, chatId: newChat.id }, 'Booking accepted by engineer, chat created');
 
       return ResponseHelper.ok(c, { 
         booking: updatedBooking,
         chat: newChat
-      }, 'Engineer selected successfully');
+      }, 'Booking accepted successfully');
     } catch (error) {
-      logger.error({ error }, 'Error selecting engineer');
-      return ResponseHelper.serverError(c, 'Failed to select engineer');
+      logger.error({ error }, 'Error accepting booking');
+      return ResponseHelper.serverError(c, 'Failed to accept booking');
+    }
+  }
+
+  // Engineer rejects booking (authenticated engineer)
+  static async rejectBooking(c: Context) {
+    try {
+      const user = c.get('user');
+      
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const bookingId = c.req.param('id');
+      const body = await c.req.json();
+      const { reason } = body;
+
+      const db = await getDB();
+      const bookingsCollection = db.collection('bookings');
+      const engineersCollection = db.collection('engineers');
+
+      // Verify user is an engineer
+      const engineer = await engineersCollection.findOne({ userId: user.id, isActive: true });
+      if (!engineer) {
+        return ResponseHelper.forbidden(c, 'Only engineers can reject bookings');
+      }
+
+      // Get booking
+      const booking = await bookingsCollection.findOne({ 
+        id: bookingId, 
+        engineerId: engineer.id 
+      });
+      
+      if (!booking) {
+        return ResponseHelper.notFound(c, 'Booking not found or not assigned to you');
+      }
+
+      // Check if booking is awaiting engineer response
+      if (booking.status !== 'awaiting_engineer') {
+        return ResponseHelper.badRequest(c, 'Booking is not awaiting engineer response');
+      }
+
+      // Update booking - remove engineer and set back to pending
+      await bookingsCollection.updateOne(
+        { id: bookingId },
+        {
+          $set: {
+            engineerId: null,
+            status: 'pending',
+            rejectionReason: reason || 'Engineer declined the booking',
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      const updatedBooking = await bookingsCollection.findOne({ id: bookingId });
+
+      logger.info({ bookingId, engineerId: engineer.id, reason }, 'Booking rejected by engineer');
+
+      return ResponseHelper.ok(c, { 
+        booking: updatedBooking
+      }, 'Booking rejected. Customer can select another engineer.');
+    } catch (error) {
+      logger.error({ error }, 'Error rejecting booking');
+      return ResponseHelper.serverError(c, 'Failed to reject booking');
+    }
+  }
+
+  // Get engineer's bookings (authenticated engineer)
+  static async getEngineerBookings(c: Context) {
+    try {
+      const user = c.get('user');
+      
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const page = parseInt(c.req.query('page') || '1');
+      const limit = parseInt(c.req.query('limit') || '10');
+      const status = c.req.query('status');
+      const skip = (page - 1) * limit;
+
+      const db = await getDB();
+      const engineersCollection = db.collection('engineers');
+      const bookingsCollection = db.collection('bookings');
+
+      // Verify user is an engineer
+      const engineer = await engineersCollection.findOne({ userId: user.id, isActive: true });
+      if (!engineer) {
+        return ResponseHelper.forbidden(c, 'Only engineers can view engineer bookings');
+      }
+
+      const filter: any = { engineerId: engineer.id };
+      if (status) {
+        filter.status = status;
+      }
+
+      const [bookings, total] = await Promise.all([
+        bookingsCollection
+          .find(filter)
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit)
+          .toArray(),
+        bookingsCollection.countDocuments(filter),
+      ]);
+
+      // Populate service details
+      const servicesCollection = db.collection('services');
+      for (const booking of bookings) {
+        const service = await servicesCollection.findOne({ id: booking.serviceId });
+        booking.service = service;
+      }
+
+      logger.info({ engineerId: engineer.id, count: bookings.length }, 'Fetched engineer bookings');
+
+      return ResponseHelper.paginated(
+        c,
+        bookings,
+        {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        }
+      );
+    } catch (error) {
+      logger.error({ error }, 'Error fetching engineer bookings');
+      return ResponseHelper.serverError(c, 'Failed to fetch bookings');
     }
   }
 

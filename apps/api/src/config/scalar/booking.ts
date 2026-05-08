@@ -393,8 +393,8 @@ export const bookingPaths = {
   },
   '/api/bookings/{id}/select-engineer': {
     put: {
-      summary: 'Select engineer for booking',
-      description: 'Select an engineer from available engineers list. Changes booking status to confirmed.',
+      summary: 'Select engineer for booking (Customer)',
+      description: 'Customer selects an engineer from available engineers list. Changes booking status from "pending" to "awaiting_engineer". Engineer must then accept or reject.',
       tags: ['Bookings'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -425,18 +425,18 @@ export const bookingPaths = {
       },
       responses: {
         '200': {
-          description: 'Engineer selected successfully',
+          description: 'Booking request sent to engineer',
           content: {
             'application/json': {
               schema: {
                 type: 'object',
                 properties: {
                   success: { type: 'boolean', example: true },
-                  message: { type: 'string', example: 'Engineer selected successfully' },
+                  message: { type: 'string', example: 'Booking request sent to engineer' },
                   data: {
                     type: 'object',
                     properties: {
-                      booking: { type: 'object', description: 'Updated booking with engineerId and status=confirmed' },
+                      booking: { type: 'object', description: 'Updated booking with engineerId and status=awaiting_engineer' },
                     },
                   },
                 },
@@ -479,6 +479,316 @@ export const bookingPaths = {
                       { example: 'Engineer not found, offline, or not assigned to this service' }
                     ]
                   },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  '/api/bookings/{id}/accept': {
+    put: {
+      summary: 'Accept booking (Engineer)',
+      description: 'Engineer accepts a booking request. Changes status from "awaiting_engineer" to "confirmed" and creates chat.',
+      tags: ['Bookings'],
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+          description: 'Booking ID',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'Booking accepted successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Booking accepted successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      booking: { type: 'object', description: 'Updated booking with status=confirmed' },
+                      chat: { type: 'object', description: 'Created chat between customer and engineer' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Booking not awaiting engineer response',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Booking is not awaiting engineer response' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Only engineers can accept bookings',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Only engineers can accept bookings' },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Booking not found or not assigned to you',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Booking not found or not assigned to you' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  '/api/bookings/{id}/reject': {
+    put: {
+      summary: 'Reject booking (Engineer)',
+      description: 'Engineer rejects a booking request. Changes status back to "pending" and removes engineer assignment. Customer can select another engineer.',
+      tags: ['Bookings'],
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+          description: 'Booking ID',
+        },
+      ],
+      requestBody: {
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {
+                reason: { 
+                  type: 'string', 
+                  description: 'Optional reason for rejection' 
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Booking rejected successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Booking rejected. Customer can select another engineer.' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      booking: { type: 'object', description: 'Updated booking with status=pending and engineerId=null' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Booking not awaiting engineer response',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Booking is not awaiting engineer response' },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Only engineers can reject bookings',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Only engineers can reject bookings' },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Booking not found or not assigned to you',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Booking not found or not assigned to you' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  '/api/bookings/engineer/my-bookings': {
+    get: {
+      summary: 'Get engineer bookings (Engineer)',
+      description: 'Get all bookings assigned to the authenticated engineer with pagination and status filtering.',
+      tags: ['Bookings'],
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'page',
+          in: 'query',
+          schema: { type: 'integer', default: 1 },
+          description: 'Page number',
+        },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', default: 10 },
+          description: 'Items per page',
+        },
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'string', enum: ['awaiting_engineer', 'confirmed', 'in-progress', 'completed', 'cancelled'] },
+          description: 'Filter by status',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'Engineer bookings with pagination',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        id: { type: 'string' },
+                        customerId: { type: 'string' },
+                        serviceId: { type: 'string' },
+                        service: { type: 'object', description: 'Populated service details' },
+                        engineerId: { type: 'string' },
+                        scheduledDate: { type: 'string' },
+                        scheduledTime: { type: 'string' },
+                        priority: { type: 'string' },
+                        issueDetails: { type: 'string' },
+                        photos: { type: 'array', items: { type: 'string' } },
+                        location: { type: 'object' },
+                        customerDetails: { type: 'object' },
+                        status: { type: 'string' },
+                        totalPrice: { type: 'number' },
+                        createdAt: { type: 'string', format: 'date-time' },
+                        updatedAt: { type: 'string', format: 'date-time' },
+                      },
+                    },
+                  },
+                  pagination: {
+                    type: 'object',
+                    properties: {
+                      page: { type: 'integer' },
+                      limit: { type: 'integer' },
+                      total: { type: 'integer' },
+                      totalPages: { type: 'integer' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '403': {
+          description: 'Only engineers can view engineer bookings',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Only engineers can view engineer bookings' },
                 },
               },
             },

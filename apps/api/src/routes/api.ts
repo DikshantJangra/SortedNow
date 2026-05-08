@@ -41,6 +41,9 @@ apiRoutes.get('/bookings/available-engineers', authMiddleware, BookingController
 apiRoutes.post('/bookings', authMiddleware, BookingController.createBooking);
 apiRoutes.get('/bookings', authMiddleware, BookingController.getUserBookings);
 apiRoutes.put('/bookings/:id/select-engineer', authMiddleware, BookingController.selectEngineer);
+apiRoutes.put('/bookings/:id/accept', authMiddleware, BookingController.acceptBooking);
+apiRoutes.put('/bookings/:id/reject', authMiddleware, BookingController.rejectBooking);
+apiRoutes.get('/bookings/engineer/my-bookings', authMiddleware, BookingController.getEngineerBookings);
 apiRoutes.post('/bookings/:id/review', authMiddleware, BookingController.createReview);
 apiRoutes.put('/bookings/:id/cancel', authMiddleware, BookingController.cancelBooking);
 
