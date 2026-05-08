@@ -10,6 +10,7 @@ import { chatPaths } from './chat.js';
 import { uploadPaths } from './upload.js';
 import { walletPaths } from './wallet.js';
 import { quotationPaths } from './quotation.js';
+import { engineerVerificationPaths } from './engineer-verification.js';
 
 export function setupScalar(app: any) {
   app.get(
@@ -68,6 +69,7 @@ export function setupScalar(app: any) {
         ...categoryPaths,
         ...servicePaths,
         ...engineerPaths,
+        ...engineerVerificationPaths,
         ...bookingPaths,
         ...chatPaths,
         ...walletPaths,

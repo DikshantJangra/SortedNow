@@ -3,7 +3,7 @@ export const quotationPaths = {
     post: {
       summary: 'Create quotation',
       description: 'Engineer creates a quotation for a confirmed booking after visiting the customer location. Fixed call-out fee of ₦10,000 + workmanship + materials.',
-      tags: ['Quotation'],
+      tags: ['Engineer - Quotation'],
       security: [{ bearerAuth: [] }],
       requestBody: {
         required: true,
@@ -85,7 +85,7 @@ export const quotationPaths = {
     get: {
       summary: 'Get quotation by booking ID',
       description: 'Get quotation details for a specific booking. Accessible by customer or assigned engineer.',
-      tags: ['Quotation'],
+      tags: ['Engineer - Quotation'],
       security: [{ bearerAuth: [] }],
       parameters: [
         {
@@ -145,7 +145,7 @@ export const quotationPaths = {
     put: {
       summary: 'Approve quotation',
       description: 'Customer approves the quotation. Booking status changes to "payment_pending".',
-      tags: ['Quotation'],
+      tags: ['Engineer - Quotation'],
       security: [{ bearerAuth: [] }],
       parameters: [
         {
@@ -195,7 +195,7 @@ export const quotationPaths = {
     put: {
       summary: 'Reject quotation',
       description: 'Customer rejects the quotation. Engineer can revise and resubmit.',
-      tags: ['Quotation'],
+      tags: ['Engineer - Quotation'],
       security: [{ bearerAuth: [] }],
       parameters: [
         {
@@ -258,7 +258,7 @@ export const quotationPaths = {
     put: {
       summary: 'Revise quotation',
       description: 'Engineer revises a rejected quotation with new costs. Status changes back to "pending".',
-      tags: ['Quotation'],
+      tags: ['Engineer - Quotation'],
       security: [{ bearerAuth: [] }],
       parameters: [
         {

@@ -5,6 +5,7 @@ import { CategoryController } from '../controllers/category.controller.js';
 import { ServiceController } from '../controllers/service.controller.js';
 import { EngineerController } from '../controllers/engineer.controller.js';
 import { BookingController } from '../controllers/booking.controller.js';
+import { EngineerVerificationController } from '../controllers/engineer-verification.controller.js';
 
 type Variables = {
   user: any | null;
@@ -49,3 +50,7 @@ adminRoutes.get('/bookings', BookingController.getAllBookings);
 adminRoutes.get('/bookings/:id', BookingController.getBookingById);
 adminRoutes.put('/bookings/:id/status', BookingController.updateBookingStatus);
 adminRoutes.put('/bookings/:id/engineers', BookingController.assignEngineers);
+
+// Engineer verification routes
+adminRoutes.get('/engineer-verifications/pending', EngineerVerificationController.getPendingVerifications);
+adminRoutes.put('/engineer-verifications/:id/verify', EngineerVerificationController.verifyEngineer);

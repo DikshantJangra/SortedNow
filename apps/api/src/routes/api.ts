@@ -9,6 +9,7 @@ import { UploadController } from '../controllers/upload.controller.js';
 import { WalletController } from '../controllers/wallet.controller.js';
 import { QuotationController } from '../controllers/quotation.controller.js';
 import { PaymentController } from '../controllers/payment.controller.js';
+import { EngineerVerificationController } from '../controllers/engineer-verification.controller.js';
 import { authMiddleware } from '../middleware/auth.js';
 
 type Variables = {
@@ -43,9 +44,13 @@ apiRoutes.get('/bookings', authMiddleware, BookingController.getUserBookings);
 apiRoutes.put('/bookings/:id/select-engineer', authMiddleware, BookingController.selectEngineer);
 apiRoutes.put('/bookings/:id/accept', authMiddleware, BookingController.acceptBooking);
 apiRoutes.put('/bookings/:id/reject', authMiddleware, BookingController.rejectBooking);
-apiRoutes.get('/bookings/engineer/my-bookings', authMiddleware, BookingController.getEngineerBookings);
+apiRoutes.get('/bookings/engineer/my-bookings', authMiddleware, EngineerVerificationController.getMyBookings);
 apiRoutes.post('/bookings/:id/review', authMiddleware, BookingController.createReview);
 apiRoutes.put('/bookings/:id/cancel', authMiddleware, BookingController.cancelBooking);
+
+// Engineer verification routes (authenticated users only)
+apiRoutes.post('/engineer/complete-profile', authMiddleware, EngineerVerificationController.completeProfile);
+apiRoutes.get('/engineer/profile', authMiddleware, EngineerVerificationController.getProfile);
 
 // Chat routes (authenticated users only)
 apiRoutes.get('/chats', authMiddleware, ChatController.getUserChats);
