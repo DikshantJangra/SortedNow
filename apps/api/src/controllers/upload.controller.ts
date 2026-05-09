@@ -1,54 +1,11 @@
 import { Context } from 'hono';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
-import multer from 'multer';
 import * as path from 'path';
 import * as fs from 'fs/promises';
-import type { Request } from 'express';
-
-// Configure multer for file uploads
-const storage = multer.diskStorage({
-  destination: async (req: Request, file: Express.Multer.File, cb: (error: Error | null, destination: string) => void) => {
-    const uploadsDir = path.join(process.cwd(), 'uploads');
-    await fs.mkdir(uploadsDir, { recursive: true });
-    cb(null, uploadsDir);
-  },
-  filename: (req: any, file: Express.Multer.File, cb: (error: Error | null, filename: string) => void) => {
-    const userId = req.userId || 'anonymous';
-    const timestamp = Date.now();
-    const randomString = Math.random().toString(36).substring(7);
-    const extension = path.extname(file.originalname);
-    const filename = `${userId}_${timestamp}_${randomString}${extension}`;
-    cb(null, filename);
-  },
-});
-
-const upload = multer({
-  storage: storage,
-  limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit (increased for documents)
-  },
-  fileFilter: (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-    const uploadType = req.uploadType || 'image';
-    
-    const allowedTypes: Record<string, string[]> = {
-      image: ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'],
-      document: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
-      any: ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
-    };
-    
-    const allowed = allowedTypes[uploadType] || allowedTypes.image;
-    
-    if (allowed.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error(`Only ${uploadType} files are allowed`));
-    }
-  },
-});
 
 export class UploadController {
-  // Upload single or multiple files using Uppy (authenticated users)
+  // Upload single or multiple files (authenticated users)
   static async uploadFile(c: Context): Promise<Response> {
     try {
       const user = c.get('user');
@@ -68,91 +25,148 @@ export class UploadController {
         return ResponseHelper.badRequest(c, `Invalid type. Must be one of: ${validTypes.join(', ')}`);
       }
 
-      // Get the raw request for multer
-      const req: any = c.req.raw;
-      req.userId = user.id;
-      req.uploadType = uploadType;
+      // Parse multipart form data
+      const body = await c.req.parseBody({ all: true });
+      
+      // Get file(s) from body
+      const files = multiple ? body['files'] : body['file'];
+      
+      if (!files) {
+        return ResponseHelper.badRequest(c, 'No file uploaded');
+      }
 
-      return new Promise((resolve) => {
-        const uploadMiddleware = multiple 
-          ? upload.array('files', maxFiles) 
-          : upload.single('file');
+      // Ensure uploads directory exists
+      const uploadsDir = path.join(process.cwd(), 'uploads');
+      await fs.mkdir(uploadsDir, { recursive: true });
+
+      // Define allowed MIME types
+      const allowedTypes: Record<string, string[]> = {
+        image: ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'],
+        document: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+        any: ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+      };
+
+      const maxFileSizes: Record<string, number> = {
+        image: 5 * 1024 * 1024, // 5MB for images
+        document: 10 * 1024 * 1024, // 10MB for documents
+        any: 10 * 1024 * 1024, // 10MB for any
+      };
+
+      const allowed = allowedTypes[uploadType] || allowedTypes.image;
+      const maxSize = maxFileSizes[uploadType];
+
+      if (multiple && Array.isArray(files)) {
+        // Handle multiple files
+        if (files.length === 0) {
+          return ResponseHelper.badRequest(c, 'No files uploaded');
+        }
+
+        if (files.length > maxFiles) {
+          return ResponseHelper.badRequest(c, `Maximum ${maxFiles} files allowed`);
+        }
+
+        const uploadedFiles = [];
+
+        for (const file of files) {
+          if (!(file instanceof File)) {
+            continue;
+          }
+
+          // Validate file type
+          if (!allowed.includes(file.type)) {
+            return ResponseHelper.badRequest(c, `Only ${uploadType} files are allowed. Got: ${file.type}`);
+          }
+
+          // Validate file size
+          if (file.size > maxSize) {
+            return ResponseHelper.badRequest(c, `File size exceeds ${maxSize / 1024 / 1024}MB limit`);
+          }
+
+          // Generate unique filename
+          const timestamp = Date.now();
+          const randomString = Math.random().toString(36).substring(7);
+          const extension = path.extname(file.name);
+          const filename = `${user.id}_${timestamp}_${randomString}${extension}`;
+          const filepath = path.join(uploadsDir, filename);
+
+          // Save file
+          const arrayBuffer = await file.arrayBuffer();
+          const buffer = Buffer.from(arrayBuffer);
+          await fs.writeFile(filepath, buffer);
+
+          uploadedFiles.push({
+            url: `/uploads/${filename}`,
+            filename: filename,
+            originalName: file.name,
+            size: file.size,
+            mimeType: file.type,
+          });
+        }
+
+        logger.info({ 
+          userId: user.id, 
+          count: uploadedFiles.length,
+          type: uploadType 
+        }, 'Multiple files uploaded successfully');
+
+        return ResponseHelper.created(c, {
+          files: uploadedFiles,
+          count: uploadedFiles.length,
+          uploadType: uploadType,
+        }, `${uploadedFiles.length} file(s) uploaded successfully`);
+      } else {
+        // Handle single file
+        const file = Array.isArray(files) ? files[0] : files;
         
-        uploadMiddleware(req, {} as any, (err: any) => {
-          if (err) {
-            logger.error({ error: err }, 'Error uploading file(s)');
-            if (err.message && err.message.includes('File too large')) {
-              resolve(ResponseHelper.badRequest(c, 'File size exceeds 10MB limit'));
-            } else if (err.message && err.message.includes('Only')) {
-              resolve(ResponseHelper.badRequest(c, err.message));
-            } else if (err.message && err.message.includes('Too many files')) {
-              resolve(ResponseHelper.badRequest(c, `Maximum ${maxFiles} files allowed`));
-            } else {
-              resolve(ResponseHelper.serverError(c, 'Failed to upload file(s)'));
-            }
-            return;
+        if (!(file instanceof File)) {
+          return ResponseHelper.badRequest(c, 'No file uploaded');
+        }
+
+        // Validate file type
+        if (!allowed.includes(file.type)) {
+          return ResponseHelper.badRequest(c, `Only ${uploadType} files are allowed. Got: ${file.type}`);
+        }
+
+        // Validate file size
+        if (file.size > maxSize) {
+          return ResponseHelper.badRequest(c, `File size exceeds ${maxSize / 1024 / 1024}MB limit`);
+        }
+
+        // Generate unique filename
+        const timestamp = Date.now();
+        const randomString = Math.random().toString(36).substring(7);
+        const extension = path.extname(file.name);
+        const filename = `${user.id}_${timestamp}_${randomString}${extension}`;
+        const filepath = path.join(uploadsDir, filename);
+
+        // Save file
+        const arrayBuffer = await file.arrayBuffer();
+        const buffer = Buffer.from(arrayBuffer);
+        await fs.writeFile(filepath, buffer);
+
+        const fileUrl = `/uploads/${filename}`;
+
+        logger.info({ 
+          userId: user.id, 
+          filename: filename, 
+          size: file.size, 
+          type: uploadType 
+        }, 'File uploaded successfully');
+
+        return ResponseHelper.created(c, {
+          file: {
+            url: fileUrl,
+            filename: filename,
+            originalName: file.name,
+            size: file.size,
+            mimeType: file.type,
+            uploadType: uploadType,
           }
-
-          if (multiple) {
-            // Handle multiple files
-            const files = req.files;
-            if (!files || files.length === 0) {
-              resolve(ResponseHelper.badRequest(c, 'No files uploaded'));
-              return;
-            }
-
-            const uploadedFiles = files.map((file: any) => ({
-              url: `/uploads/${file.filename}`,
-              filename: file.filename,
-              originalName: file.originalname,
-              size: file.size,
-              mimeType: file.mimetype,
-            }));
-
-            logger.info({ 
-              userId: user.id, 
-              count: files.length,
-              type: uploadType 
-            }, 'Multiple files uploaded successfully via Uppy');
-
-            resolve(ResponseHelper.created(c, {
-              files: uploadedFiles,
-              count: files.length,
-              uploadType: uploadType,
-            }, `${files.length} file(s) uploaded successfully`));
-          } else {
-            // Handle single file
-            const file = req.file;
-            if (!file) {
-              resolve(ResponseHelper.badRequest(c, 'No file uploaded'));
-              return;
-            }
-
-            const fileUrl = `/uploads/${file.filename}`;
-
-            logger.info({ 
-              userId: user.id, 
-              filename: file.filename, 
-              size: file.size, 
-              type: uploadType 
-            }, 'File uploaded successfully via Uppy');
-
-            resolve(ResponseHelper.created(c, {
-              file: {
-                url: fileUrl,
-                filename: file.filename,
-                originalName: file.originalname,
-                size: file.size,
-                mimeType: file.mimetype,
-                uploadType: uploadType,
-              }
-            }, 'File uploaded successfully'));
-          }
-        });
-      });
+        }, 'File uploaded successfully');
+      }
     } catch (error: any) {
       logger.error({ error }, 'Error uploading file(s)');
-      return ResponseHelper.serverError(c, 'Failed to upload file(s)');
+      return ResponseHelper.serverError(c, error.message || 'Failed to upload file(s)');
     }
   }
 
