@@ -265,7 +265,7 @@ export const userPaths = {
   '/api/engineer/location': {
     put: {
       summary: 'Update engineer location',
-      description: 'Update engineer GPS location. Engineer app should send location updates periodically (e.g., every 30 seconds) when online or during active bookings for accurate ETA calculation.',
+      description: 'Update engineer GPS location. Engineer app should send location updates periodically (e.g., every 5 min  when the engineer is online only ) when online or during active bookings for accurate ETA calculation.',
       tags: ['User Profile'],
       security: [{ bearerAuth: [] }],
       requestBody: {

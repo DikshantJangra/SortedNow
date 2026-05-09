@@ -28,6 +28,7 @@ export class ChatController {
       const usersCollection = db.collection('users');
       const engineersCollection = db.collection('engineers');
       const messagesCollection = db.collection('messages');
+      const bookingsCollection = db.collection('bookings');
 
       const chatsWithDetails = await Promise.all(
         chats.map(async (chat: any) => {
@@ -56,9 +57,19 @@ export class ChatController {
             isRead: false
           });
 
+          // Get booking details
+          const booking = await bookingsCollection.findOne({ id: chat.bookingId });
+
           return {
             id: chat.id,
             bookingId: chat.bookingId,
+            booking: booking ? {
+              id: booking.id,
+              status: booking.status,
+              priority: booking.priority,
+              serviceId: booking.serviceId,
+              isAccepted: booking.status !== 'awaiting_engineer', // Show if engineer has accepted
+            } : null,
             otherParticipant: otherParticipant ? {
               id: otherParticipant.id,
               name: otherParticipant.name,

@@ -660,12 +660,53 @@ export class BookingController {
         }
       );
 
+      // Create chat between customer and engineer
+      const chatsCollection = db.collection('chats');
+      const messagesCollection = db.collection('messages');
+      
+      const newChat = {
+        id: crypto.randomUUID(),
+        bookingId: bookingId,
+        customerId: user.id,
+        workerId: engineerId,
+        participants: [user.id, engineerId],
+        createdAt: new Date(),
+        lastMessageAt: new Date(),
+      };
+
+      await chatsCollection.insertOne(newChat);
+
+      // Calculate distance for initial message
+      let distance = 0;
+      if (engineer.location.latitude && engineer.location.longitude && booking.location.latitude && booking.location.longitude) {
+        distance = calculateDistance(
+          engineer.location.latitude,
+          engineer.location.longitude,
+          booking.location.latitude,
+          booking.location.longitude
+        );
+      }
+
+      // Create initial message from customer with booking details
+      const initialMessage = {
+        id: crypto.randomUUID(),
+        chatId: newChat.id,
+        senderId: user.id,
+        senderName: user.name,
+        message: `${booking.issueDetails}\n\n📍 ${distance > 0 ? `${distance.toFixed(1)} km away · ` : ''}${booking.location.city}, ${booking.location.state}`,
+        isRead: false,
+        createdAt: new Date(),
+      };
+
+      await messagesCollection.insertOne(initialMessage);
+
       const updatedBooking = await bookingsCollection.findOne({ id: bookingId });
 
-      logger.info({ bookingId, engineerId }, 'Engineer selected, awaiting engineer response');
+      logger.info({ bookingId, engineerId, chatId: newChat.id }, 'Engineer selected, chat created with initial message');
 
       return ResponseHelper.ok(c, { 
-        booking: updatedBooking
+        booking: updatedBooking,
+        chat: newChat
       }, 'Booking request sent to engineer');
     } catch (error) {
       logger.error({ error }, 'Error selecting engineer');
