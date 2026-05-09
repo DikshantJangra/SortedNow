@@ -19,20 +19,40 @@ export class QuotationController {
       }
 
       const body = await c.req.json();
-      const { bookingId, workmanshipCost, materialCost, breakdown = [] } = body;
+      const { bookingId, laborFee, materials = [] } = body;
 
       const validationError = ResponseHelper.validateRequired(
-        { bookingId, workmanshipCost, materialCost },
-        ['bookingId', 'workmanshipCost', 'materialCost']
+        { bookingId, laborFee },
+        ['bookingId', 'laborFee']
       );
       if (validationError) {
         return ResponseHelper.badRequest(c, validationError);
       }
 
-      // Validate costs are positive numbers
-      if (workmanshipCost < 0 || materialCost < 0) {
-        return ResponseHelper.badRequest(c, 'Costs must be positive numbers');
+      // Validate labor fee is positive number
+      if (laborFee < 0) {
+        return ResponseHelper.badRequest(c, 'Labor fee must be a positive number');
       }
+
+      // Validate materials array
+      if (!Array.isArray(materials)) {
+        return ResponseHelper.badRequest(c, 'Materials must be an array');
+      }
+
+      // Validate each material item
+      for (const material of materials) {
+        if (!material.name || !material.price || !material.quantity) {
+          return ResponseHelper.badRequest(c, 'Each material must have name, price, and quantity');
+        }
+        if (material.price < 0 || material.quantity < 1) {
+          return ResponseHelper.badRequest(c, 'Material price must be positive and quantity must be at least 1');
+        }
+      }
+
+      // Calculate total material cost
+      const materialCost = materials.reduce((total: number, item: any) => {
+        return total + (item.price * item.quantity);
+      }, 0);
 
       const db = await getDB();
       const bookingsCollection = db.collection('bookings');
@@ -67,9 +87,9 @@ export class QuotationController {
 
       // Calculate totals
       const callOutFee = 10000; // Fixed call-out fee
-      const totalCost = callOutFee + workmanshipCost + materialCost;
-      const platformFee = (workmanshipCost + materialCost) * 0.2; // 20% platform fee
-      const engineerPayout = callOutFee + workmanshipCost * 0.8; // Call-out + 80% of workmanship
+      const totalCost = callOutFee + laborFee + materialCost;
+      const platformFee = (laborFee + materialCost) * 0.2; // 20% platform fee
+      const engineerPayout = callOutFee + laborFee * 0.8; // Call-out + 80% of labor
       const materialVendorPayout = materialCost * 0.8; // 80% of material cost
 
       // Create quotation
@@ -79,16 +99,17 @@ export class QuotationController {
         engineerId: user.id,
         customerId: booking.customerId,
         callOutFee,
-        workmanshipCost,
+        laborFee,
         materialCost,
         totalCost,
         platformFee,
         engineerPayout,
         materialVendorPayout,
-        breakdown: breakdown.map((item: any) => ({
-          item: item.item,
-          cost: item.cost,
-          type: item.type, // 'material' or 'workmanship'
+        materials: materials.map((item: any) => ({
+          name: item.name,
+          price: item.price,
+          quantity: item.quantity,
+          total: item.price * item.quantity,
         })),
         status: 'pending',
         createdAt: new Date(),
@@ -104,6 +125,11 @@ export class QuotationController {
           $set: {
             status: 'awaiting_quotation_approval',
             quotationId: newQuotation.id,
+            callOutFee: newQuotation.callOutFee,
+            laborFee: newQuotation.laborFee,
+            materialCost: newQuotation.materialCost,
+            totalPrice: newQuotation.totalCost,
+            platformFee: newQuotation.platformFee,
             updatedAt: new Date(),
           },
         }
@@ -235,7 +261,7 @@ export class QuotationController {
           $set: {
             status: 'payment_pending',
             callOutFee: quotation.callOutFee,
-            workmanshipCost: quotation.workmanshipCost,
+            laborFee: quotation.laborFee,
             materialCost: quotation.materialCost,
             totalPrice: quotation.totalCost,
             platformFee: quotation.platformFee,
@@ -364,20 +390,40 @@ export class QuotationController {
 
       const quotationId = c.req.param('id');
       const body = await c.req.json();
-      const { workmanshipCost, materialCost, breakdown = [] } = body;
+      const { laborFee, materials = [] } = body;
 
       const validationError = ResponseHelper.validateRequired(
-        { workmanshipCost, materialCost },
-        ['workmanshipCost', 'materialCost']
+        { laborFee },
+        ['laborFee']
       );
       if (validationError) {
         return ResponseHelper.badRequest(c, validationError);
       }
 
-      // Validate costs are positive numbers
-      if (workmanshipCost < 0 || materialCost < 0) {
-        return ResponseHelper.badRequest(c, 'Costs must be positive numbers');
+      // Validate labor fee is positive number
+      if (laborFee < 0) {
+        return ResponseHelper.badRequest(c, 'Labor fee must be a positive number');
       }
+
+      // Validate materials array
+      if (!Array.isArray(materials)) {
+        return ResponseHelper.badRequest(c, 'Materials must be an array');
+      }
+
+      // Validate each material item
+      for (const material of materials) {
+        if (!material.name || !material.price || !material.quantity) {
+          return ResponseHelper.badRequest(c, 'Each material must have name, price, and quantity');
+        }
+        if (material.price < 0 || material.quantity < 1) {
+          return ResponseHelper.badRequest(c, 'Material price must be positive and quantity must be at least 1');
+        }
+      }
+
+      // Calculate total material cost
+      const materialCost = materials.reduce((total: number, item: any) => {
+        return total + (item.price * item.quantity);
+      }, 0);
 
       const db = await getDB();
       const quotationsCollection = db.collection('quotations');
@@ -402,9 +448,9 @@ export class QuotationController {
 
       // Calculate new totals
       const callOutFee = 10000;
-      const totalCost = callOutFee + workmanshipCost + materialCost;
-      const platformFee = (workmanshipCost + materialCost) * 0.2;
-      const engineerPayout = callOutFee + workmanshipCost * 0.8;
+      const totalCost = callOutFee + laborFee + materialCost;
+      const platformFee = (laborFee + materialCost) * 0.2;
+      const engineerPayout = callOutFee + laborFee * 0.8;
       const materialVendorPayout = materialCost * 0.8;
 
       // Update quotation
@@ -412,16 +458,17 @@ export class QuotationController {
         { id: quotationId },
         {
           $set: {
-            workmanshipCost,
+            laborFee,
             materialCost,
             totalCost,
             platformFee,
             engineerPayout,
             materialVendorPayout,
-            breakdown: breakdown.map((item: any) => ({
-              item: item.item,
-              cost: item.cost,
-              type: item.type,
+            materials: materials.map((item: any) => ({
+              name: item.name,
+              price: item.price,
+              quantity: item.quantity,
+              total: item.price * item.quantity,
             })),
             status: 'pending',
             rejectionReason: null,
