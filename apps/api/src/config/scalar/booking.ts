@@ -304,7 +304,8 @@ export const bookingPaths = {
       },
     },
     get: {
-      summary: 'Get user bookings',
+      summary: 'Get user bookings with filters (Customer)',
+      description: 'Get all bookings for the authenticated customer with pagination and status filtering.',
       tags: ['Bookings'],
       security: [{ bearerAuth: [] }],
       parameters: [
