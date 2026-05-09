@@ -138,11 +138,17 @@ export class ChatController {
         messagesCollection.countDocuments({ chatId })
       ]);
 
-      // Add isOwnMessage field to each message
-      const messagesWithOwnership = messages.map((message: any) => ({
-        ...message,
-        isOwnMessage: message.senderId === user.id,
-      }));
+      // Separate messages by role (customer vs engineer)
+      const customerMessages: any[] = [];
+      const engineerMessages: any[] = [];
+
+      messages.forEach((message: any) => {
+        if (message.senderId === chat.customerId) {
+          customerMessages.push(message);
+        } else if (message.senderId === chat.workerId) {
+          engineerMessages.push(message);
+        }
+      });
 
       // Mark messages as read
       await messagesCollection.updateMany(
@@ -156,18 +162,24 @@ export class ChatController {
         }
       );
 
-      logger.info({ userId: user.id, chatId, messagesCount: messages.length }, 'Fetched chat messages');
+      logger.info({ 
+        userId: user.id, 
+        chatId, 
+        totalMessages: messages.length,
+        customerMessages: customerMessages.length,
+        engineerMessages: engineerMessages.length
+      }, 'Fetched chat messages');
 
-      return ResponseHelper.paginated(
-        c,
-        messagesWithOwnership.reverse(), // Reverse to show oldest first
-        {
+      return ResponseHelper.ok(c, {
+        customerMessages: customerMessages.reverse(), // Oldest first
+        engineerMessages: engineerMessages.reverse(), // Oldest first
+        pagination: {
           page,
           limit,
           total,
           totalPages: Math.ceil(total / limit),
         }
-      );
+      });
     } catch (error) {
       logger.error({ error }, 'Error fetching chat messages');
       return ResponseHelper.serverError(c, 'Failed to fetch messages');

@@ -339,4 +339,346 @@ export const walletPaths = {
       },
     },
   },
+  '/api/wallet/bank-account': {
+    post: {
+      summary: 'Add bank account',
+      description: 'Add bank account details for withdrawals. Required before engineers can withdraw funds.',
+      tags: ['Wallet'],
+      security: [{ bearerAuth: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['accountNumber', 'accountName', 'bankName', 'bankCode'],
+              properties: {
+                accountNumber: {
+                  type: 'string',
+                  example: '0123456789',
+                  description: 'Bank account number (10 digits)',
+                },
+                accountName: {
+                  type: 'string',
+                  example: 'John Doe',
+                  description: 'Account holder name',
+                },
+                bankName: {
+                  type: 'string',
+                  example: 'Access Bank',
+                  description: 'Bank name',
+                },
+                bankCode: {
+                  type: 'string',
+                  example: '044',
+                  description: 'Bank code (e.g., 044 for Access Bank)',
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Bank account added successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Bank account added successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      bankDetails: {
+                        type: 'object',
+                        properties: {
+                          accountNumber: { type: 'string' },
+                          accountName: { type: 'string' },
+                          bankName: { type: 'string' },
+                          bankCode: { type: 'string' },
+                          addedAt: { type: 'string', format: 'date-time' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid account number or missing required fields',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+        '404': {
+          description: 'Wallet not found',
+        },
+      },
+    },
+    get: {
+      summary: 'Get bank account',
+      description: 'Get saved bank account details.',
+      tags: ['Wallet'],
+      security: [{ bearerAuth: [] }],
+      responses: {
+        '200': {
+          description: 'Bank account details retrieved',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      bankDetails: {
+                        type: 'object',
+                        nullable: true,
+                        properties: {
+                          accountNumber: { type: 'string' },
+                          accountName: { type: 'string' },
+                          bankName: { type: 'string' },
+                          bankCode: { type: 'string' },
+                          addedAt: { type: 'string', format: 'date-time' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+        '404': {
+          description: 'Wallet not found',
+        },
+      },
+    },
+    put: {
+      summary: 'Update bank account',
+      description: 'Update existing bank account details.',
+      tags: ['Wallet'],
+      security: [{ bearerAuth: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['accountNumber', 'accountName', 'bankName', 'bankCode'],
+              properties: {
+                accountNumber: {
+                  type: 'string',
+                  example: '0123456789',
+                  description: 'Bank account number (10 digits)',
+                },
+                accountName: {
+                  type: 'string',
+                  example: 'John Doe',
+                  description: 'Account holder name',
+                },
+                bankName: {
+                  type: 'string',
+                  example: 'Access Bank',
+                  description: 'Bank name',
+                },
+                bankCode: {
+                  type: 'string',
+                  example: '044',
+                  description: 'Bank code',
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Bank account updated successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Bank account updated successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      bankDetails: {
+                        type: 'object',
+                        properties: {
+                          accountNumber: { type: 'string' },
+                          accountName: { type: 'string' },
+                          bankName: { type: 'string' },
+                          bankCode: { type: 'string' },
+                          updatedAt: { type: 'string', format: 'date-time' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid account number or missing required fields',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+        '404': {
+          description: 'Wallet not found',
+        },
+      },
+    },
+  },
+  '/api/wallet/withdraw': {
+    post: {
+      summary: 'Withdraw funds (Engineers only)',
+      description: 'Withdraw earnings from wallet to bank account. Only available for engineers. Requires bank account to be added first. Minimum withdrawal: ₦1,000.',
+      tags: ['Wallet'],
+      security: [{ bearerAuth: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['amount'],
+              properties: {
+                amount: {
+                  type: 'number',
+                  example: 50000,
+                  description: 'Amount to withdraw in Naira (minimum ₦1,000)',
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Withdrawal successful',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      message: {
+                        type: 'string',
+                        example: 'Withdrawal successful. Funds will be transferred to your bank account within 24 hours.',
+                      },
+                      amount: { type: 'number', example: 50000 },
+                      newBalance: { type: 'number', example: 74300 },
+                      reference: { type: 'string', example: 'WTH-1234567890-abc123' },
+                      bankDetails: {
+                        type: 'object',
+                        properties: {
+                          accountName: { type: 'string', example: 'John Doe' },
+                          accountNumber: { type: 'string', example: '0123456789' },
+                          bankName: { type: 'string', example: 'Access Bank' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid amount, insufficient balance, or bank account not added',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+        '403': {
+          description: 'Only engineers can withdraw funds',
+        },
+        '404': {
+          description: 'Wallet not found',
+        },
+      },
+    },
+  },
+  '/api/wallet/top-up': {
+    post: {
+      summary: 'Top-up wallet (Customers only)',
+      description: 'Add funds to wallet via Paystack payment. Only available for customers. Returns authorization URL for payment. Minimum top-up: ₦100.',
+      tags: ['Wallet'],
+      security: [{ bearerAuth: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['amount'],
+              properties: {
+                amount: {
+                  type: 'number',
+                  example: 10000,
+                  description: 'Amount to top-up in Naira (minimum ₦100)',
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Top-up initialized successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      message: { type: 'string', example: 'Deposit initialized successfully' },
+                      authorizationUrl: {
+                        type: 'string',
+                        example: 'https://checkout.paystack.com/xxxxxxxxxx',
+                        description: 'Redirect user to this URL to complete payment',
+                      },
+                      reference: { type: 'string', example: 'DEP-1234567890-123456' },
+                      amount: { type: 'number', example: 10000 },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid amount or minimum top-up not met',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+        '403': {
+          description: 'Only customers can top-up wallet',
+        },
+        '404': {
+          description: 'Wallet not found',
+        },
+      },
+    },
+  },
 };

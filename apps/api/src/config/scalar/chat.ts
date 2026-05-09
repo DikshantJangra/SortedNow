@@ -161,7 +161,7 @@ socket.on('user_offline', ({ userId }) => {
   '/api/chats/{chatId}/messages': {
     get: {
       summary: 'Get chat messages',
-      description: 'Get paginated messages for a specific chat. Each message includes `isOwnMessage` field to determine message alignment (left/right). Automatically marks messages as read when fetched.',
+      description: 'Get paginated messages for a specific chat. Messages are separated into `customerMessages` and `engineerMessages` arrays for easy display alignment. Automatically marks messages as read when fetched.',
       tags: ['Chat'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -195,34 +195,105 @@ socket.on('user_offline', ({ userId }) => {
                 properties: {
                   success: { type: 'boolean', example: true },
                   data: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        id: { type: 'string' },
-                        chatId: { type: 'string' },
-                        senderId: { type: 'string' },
-                        message: { type: 'string', description: 'Message text or caption' },
-                        mediaType: { type: 'string', enum: ['text', 'image', 'video'], default: 'text', description: 'Message type' },
-                        mediaUrl: { type: 'string', nullable: true, description: 'URL to image/video file (required for image/video types)' },
-                        isOwnMessage: { type: 'boolean', description: 'True if message was sent by current user (display on right), false if sent by other participant (display on left)' },
-                        isRead: { type: 'boolean' },
-                        readAt: { type: 'string', format: 'date-time', nullable: true },
-                        createdAt: { type: 'string', format: 'date-time' },
-                      },
-                    },
-                  },
-                  pagination: {
                     type: 'object',
                     properties: {
-                      page: { type: 'integer' },
-                      limit: { type: 'integer' },
-                      total: { type: 'integer' },
-                      totalPages: { type: 'integer' },
+                      customerMessages: {
+                        type: 'array',
+                        description: 'Messages sent by the customer (display on left for engineer, right for customer)',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string' },
+                            chatId: { type: 'string' },
+                            senderId: { type: 'string' },
+                            message: { type: 'string', description: 'Message text or caption' },
+                            mediaType: { type: 'string', enum: ['text', 'image', 'video'], default: 'text', description: 'Message type' },
+                            mediaUrl: { type: 'string', nullable: true, description: 'URL to image/video file (required for image/video types)' },
+                            isRead: { type: 'boolean' },
+                            readAt: { type: 'string', format: 'date-time', nullable: true },
+                            createdAt: { type: 'string', format: 'date-time' },
+                          },
+                        },
+                      },
+                      engineerMessages: {
+                        type: 'array',
+                        description: 'Messages sent by the engineer (display on right for engineer, left for customer)',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string' },
+                            chatId: { type: 'string' },
+                            senderId: { type: 'string' },
+                            message: { type: 'string', description: 'Message text or caption' },
+                            mediaType: { type: 'string', enum: ['text', 'image', 'video'], default: 'text', description: 'Message type' },
+                            mediaUrl: { type: 'string', nullable: true, description: 'URL to image/video file (required for image/video types)' },
+                            isRead: { type: 'boolean' },
+                            readAt: { type: 'string', format: 'date-time', nullable: true },
+                            createdAt: { type: 'string', format: 'date-time' },
+                          },
+                        },
+                      },
+                      pagination: {
+                        type: 'object',
+                        properties: {
+                          page: { type: 'integer' },
+                          limit: { type: 'integer' },
+                          total: { type: 'integer' },
+                          totalPages: { type: 'integer' },
+                        },
+                      },
                     },
                   },
                 },
               },
+              example: {
+                success: true,
+                data: {
+                  customerMessages: [
+                    {
+                      id: 'msg_123',
+                      chatId: 'chat_456',
+                      senderId: 'user_789',
+                      message: 'My AC is not cooling properly',
+                      mediaType: 'text',
+                      mediaUrl: null,
+                      isRead: true,
+                      readAt: '2026-05-09T14:30:00.000Z',
+                      createdAt: '2026-05-09T14:25:00.000Z'
+                    },
+                    {
+                      id: 'msg_124',
+                      chatId: 'chat_456',
+                      senderId: 'user_789',
+                      message: 'Here is a photo of the issue',
+                      mediaType: 'image',
+                      mediaUrl: '/uploads/user789_image.jpg',
+                      isRead: true,
+                      readAt: '2026-05-09T14:32:00.000Z',
+                      createdAt: '2026-05-09T14:31:00.000Z'
+                    }
+                  ],
+                  engineerMessages: [
+                    {
+                      id: 'msg_125',
+                      chatId: 'chat_456',
+                      senderId: 'eng_101',
+                      message: 'I can help with that. I will be there in 20 minutes',
+                      mediaType: 'text',
+                      mediaUrl: null,
+                      isRead: true,
+                      readAt: '2026-05-09T14:28:00.000Z',
+                      createdAt: '2026-05-09T14:27:00.000Z'
+                    }
+                  ],
+                  pagination: {
+                    page: 1,
+                    limit: 50,
+                    total: 3,
+                    totalPages: 1
+                  }
+                }
+              }
             },
           },
         },

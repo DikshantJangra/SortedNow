@@ -66,6 +66,15 @@ apiRoutes.get('/wallet/transactions', authMiddleware, WalletController.getTransa
 apiRoutes.post('/wallet/deposit/initialize', authMiddleware, WalletController.initializeDeposit);
 apiRoutes.get('/wallet/deposit/verify/:reference', authMiddleware, WalletController.verifyDeposit);
 
+// Bank account routes (authenticated users only)
+apiRoutes.post('/wallet/bank-account', authMiddleware, WalletController.addBankAccount);
+apiRoutes.get('/wallet/bank-account', authMiddleware, WalletController.getBankAccount);
+apiRoutes.put('/wallet/bank-account', authMiddleware, WalletController.updateBankAccount);
+
+// Role-based wallet routes
+apiRoutes.post('/wallet/withdraw', authMiddleware, WalletController.withdrawFunds); // Engineers only
+apiRoutes.post('/wallet/top-up', authMiddleware, WalletController.topUpWallet); // Customers only
+
 // Paystack webhook (no auth required - verified by signature)
 apiRoutes.post('/webhooks/paystack', WalletController.paystackWebhook);
 

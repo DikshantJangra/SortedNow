@@ -519,4 +519,307 @@ export class WalletController {
       return ResponseHelper.serverError(c, 'Failed to process webhook');
     }
   }
+
+  // Add bank account details
+  static async addBankAccount(c: Context) {
+    try {
+      const user = c.get('user');
+
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const body = await c.req.json();
+      const { accountNumber, accountName, bankName, bankCode } = body;
+
+      const validationError = ResponseHelper.validateRequired(
+        { accountNumber, accountName, bankName, bankCode },
+        ['accountNumber', 'accountName', 'bankName', 'bankCode']
+      );
+      if (validationError) {
+        return ResponseHelper.badRequest(c, validationError);
+      }
+
+      // Validate account number (10 digits for Nigerian banks)
+      if (!/^\d{10}$/.test(accountNumber)) {
+        return ResponseHelper.badRequest(c, 'Account number must be 10 digits');
+      }
+
+      const db = await getDB();
+      const walletsCollection = db.collection('wallets');
+
+      const wallet = await walletsCollection.findOne({ userId: user.id });
+
+      if (!wallet) {
+        return ResponseHelper.notFound(c, 'Wallet not found');
+      }
+
+      // Update wallet with bank details
+      const bankDetails = {
+        accountNumber,
+        accountName,
+        bankName,
+        bankCode,
+        addedAt: new Date(),
+      };
+
+      await walletsCollection.updateOne(
+        { id: wallet.id },
+        {
+          $set: {
+            bankDetails,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      logger.info({ userId: user.id, bankName }, 'Bank account added successfully');
+
+      return ResponseHelper.ok(c, { bankDetails }, 'Bank account added successfully');
+    } catch (error) {
+      logger.error({ error }, 'Error adding bank account');
+      return ResponseHelper.serverError(c, 'Failed to add bank account');
+    }
+  }
+
+  // Get bank account details
+  static async getBankAccount(c: Context) {
+    try {
+      const user = c.get('user');
+
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const db = await getDB();
+      const walletsCollection = db.collection('wallets');
+
+      const wallet = await walletsCollection.findOne({ userId: user.id });
+
+      if (!wallet) {
+        return ResponseHelper.notFound(c, 'Wallet not found');
+      }
+
+      const bankDetails = wallet.bankDetails || null;
+
+      logger.info({ userId: user.id, hasBankDetails: !!bankDetails }, 'Fetched bank account details');
+
+      return ResponseHelper.ok(c, { bankDetails });
+    } catch (error) {
+      logger.error({ error }, 'Error fetching bank account');
+      return ResponseHelper.serverError(c, 'Failed to fetch bank account');
+    }
+  }
+
+  // Update bank account details
+  static async updateBankAccount(c: Context) {
+    try {
+      const user = c.get('user');
+
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const body = await c.req.json();
+      const { accountNumber, accountName, bankName, bankCode } = body;
+
+      const validationError = ResponseHelper.validateRequired(
+        { accountNumber, accountName, bankName, bankCode },
+        ['accountNumber', 'accountName', 'bankName', 'bankCode']
+      );
+      if (validationError) {
+        return ResponseHelper.badRequest(c, validationError);
+      }
+
+      // Validate account number (10 digits for Nigerian banks)
+      if (!/^\d{10}$/.test(accountNumber)) {
+        return ResponseHelper.badRequest(c, 'Account number must be 10 digits');
+      }
+
+      const db = await getDB();
+      const walletsCollection = db.collection('wallets');
+
+      const wallet = await walletsCollection.findOne({ userId: user.id });
+
+      if (!wallet) {
+        return ResponseHelper.notFound(c, 'Wallet not found');
+      }
+
+      // Update wallet with new bank details
+      const bankDetails = {
+        accountNumber,
+        accountName,
+        bankName,
+        bankCode,
+        updatedAt: new Date(),
+      };
+
+      await walletsCollection.updateOne(
+        { id: wallet.id },
+        {
+          $set: {
+            bankDetails,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      logger.info({ userId: user.id, bankName }, 'Bank account updated successfully');
+
+      return ResponseHelper.ok(c, { bankDetails }, 'Bank account updated successfully');
+    } catch (error) {
+      logger.error({ error }, 'Error updating bank account');
+      return ResponseHelper.serverError(c, 'Failed to update bank account');
+    }
+  }
+
+  // Withdraw funds (Engineers only)
+  static async withdrawFunds(c: Context) {
+    try {
+      const user = c.get('user');
+
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      // Check if user is an engineer
+      if (user.role !== 'Work as a Professional') {
+        return ResponseHelper.forbidden(c, 'Only engineers can withdraw funds');
+      }
+
+      const body = await c.req.json();
+      const { amount } = body;
+
+      // Validate amount
+      if (!amount || amount <= 0) {
+        return ResponseHelper.badRequest(c, 'Invalid amount. Amount must be greater than 0');
+      }
+
+      // Minimum withdrawal: ₦1,000
+      if (amount < 1000) {
+        return ResponseHelper.badRequest(c, 'Minimum withdrawal amount is ₦1,000');
+      }
+
+      const db = await getDB();
+      const walletsCollection = db.collection('wallets');
+
+      const wallet = await walletsCollection.findOne({ userId: user.id });
+
+      if (!wallet) {
+        return ResponseHelper.notFound(c, 'Wallet not found');
+      }
+
+      // Check if bank details exist
+      if (!wallet.bankDetails) {
+        return ResponseHelper.badRequest(c, 'Please add bank account details before withdrawing');
+      }
+
+      // Check if sufficient balance
+      if (wallet.balance < amount) {
+        return ResponseHelper.badRequest(c, `Insufficient balance. Available: ₦${wallet.balance.toLocaleString()}`);
+      }
+
+      // Create withdrawal transaction
+      const transactionsCollection = db.collection('transactions');
+      const reference = `WTH-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+
+      const transaction = {
+        id: crypto.randomUUID(),
+        walletId: wallet.id,
+        userId: user.id,
+        type: 'withdrawal',
+        amount,
+        balanceBefore: wallet.balance,
+        balanceAfter: wallet.balance - amount,
+        status: 'pending',
+        reference,
+        description: `Withdrawal of ₦${amount.toLocaleString()} to ${wallet.bankDetails.bankName}`,
+        metadata: {
+          bankDetails: wallet.bankDetails,
+          requestedAt: new Date(),
+        },
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      await transactionsCollection.insertOne(transaction);
+
+      // Update wallet balance
+      const newBalance = wallet.balance - amount;
+      const newTotalWithdrawals = wallet.totalWithdrawals + amount;
+
+      await walletsCollection.updateOne(
+        { id: wallet.id },
+        {
+          $set: {
+            balance: newBalance,
+            totalWithdrawals: newTotalWithdrawals,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      // Update transaction status to completed
+      await transactionsCollection.updateOne(
+        { id: transaction.id },
+        {
+          $set: {
+            status: 'completed',
+            metadata: {
+              ...transaction.metadata,
+              processedAt: new Date(),
+            },
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      logger.info(
+        {
+          userId: user.id,
+          amount,
+          reference,
+          newBalance,
+        },
+        'Withdrawal processed successfully'
+      );
+
+      return ResponseHelper.ok(c, {
+        message: 'Withdrawal successful. Funds will be transferred to your bank account within 24 hours.',
+        amount,
+        newBalance,
+        reference,
+        bankDetails: {
+          accountName: wallet.bankDetails.accountName,
+          accountNumber: wallet.bankDetails.accountNumber,
+          bankName: wallet.bankDetails.bankName,
+        },
+      });
+    } catch (error) {
+      logger.error({ error }, 'Error processing withdrawal');
+      return ResponseHelper.serverError(c, 'Failed to process withdrawal');
+    }
+  }
+
+  // Top-up wallet (Customers only) - Alias for initializeDeposit
+  static async topUpWallet(c: Context) {
+    try {
+      const user = c.get('user');
+
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      // Check if user is a customer
+      if (user.role !== 'Hire a professional') {
+        return ResponseHelper.forbidden(c, 'Only customers can top-up wallet');
+      }
+
+      // Call the existing deposit initialization logic
+      return await WalletController.initializeDeposit(c);
+    } catch (error) {
+      logger.error({ error }, 'Error in wallet top-up');
+      return ResponseHelper.serverError(c, 'Failed to initialize top-up');
+    }
+  }
 }
