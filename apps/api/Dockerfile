@@ -37,8 +37,8 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package*.json ./
 
-# Create logs directory
-RUN mkdir -p logs && chown -R hono:nodejs logs
+# Create logs and uploads directories with proper permissions
+RUN mkdir -p logs uploads && chown -R hono:nodejs logs uploads
 
 USER hono
 

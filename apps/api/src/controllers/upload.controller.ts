@@ -37,7 +37,15 @@ export class UploadController {
 
       // Ensure uploads directory exists
       const uploadsDir = path.join(process.cwd(), 'uploads');
-      await fs.mkdir(uploadsDir, { recursive: true });
+      try {
+        await fs.mkdir(uploadsDir, { recursive: true });
+      } catch (error: any) {
+        // Directory might already exist or permission issue
+        if (error.code !== 'EEXIST') {
+          logger.error({ error, uploadsDir }, 'Failed to create uploads directory');
+          // Try to continue anyway - directory might exist
+        }
+      }
 
       // Define allowed MIME types
       const allowedTypes: Record<string, string[]> = {
