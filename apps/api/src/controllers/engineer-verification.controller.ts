@@ -186,6 +186,68 @@ export class EngineerVerificationController {
     }
   }
 
+  // Update engineer location (authenticated engineer)
+  static async updateLocation(c: Context) {
+    try {
+      const user = c.get('user');
+      
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const body = await c.req.json();
+      const { latitude, longitude } = body;
+
+      // Validate coordinates
+      if (typeof latitude !== 'number' || typeof longitude !== 'number') {
+        return ResponseHelper.badRequest(c, 'Latitude and longitude must be numbers');
+      }
+
+      if (latitude < -90 || latitude > 90) {
+        return ResponseHelper.badRequest(c, 'Latitude must be between -90 and 90');
+      }
+
+      if (longitude < -180 || longitude > 180) {
+        return ResponseHelper.badRequest(c, 'Longitude must be between -180 and 180');
+      }
+
+      const db = await getDB();
+      const engineersCollection = db.collection('engineers');
+
+      // Verify user is an engineer
+      const engineer = await engineersCollection.findOne({ userId: user.id });
+      if (!engineer) {
+        return ResponseHelper.forbidden(c, 'Only engineers can update location');
+      }
+
+      // Update location
+      await engineersCollection.updateOne(
+        { userId: user.id },
+        {
+          $set: {
+            'location.latitude': latitude,
+            'location.longitude': longitude,
+            lastActiveAt: new Date(),
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      logger.info(
+        { userId: user.id, engineerId: engineer.id, latitude, longitude },
+        'Engineer location updated'
+      );
+
+      return ResponseHelper.ok(c, {
+        location: { latitude, longitude },
+        lastActiveAt: new Date(),
+      }, 'Location updated successfully');
+    } catch (error) {
+      logger.error({ error }, 'Error updating location');
+      return ResponseHelper.serverError(c, 'Failed to update location');
+    }
+  }
+
   // Get engineer's bookings with filters (authenticated engineer)
   static async getMyBookings(c: Context) {
     try {
