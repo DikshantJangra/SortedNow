@@ -43,6 +43,8 @@ export function setupSocketIO(server: any) {
     socket.on('send_message', async (data: {
       chatId: string;
       message: string;
+      mediaType?: 'text' | 'image' | 'video';
+      mediaUrl?: string;
     }) => {
       try {
         const userId = socket.data.userId;
@@ -67,12 +69,21 @@ export function setupSocketIO(server: any) {
           return;
         }
 
+        // Validate media type and URL
+        const mediaType = data.mediaType || 'text';
+        if (mediaType !== 'text' && !data.mediaUrl) {
+          socket.emit('error', { message: 'Media URL is required for image/video messages' });
+          return;
+        }
+
         // Create message
         const newMessage = {
           id: crypto.randomUUID(),
           chatId: data.chatId,
           senderId: userId,
-          message: data.message,
+          message: data.message || '', // Optional for media messages
+          mediaType,
+          mediaUrl: data.mediaUrl || null,
           isRead: false,
           readAt: null,
           createdAt: new Date(),
@@ -102,7 +113,8 @@ export function setupSocketIO(server: any) {
         logger.info({ 
           userId, 
           chatId: data.chatId, 
-          messageId: newMessage.id 
+          messageId: newMessage.id,
+          mediaType 
         }, 'Message sent');
       } catch (error) {
         logger.error({ error }, 'Error sending message');

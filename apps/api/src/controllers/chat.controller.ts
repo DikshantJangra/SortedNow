@@ -78,6 +78,8 @@ export class ChatController {
             } : null,
             lastMessage: lastMessage ? {
               message: lastMessage.message,
+              mediaType: lastMessage.mediaType || 'text',
+              mediaUrl: lastMessage.mediaUrl || null,
               senderId: lastMessage.senderId,
               createdAt: lastMessage.createdAt
             } : null,

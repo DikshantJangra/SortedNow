@@ -22,13 +22,39 @@ socket.emit('join_chat', chatId);
 
 **Send message:**
 \`\`\`javascript
-socket.emit('send_message', { chatId, message: 'Hello!' });
+// Text message
+socket.emit('send_message', { 
+  chatId, 
+  message: 'Hello!',
+  mediaType: 'text' // optional, defaults to 'text'
+});
+
+// Image message
+socket.emit('send_message', { 
+  chatId, 
+  message: 'Check this out', // optional caption
+  mediaType: 'image',
+  mediaUrl: '/uploads/user123_image.jpg'
+});
+
+// Video message
+socket.emit('send_message', { 
+  chatId, 
+  message: 'Video of the issue', // optional caption
+  mediaType: 'video',
+  mediaUrl: '/uploads/user123_video.mp4'
+});
 \`\`\`
 
 **Receive messages:**
 \`\`\`javascript
 socket.on('receive_message', (message) => {
-  // message: { id, chatId, senderId, message, isRead, createdAt }
+  // message: { 
+  //   id, chatId, senderId, message, 
+  //   mediaType: 'text' | 'image' | 'video',
+  //   mediaUrl: string | null,
+  //   isRead, createdAt 
+  // }
 });
 \`\`\`
 
@@ -95,7 +121,9 @@ socket.on('user_offline', ({ userId }) => {
                               type: 'object',
                               nullable: true,
                               properties: {
-                                message: { type: 'string' },
+                                message: { type: 'string', description: 'Message text or caption' },
+                                mediaType: { type: 'string', enum: ['text', 'image', 'video'], description: 'Message type' },
+                                mediaUrl: { type: 'string', nullable: true, description: 'URL to image/video file' },
                                 senderId: { type: 'string' },
                                 createdAt: { type: 'string', format: 'date-time' },
                               },
@@ -174,7 +202,9 @@ socket.on('user_offline', ({ userId }) => {
                         id: { type: 'string' },
                         chatId: { type: 'string' },
                         senderId: { type: 'string' },
-                        message: { type: 'string' },
+                        message: { type: 'string', description: 'Message text or caption' },
+                        mediaType: { type: 'string', enum: ['text', 'image', 'video'], default: 'text', description: 'Message type' },
+                        mediaUrl: { type: 'string', nullable: true, description: 'URL to image/video file (required for image/video types)' },
                         isRead: { type: 'boolean' },
                         readAt: { type: 'string', format: 'date-time', nullable: true },
                         createdAt: { type: 'string', format: 'date-time' },
