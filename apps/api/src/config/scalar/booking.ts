@@ -322,10 +322,14 @@ export const bookingPaths = {
           description: 'Items per page',
         },
         {
-          name: 'status',
+          name: 'filter',
           in: 'query',
-          schema: { type: 'string', enum: ['pending', 'confirmed', 'in-progress', 'completed', 'cancelled'] },
-          description: 'Filter by status',
+          schema: { 
+            type: 'string', 
+            enum: ['all', 'active', 'upcoming', 'completed', 'cancelled'],
+            default: 'all'
+          },
+          description: 'Filter bookings: "all" (default), "active" (confirmed/in-progress), "upcoming" (pending/awaiting_engineer/confirmed with future dates), "completed", "cancelled"',
         },
       ],
       responses: {

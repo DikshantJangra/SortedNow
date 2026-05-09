@@ -201,20 +201,42 @@ export class BookingController {
       const user = c.get('user');
       const page = parseInt(c.req.query('page') || '1');
       const limit = parseInt(c.req.query('limit') || '10');
-      const status = c.req.query('status');
+      const filter = c.req.query('filter'); // all, active, upcoming, completed, cancelled
       const skip = (page - 1) * limit;
 
       const db = await getDB();
       const bookingsCollection = db.collection('bookings');
 
-      const filter: any = { customerId: user.id };
-      if (status) {
-        filter.status = status;
+      const query: any = { customerId: user.id };
+      
+      // Apply filter
+      if (filter) {
+        switch (filter) {
+          case 'active':
+            query.status = { $in: ['confirmed', 'in-progress'] };
+            break;
+          case 'upcoming':
+            query.status = { $in: ['pending', 'awaiting_engineer', 'confirmed'] };
+            // Filter for future dates
+            const now = new Date();
+            query.scheduledDate = { $gte: now.toISOString().split('T')[0] };
+            break;
+          case 'completed':
+            query.status = 'completed';
+            break;
+          case 'cancelled':
+            query.status = 'cancelled';
+            break;
+          case 'all':
+          default:
+            // No status filter - return all
+            break;
+        }
       }
 
       const [bookings, total] = await Promise.all([
         bookingsCollection
-          .find(filter)
+          .find(query)
           .sort({ createdAt: -1 })
           .skip(skip)
           .limit(limit)
