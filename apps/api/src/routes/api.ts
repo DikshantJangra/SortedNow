@@ -44,13 +44,14 @@ apiRoutes.get('/bookings', authMiddleware, BookingController.getUserBookings);
 apiRoutes.put('/bookings/:id/select-engineer', authMiddleware, BookingController.selectEngineer);
 apiRoutes.put('/bookings/:id/accept', authMiddleware, BookingController.acceptBooking);
 apiRoutes.put('/bookings/:id/reject', authMiddleware, BookingController.rejectBooking);
-apiRoutes.get('/bookings/engineer/my-bookings', authMiddleware, EngineerVerificationController.getMyBookings);
 apiRoutes.post('/bookings/:id/review', authMiddleware, BookingController.createReview);
 apiRoutes.put('/bookings/:id/cancel', authMiddleware, BookingController.cancelBooking);
 
 // Engineer verification routes (authenticated users only)
 apiRoutes.post('/engineer/complete-profile', authMiddleware, EngineerVerificationController.completeProfile);
 apiRoutes.get('/engineer/profile', authMiddleware, EngineerVerificationController.getProfile);
+apiRoutes.get('/engineer/bookings', authMiddleware, EngineerVerificationController.getMyBookings);
+apiRoutes.get('/engineer/bookings/:id', authMiddleware, EngineerVerificationController.getBookingDetails);
 
 // Chat routes (authenticated users only)
 apiRoutes.get('/chats', authMiddleware, ChatController.getUserChats);

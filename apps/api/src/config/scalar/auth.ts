@@ -6,7 +6,7 @@ export const authPaths = {
     post: {
       summary: 'Sign up with email, password, and role selection',
       description: 'Custom sign-up endpoint with role selection. The default Better Auth sign-up endpoint is disabled.',
-      tags: ['Authentication'],
+      tags: [' Authentication'],
       requestBody: {
         required: true,
         content: {
@@ -174,7 +174,7 @@ export const authPaths = {
   '/api/auth/sign-in/email': {
     post: {
       summary: 'Sign in with email and password',
-      tags: ['Authentication'],
+      tags: [' Authentication'],
       requestBody: {
         required: true,
         content: {
@@ -232,7 +232,7 @@ export const authPaths = {
   '/api/auth/verify-email': {
     post: {
       summary: 'Verify email address',
-      tags: ['Authentication'],
+      tags: [' Authentication'],
       requestBody: {
         required: true,
         content: {
@@ -285,7 +285,7 @@ export const authPaths = {
   '/api/auth/forget-password': {
     post: {
       summary: 'Request password reset',
-      tags: ['Authentication'],
+      tags: [' Authentication'],
       requestBody: {
         required: true,
         content: {
@@ -339,7 +339,7 @@ export const authPaths = {
   '/api/auth/reset-password': {
     post: {
       summary: 'Reset password with token',
-      tags: ['Authentication'],
+      tags: [' Authentication'],
       requestBody: {
         required: true,
         content: {
@@ -397,7 +397,7 @@ export const authPaths = {
   '/api/auth/sign-out': {
     post: {
       summary: 'Sign out current user',
-      tags: ['Authentication'],
+      tags: [' Authentication'],
       responses: {
         '200': {
           description: 'Signed out successfully',
@@ -419,7 +419,7 @@ export const authPaths = {
   '/api/auth/get-session': {
     get: {
       summary: 'Get current session',
-      tags: ['Authentication'],
+      tags: [' Authentication'],
       security: [{ bearerAuth: [] }],
       responses: {
         '200': {

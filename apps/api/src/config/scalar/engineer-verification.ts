@@ -223,6 +223,203 @@ export const engineerVerificationPaths = {
       },
     },
   },
+  '/api/engineer/bookings': {
+    get: {
+      summary: 'Get engineer bookings with filters (Engineer)',
+      description: 'Get list of bookings assigned to engineer with filters: requests (awaiting response), active (in progress), upcoming (future confirmed), completed, cancelled.',
+      tags: ['Engineer Verification'],
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'page',
+          in: 'query',
+          schema: { type: 'integer', default: 1 },
+          description: 'Page number',
+        },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', default: 10 },
+          description: 'Items per page',
+        },
+        {
+          name: 'filter',
+          in: 'query',
+          schema: {
+            type: 'string',
+            enum: ['requests', 'active', 'upcoming', 'completed', 'cancelled'],
+          },
+          description: 'Filter bookings: requests (awaiting_engineer), active (confirmed/in-progress), upcoming (future confirmed), completed, cancelled',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'Engineer bookings retrieved',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        id: { type: 'string' },
+                        customerId: { type: 'string' },
+                        serviceId: { type: 'string' },
+                        service: { type: 'object' },
+                        engineerId: { type: 'string' },
+                        scheduledDate: { type: 'string' },
+                        scheduledTime: { type: 'string' },
+                        priority: { type: 'string' },
+                        issueDetails: { type: 'string' },
+                        photos: { type: 'array', items: { type: 'string' } },
+                        location: { type: 'object' },
+                        customerDetails: { type: 'object' },
+                        status: { type: 'string' },
+                        totalPrice: { type: 'number' },
+                        createdAt: { type: 'string', format: 'date-time' },
+                        updatedAt: { type: 'string', format: 'date-time' },
+                      },
+                    },
+                  },
+                  pagination: {
+                    type: 'object',
+                    properties: {
+                      page: { type: 'integer' },
+                      limit: { type: 'integer' },
+                      total: { type: 'integer' },
+                      totalPages: { type: 'integer' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Invalid filter',
+        },
+        '403': {
+          description: 'Only engineers can view bookings',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+      },
+    },
+  },
+  '/api/engineer/bookings/{id}': {
+    get: {
+      summary: 'Get booking details (Engineer)',
+      description: 'Get detailed booking information including customer details, location, service, quotation, review, ETA, and progress timeline.',
+      tags: ['Engineer Verification'],
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+          description: 'Booking ID',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'Booking details retrieved',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      booking: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          customerId: { type: 'string' },
+                          serviceId: { type: 'string' },
+                          service: { type: 'object', description: 'Service details' },
+                          engineerId: { type: 'string' },
+                          engineer: {
+                            type: 'object',
+                            properties: {
+                              id: { type: 'string' },
+                              name: { type: 'string' },
+                              image: { type: 'string' },
+                              rating: { type: 'number' },
+                              completedJobs: { type: 'number' },
+                              isVerified: { type: 'boolean' },
+                            },
+                          },
+                          scheduledDate: { type: 'string' },
+                          scheduledTime: { type: 'string' },
+                          priority: { type: 'string' },
+                          issueDetails: { type: 'string' },
+                          photos: { type: 'array', items: { type: 'string' } },
+                          location: {
+                            type: 'object',
+                            properties: {
+                              state: { type: 'string' },
+                              city: { type: 'string' },
+                              streetAddress: { type: 'string' },
+                              nearestLandmark: { type: 'string' },
+                              latitude: { type: 'number' },
+                              longitude: { type: 'number' },
+                            },
+                          },
+                          customerDetails: {
+                            type: 'object',
+                            properties: {
+                              name: { type: 'string' },
+                              email: { type: 'string' },
+                              phone: { type: 'string' },
+                            },
+                          },
+                          status: { type: 'string' },
+                          totalPrice: { type: 'number' },
+                          quotation: { type: 'object', nullable: true, description: 'Quotation if exists' },
+                          review: { type: 'object', nullable: true, description: 'Review if exists' },
+                          eta: { type: 'string', nullable: true, example: '20 - 30 mins' },
+                          timeline: {
+                            type: 'array',
+                            items: {
+                              type: 'object',
+                              properties: {
+                                step: { type: 'string', example: 'Pro Matched' },
+                                status: { type: 'string', enum: ['completed', 'pending'] },
+                                timestamp: { type: 'string', format: 'date-time', nullable: true },
+                              },
+                            },
+                          },
+                          createdAt: { type: 'string', format: 'date-time' },
+                          updatedAt: { type: 'string', format: 'date-time' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'Booking not found or not assigned to you',
+        },
+        '403': {
+          description: 'Only engineers can view booking details',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+      },
+    },
+  },
   '/api/admin/engineer-verifications/pending': {
     get: {
       summary: 'Get pending engineer verifications (Admin)',

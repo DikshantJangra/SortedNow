@@ -2,7 +2,7 @@ export const userPaths = {
   '/api/user/password': {
     put: {
       summary: 'Update user password',
-      tags: ['User'],
+      tags: ['User - Profile'],
       security: [{ bearerAuth: [] }],
       requestBody: {
         required: true,
@@ -89,7 +89,7 @@ export const userPaths = {
   '/api/user/profile': {
     get: {
       summary: 'Get user profile',
-      tags: ['User'],
+      tags: ['User - Profile'],
       security: [{ bearerAuth: [] }],
       responses: {
         '200': {
@@ -143,7 +143,7 @@ export const userPaths = {
     put: {
       summary: 'Update user profile',
       description: 'Update user profile information. Note: Email cannot be changed for security reasons. Address removed - bookings now use detailed location. Use Uppy for image uploads.',
-      tags: ['User'],
+      tags: ['User - Profile'],
       security: [{ bearerAuth: [] }],
       requestBody: {
         required: true,
