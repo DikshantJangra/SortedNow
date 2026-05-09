@@ -89,11 +89,12 @@ export const userPaths = {
   '/api/user/profile': {
     get: {
       summary: 'Get user profile',
+      description: 'Get authenticated user profile. If user is an engineer, also returns engineer profile data including verification status, location, bank details, and assigned services.',
       tags: ['User - Profile'],
       security: [{ bearerAuth: [] }],
       responses: {
         '200': {
-          description: 'User profile',
+          description: 'User profile (includes engineer profile if applicable)',
           content: {
             'application/json': {
               schema: {
@@ -113,6 +114,32 @@ export const userPaths = {
                           image: { type: 'string', description: 'Profile image URL' },
                           role: { type: 'string', enum: ['user', 'admin', 'worker'] },
                           emailVerified: { type: 'boolean' },
+                          createdAt: { type: 'string', format: 'date-time' },
+                          updatedAt: { type: 'string', format: 'date-time' },
+                        },
+                      },
+                      engineerProfile: {
+                        type: 'object',
+                        nullable: true,
+                        description: 'Engineer profile data (null if user is not an engineer)',
+                        properties: {
+                          id: { type: 'string' },
+                          userId: { type: 'string' },
+                          primarySpecialty: { type: 'string' },
+                          category: { type: 'string' },
+                          yearsOfExperience: { type: 'string' },
+                          idType: { type: 'string' },
+                          idNumber: { type: 'string' },
+                          idDocument: { type: 'string' },
+                          location: { type: 'object' },
+                          bankDetails: { type: 'object' },
+                          assignedServices: { type: 'array', items: { type: 'string' } },
+                          verificationStatus: { type: 'string', enum: ['pending', 'approved', 'rejected'] },
+                          isVerified: { type: 'boolean' },
+                          isActive: { type: 'boolean' },
+                          isOnline: { type: 'boolean' },
+                          rating: { type: 'number' },
+                          completedJobs: { type: 'number' },
                           createdAt: { type: 'string', format: 'date-time' },
                           updatedAt: { type: 'string', format: 'date-time' },
                         },

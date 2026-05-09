@@ -186,33 +186,6 @@ export class EngineerVerificationController {
     }
   }
 
-  // Get engineer profile (authenticated engineer)
-  static async getProfile(c: Context) {
-    try {
-      const user = c.get('user');
-      
-      if (!user) {
-        return ResponseHelper.unauthorized(c);
-      }
-
-      const db = await getDB();
-      const engineersCollection = db.collection('engineers');
-
-      const engineer = await engineersCollection.findOne({ userId: user.id });
-
-      if (!engineer) {
-        return ResponseHelper.notFound(c, 'Engineer profile not found. Please complete your profile.');
-      }
-
-      logger.info({ userId: user.id, engineerId: engineer.id }, 'Fetched engineer profile');
-
-      return ResponseHelper.ok(c, { engineer });
-    } catch (error) {
-      logger.error({ error }, 'Error fetching engineer profile');
-      return ResponseHelper.serverError(c, 'Failed to fetch profile');
-    }
-  }
-
   // Get engineer's bookings with filters (authenticated engineer)
   static async getMyBookings(c: Context) {
     try {

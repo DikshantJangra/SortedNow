@@ -186,7 +186,7 @@ export class UserController {
     }
   }
 
-  // Get user profile (authenticated user)
+  // Get user profile (authenticated user) - includes engineer profile if user is an engineer
   static async getProfile(c: Context) {
     try {
       const user = c.get('user');
@@ -195,20 +195,30 @@ export class UserController {
         return ResponseHelper.unauthorized(c);
       }
 
-      logger.info({ userId: user.id }, 'Fetched user profile');
+      const userProfile = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone || '',
+        image: user.image || '',
+        role: user.role || 'user',
+        emailVerified: user.emailVerified,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      };
+
+      // Check if user is an engineer and fetch engineer profile
+      const { getDB } = await import('../db/index.js');
+      const db = await getDB();
+      const engineersCollection = db.collection('engineers');
+      
+      const engineerProfile = await engineersCollection.findOne({ userId: user.id });
+
+      logger.info({ userId: user.id, hasEngineerProfile: !!engineerProfile }, 'Fetched user profile');
 
       return ResponseHelper.ok(c, {
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          phone: user.phone || '',
-          image: user.image || '',
-          role: user.role || 'user',
-          emailVerified: user.emailVerified,
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt,
-        }
+        user: userProfile,
+        engineerProfile: engineerProfile || null,
       });
     } catch (error: any) {
       logger.error({ error }, 'Error fetching profile');
