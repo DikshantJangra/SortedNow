@@ -241,7 +241,7 @@ export class BookingController {
           .skip(skip)
           .limit(limit)
           .toArray(),
-        bookingsCollection.countDocuments(filter),
+        bookingsCollection.countDocuments(query),
       ]);
 
       // Populate service details
