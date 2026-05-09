@@ -1,8 +1,8 @@
 export const chatPaths = {
   '/api/chats': {
     get: {
-      summary: 'Get all user chats',
-      description: `Get list of all chats for authenticated user (customer or worker) with unread message counts and last message preview.
+      summary: 'Get inbox',
+      description: `Get inbox with all chats for authenticated user (customer or engineer). Shows list of conversations with last message preview, unread counts, and participant details.
 
 ## Socket.IO
 
@@ -91,7 +91,7 @@ socket.on('user_offline', ({ userId }) => {
       security: [{ bearerAuth: [] }],
       responses: {
         '200': {
-          description: 'List of user chats',
+          description: 'Inbox with list of chats',
           content: {
             'application/json': {
               schema: {
@@ -161,7 +161,7 @@ socket.on('user_offline', ({ userId }) => {
   '/api/chats/{chatId}/messages': {
     get: {
       summary: 'Get chat messages',
-      description: 'Get paginated messages for a specific chat. Automatically marks messages as read when fetched.',
+      description: 'Get paginated messages for a specific chat. Each message includes `isOwnMessage` field to determine message alignment (left/right). Automatically marks messages as read when fetched.',
       tags: ['Chat'],
       security: [{ bearerAuth: [] }],
       parameters: [
@@ -205,6 +205,7 @@ socket.on('user_offline', ({ userId }) => {
                         message: { type: 'string', description: 'Message text or caption' },
                         mediaType: { type: 'string', enum: ['text', 'image', 'video'], default: 'text', description: 'Message type' },
                         mediaUrl: { type: 'string', nullable: true, description: 'URL to image/video file (required for image/video types)' },
+                        isOwnMessage: { type: 'boolean', description: 'True if message was sent by current user (display on right), false if sent by other participant (display on left)' },
                         isRead: { type: 'boolean' },
                         readAt: { type: 'string', format: 'date-time', nullable: true },
                         createdAt: { type: 'string', format: 'date-time' },

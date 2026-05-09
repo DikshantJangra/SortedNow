@@ -138,6 +138,12 @@ export class ChatController {
         messagesCollection.countDocuments({ chatId })
       ]);
 
+      // Add isOwnMessage field to each message
+      const messagesWithOwnership = messages.map((message: any) => ({
+        ...message,
+        isOwnMessage: message.senderId === user.id,
+      }));
+
       // Mark messages as read
       await messagesCollection.updateMany(
         {
@@ -154,7 +160,7 @@ export class ChatController {
 
       return ResponseHelper.paginated(
         c,
-        messages.reverse(), // Reverse to show oldest first
+        messagesWithOwnership.reverse(), // Reverse to show oldest first
         {
           page,
           limit,
