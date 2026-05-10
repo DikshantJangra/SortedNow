@@ -66,7 +66,8 @@ app.get('/uploads/*', async (c) => {
   const path = await import('path');
   
   try {
-    const file = await readFile(path.join(process.cwd(), 'uploads', filepath));
+    const fullPath = path.join(process.cwd(), 'uploads', filepath);
+    const file = await readFile(fullPath);
     const ext = path.extname(filepath).toLowerCase();
     
     const mimeTypes: Record<string, string> = {
@@ -75,6 +76,9 @@ app.get('/uploads/*', async (c) => {
       '.png': 'image/png',
       '.gif': 'image/gif',
       '.webp': 'image/webp',
+      '.pdf': 'application/pdf',
+      '.doc': 'application/msword',
+      '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     };
     
     const contentType = mimeTypes[ext] || 'application/octet-stream';
@@ -83,10 +87,16 @@ app.get('/uploads/*', async (c) => {
       headers: {
         'Content-Type': contentType,
         'Cache-Control': 'public, max-age=31536000',
+        'Access-Control-Allow-Origin': '*',
       },
     });
-  } catch (error) {
-    return c.json({ error: 'File not found' }, 404);
+  } catch (error: any) {
+    console.error('Error serving file:', error);
+    return c.json({ 
+      success: false,
+      error: 'File not found',
+      path: filepath 
+    }, 404);
   }
 });
 
