@@ -63,9 +63,6 @@ export class UploadController {
       const allowed = allowedTypes[uploadType] || allowedTypes.image;
       const maxSize = maxFileSizes[uploadType];
 
-      // Get backend URL from environment or construct from request
-      const backendUrl = process.env.BACKEND_URL || process.env.RENDER_EXTERNAL_URL || `${c.req.url.split('/api')[0]}`;
-
       if (multiple && Array.isArray(files)) {
         // Handle multiple files
         if (files.length === 0) {
@@ -106,7 +103,7 @@ export class UploadController {
           await fs.writeFile(filepath, buffer);
 
           uploadedFiles.push({
-            url: `${backendUrl}/uploads/${filename}`,
+            url: `/uploads/${filename}`,
             filename: filename,
             originalName: file.name,
             size: file.size,
@@ -155,7 +152,7 @@ export class UploadController {
         const buffer = Buffer.from(arrayBuffer);
         await fs.writeFile(filepath, buffer);
 
-        const fileUrl = `${backendUrl}/uploads/${filename}`;
+        const fileUrl = `/uploads/${filename}`;
 
         logger.info({ 
           userId: user.id, 
