@@ -6,6 +6,7 @@ import { ServiceController } from '../controllers/service.controller.js';
 import { EngineerController } from '../controllers/engineer.controller.js';
 import { BookingController } from '../controllers/booking.controller.js';
 import { EngineerVerificationController } from '../controllers/engineer-verification.controller.js';
+import { ComplaintController } from '../controllers/complaint.controller.js';
 
 type Variables = {
   user: any | null;
@@ -54,3 +55,8 @@ adminRoutes.put('/bookings/:id/engineers', BookingController.assignEngineers);
 // Engineer verification routes
 adminRoutes.get('/engineer-verifications/pending', EngineerVerificationController.getPendingVerifications);
 adminRoutes.put('/engineer-verifications/:id/verify', EngineerVerificationController.verifyEngineer);
+
+// Complaint management routes
+adminRoutes.get('/complaints', ComplaintController.getAllComplaints);
+adminRoutes.get('/complaints/:id', ComplaintController.getComplaintById);
+adminRoutes.put('/complaints/:id/respond', ComplaintController.respondToComplaint);

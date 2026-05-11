@@ -10,6 +10,8 @@ import { WalletController } from '../controllers/wallet.controller.js';
 import { QuotationController } from '../controllers/quotation.controller.js';
 import { PaymentController } from '../controllers/payment.controller.js';
 import { EngineerVerificationController } from '../controllers/engineer-verification.controller.js';
+import { DashboardController } from '../controllers/dashboard.controller.js';
+import { ComplaintController } from '../controllers/complaint.controller.js';
 import { authMiddleware } from '../middleware/auth.js';
 
 type Variables = {
@@ -89,3 +91,11 @@ apiRoutes.put('/quotations/:id/revise', authMiddleware, QuotationController.revi
 apiRoutes.post('/payments/booking/:bookingId/pay', authMiddleware, PaymentController.payFromWallet);
 apiRoutes.post('/payments/booking/:bookingId/release-escrow', authMiddleware, PaymentController.releaseEscrow);
 apiRoutes.post('/payments/booking/:bookingId/refund-escrow', authMiddleware, PaymentController.refundEscrow);
+
+// Dashboard routes (authenticated users only)
+apiRoutes.get('/engineer/dashboard', authMiddleware, DashboardController.getEngineerDashboard);
+
+// Complaint routes (authenticated users only)
+apiRoutes.post('/complaints', authMiddleware, ComplaintController.createComplaint);
+apiRoutes.get('/complaints', authMiddleware, ComplaintController.getUserComplaints);
+apiRoutes.get('/complaints/:id', authMiddleware, ComplaintController.getComplaintById);
