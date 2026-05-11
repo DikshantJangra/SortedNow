@@ -16,7 +16,12 @@ const initAuth = async () => {
   const authInstance = betterAuth({
     secret: process.env.BETTER_AUTH_SECRET || 'default-secret-change-in-production',
     baseURL: process.env.BETTER_AUTH_URL || 'http://localhost:3000',
-    trustedOrigins: process.env.BETTER_AUTH_TRUSTED_ORIGINS?.split(',') || [],
+    trustedOrigins: [
+      'http://localhost:3000',
+      'http://localhost:3001',
+      'http://localhost:3001',
+      ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS?.split(',').filter(Boolean) || []),
+    ],
     database: mongodbAdapter(db, { client }),
     user: {
       additionalFields: {
