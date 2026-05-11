@@ -10,6 +10,7 @@ import { sessionMiddleware } from './middleware/session.js';
 import { seedAdmin } from './db/seed.js';
 import { startEngineerOfflineCron } from './lib/cron.js';
 import { setupSocketIO } from './lib/socket.js';
+import { seedAdmin, seedTestUsers } from './db/seed.js';
 
 type Variables = {
   user: any | null;
@@ -117,6 +118,9 @@ const host = '0.0.0.0'; // Important for Docker/Render
 
 // Seed admin user on startup
 seedAdmin().then(() => {
+  // Seed test users (customer and engineer)
+  return seedTestUsers();
+}).then(() => {
   // Start cron jobs
   startEngineerOfflineCron();
   
