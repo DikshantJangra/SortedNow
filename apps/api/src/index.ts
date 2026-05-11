@@ -7,10 +7,9 @@ import 'dotenv/config';
 import { routes } from './routes/index.js';
 import { setupScalar } from './config/scalar/index.js';
 import { sessionMiddleware } from './middleware/session.js';
-import { seedAdmin } from './db/seed.js';
+import { seedAdmin, seedTestUsers } from './db/seed.js';
 import { startEngineerOfflineCron } from './lib/cron.js';
 import { setupSocketIO } from './lib/socket.js';
-import { seedAdmin, seedTestUsers } from './db/seed.js';
 
 type Variables = {
   user: any | null;
