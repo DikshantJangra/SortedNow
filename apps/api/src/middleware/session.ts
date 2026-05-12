@@ -46,7 +46,7 @@ export async function sessionMiddleware(c: Context, next: Next) {
 
           if (!isExpired) {
             // Get user by userId
-            const user = await usersCollection.findOne({ id: sessionRecord.userId });
+            const user = await usersCollection.findOne({ _id: sessionRecord.userId });
 
             logger.info({
               userId: sessionRecord.userId,
