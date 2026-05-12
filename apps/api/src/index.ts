@@ -54,18 +54,6 @@ app.on(['POST', 'GET'], '/api/auth/*', async (c) => {
     }, 403);
   }
 
-  // Handle custom code-based email verification
-  if (c.req.path === '/api/auth/verify-email' && c.req.method === 'POST') {
-    const verification = await import('./controllers/auth/verification.controller.js');
-    return verification.EmailVerificationController.verifyEmailWithCode(c);
-  }
-
-  // Handle resend verification code
-  if (c.req.path === '/api/auth/resend-verification' && c.req.method === 'POST') {
-    const verification = await import('./controllers/auth/verification.controller.js');
-    return verification.EmailVerificationController.resendVerificationCode(c);
-  }
-
   const { getAuth } = await import('./controllers/auth/better-auth.js');
   const auth = await getAuth();
   return auth.handler(c.req.raw);
