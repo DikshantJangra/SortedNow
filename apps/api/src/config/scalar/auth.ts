@@ -37,7 +37,7 @@ export const authPaths = {
       },
       responses: {
         '201': {
-          description: 'User created successfully. Verification email sent.',
+          description: 'User created successfully. Verification code sent to your email.',
           content: {
             'application/json': {
               schema: {
@@ -51,21 +51,27 @@ export const authPaths = {
                       user: {
                         type: 'object',
                         properties: {
-                          id: { type: 'string', example: 'abc123xyz' },
+                          id: { type: 'string', example: '6a03469242cdab13a9d1df5d' },
                           email: { type: 'string', example: 'user@example.com' },
                           name: { type: 'string', example: 'John Doe' },
                           role: { type: 'string', example: 'user' },
                           emailVerified: { type: 'boolean', example: false },
+                          phone: { type: 'string', example: '+1234567890' },
+                          createdAt: { type: 'string', example: '2026-05-12T15:26:10.309Z' },
+                          updatedAt: { type: 'string', example: '2026-05-12T15:26:10.309Z' },
+                          banned: { type: 'boolean', example: false },
                         },
                       },
                       session: {
-                        type: 'object',
-                        properties: {
-                          token: { type: 'string', example: 'session_token_here' },
-                          expiresAt: { type: 'string', example: '2024-12-31T23:59:59Z' },
-                        },
+                        type: 'null',
+                        description: 'Session object (null for new registrations)',
+                        example: null
                       },
-                      token: { type: 'string', example: 'bearer_token_here' },
+                      token: {
+                        type: 'string',
+                        description: 'Bearer token for authentication - use this in Authorization header',
+                        example: 'quwLuehVPQnMeJXXv8v1KGuQgrmB1Qwz'
+                      },
                     },
                   },
                 },
