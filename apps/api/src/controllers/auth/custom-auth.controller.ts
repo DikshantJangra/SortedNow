@@ -20,7 +20,7 @@ export class CustomAuthController {
       }
 
       // Validate role
-      const validRoles = ['Hire a professional', 'Work as a Professional'];
+      const validRoles = ['worker', 'user'];
       if (!validRoles.includes(role)) {
         return ResponseHelper.badRequest(c, `User must be one of: ${validRoles.join(', ')}`);
       }
