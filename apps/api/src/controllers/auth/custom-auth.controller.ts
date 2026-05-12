@@ -142,8 +142,6 @@ export class CustomAuthController {
         }, 'User created with custom role, wallet, and verification code sent');
 
         return ResponseHelper.created(c, {
-          user: signUpResult.user,
-          session: signUpResult.session || null,
           token: signUpResult.token || null, // Token is directly in signUpResult
         }, 'User created successfully. Verification code sent to your email.');
       }
