@@ -13,6 +13,7 @@ import { quotationPaths } from './quotation.js';
 import { engineerVerificationPaths } from './engineer-verification.js';
 import { dashboardPaths } from './dashboard.js';
 import { complaintPaths } from './complaint.js';
+import { notificationPaths } from './notification.js';
 
 export function setupScalar(app: any) {
   app.get(
@@ -73,6 +74,7 @@ export function setupScalar(app: any) {
         ...walletPaths,
         ...quotationPaths,
         ...engineerVerificationPaths,
+        ...notificationPaths,
         ...complaintPaths,
         ...dashboardPaths,
         ...adminPaths,

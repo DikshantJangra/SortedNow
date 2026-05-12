@@ -12,6 +12,7 @@ import { PaymentController } from '../controllers/payment.controller.js';
 import { EngineerVerificationController } from '../controllers/engineer-verification.controller.js';
 import { DashboardController } from '../controllers/dashboard.controller.js';
 import { ComplaintController } from '../controllers/complaint.controller.js';
+import { NotificationController } from '../controllers/notification.controller.js';
 import { authMiddleware } from '../middleware/auth.js';
 
 type Variables = {
@@ -99,3 +100,10 @@ apiRoutes.get('/engineer/dashboard', authMiddleware, DashboardController.getEngi
 apiRoutes.post('/complaints', authMiddleware, ComplaintController.createComplaint);
 apiRoutes.get('/complaints', authMiddleware, ComplaintController.getUserComplaints);
 apiRoutes.get('/complaints/:id', authMiddleware, ComplaintController.getComplaintById);
+
+// Notification routes (authenticated users only)
+apiRoutes.get('/notifications', authMiddleware, NotificationController.getNotifications);
+apiRoutes.put('/notifications/:id/read', authMiddleware, NotificationController.markAsRead);
+apiRoutes.put('/notifications/read-all', authMiddleware, NotificationController.markAllAsRead);
+apiRoutes.get('/notifications/settings', authMiddleware, NotificationController.getSettings);
+apiRoutes.put('/notifications/settings', authMiddleware, NotificationController.updateSettings);
