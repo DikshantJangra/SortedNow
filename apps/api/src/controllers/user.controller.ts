@@ -283,7 +283,7 @@ export class UserController {
     }
   }
 
-  // Get bio and address (authenticated user)
+  // Get address (authenticated user)
   static async getBioAndAddress(c: Context) {
     try {
       const user = c.get('user');
@@ -292,15 +292,14 @@ export class UserController {
         return ResponseHelper.unauthorized(c);
       }
 
-      logger.info({ userId: user.id }, 'Fetched bio and address');
+      logger.info({ userId: user.id }, 'Fetched address');
 
       return ResponseHelper.ok(c, {
-        bio: user.bio || '',
         homeAddress: user.homeAddress || null,
       });
     } catch (error: any) {
-      logger.error({ error }, 'Error fetching bio and address');
-      return ResponseHelper.serverError(c, 'Failed to fetch bio and address');
+      logger.error({ error }, 'Error fetching address');
+      return ResponseHelper.serverError(c, 'Failed to fetch address');
     }
   }
 

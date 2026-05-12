@@ -283,13 +283,13 @@ export const userPaths = {
   },
   '/api/user/bio-address': {
     get: {
-      summary: 'Get bio and address',
-      description: 'Get user bio and home address. Works for both customers and engineers.',
+      summary: 'Get home address',
+      description: 'Get user home address. Works for both customers and engineers.',
       tags: ['User Profile'],
       security: [{ bearerAuth: [] }],
       responses: {
         '200': {
-          description: 'Bio and address retrieved successfully',
+          description: 'Address retrieved successfully',
           content: {
             'application/json': {
               schema: {
@@ -299,11 +299,6 @@ export const userPaths = {
                   data: {
                     type: 'object',
                     properties: {
-                      bio: { 
-                        type: 'string',
-                        example: 'Experienced homeowner looking for reliable professionals.',
-                        description: 'User bio/about me',
-                      },
                       homeAddress: { 
                         type: 'object',
                         nullable: true,
