@@ -56,6 +56,16 @@ export class CustomAuthController {
         },
       });
 
+      logger.info({
+        signUpResult: {
+          hasUser: !!signUpResult?.user,
+          hasSession: !!signUpResult?.session,
+          hasToken: !!signUpResult?.token,
+          sessionKeys: signUpResult?.session ? Object.keys(signUpResult.session) : [],
+          fullSignUpResult: signUpResult
+        }
+      }, 'Better Auth signUpEmail result');
+
       // If sign-up was successful, update the role and create wallet
       if (signUpResult && signUpResult.user) {
         const userId = signUpResult.user.id;
