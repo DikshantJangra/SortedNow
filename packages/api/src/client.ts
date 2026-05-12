@@ -5,9 +5,9 @@ import { toast } from 'sonner'
 // Dev: http://localhost:3000  |  Prod: http://localhost:3000
 const isBrowser = typeof window !== 'undefined'
 
-const apiBaseUrl = isBrowser ? '' : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000')
-if (!apiBaseUrl && !isBrowser) {
-  console.warn('NEXT_PUBLIC_API_URL is not defined on the server.')
+const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
+if (!apiBaseUrl) {
+  console.warn('NEXT_PUBLIC_API_URL is not defined.')
 }
 
 const apiClient = axios.create({
