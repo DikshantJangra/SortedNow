@@ -94,18 +94,18 @@ export class EmailVerificationController {
         try {
             // Get user from session
             const user = c.get('user');
-            if (!user || !user.id) {
+            if (!user || !user._id) {
                 return ResponseHelper.unauthorized(c, 'Please sign in to resend verification code');
             }
 
-            const userId = user.id;
+            const userId = user._id;
 
             const db = await getDB();
             const usersCollection = db.collection('user');
             const verificationCodesCollection = db.collection('verification_codes');
 
             // Find user by ID
-            const userRecord = await usersCollection.findOne({ id: userId });
+            const userRecord = await usersCollection.findOne({ _id: userId });
 
             if (!userRecord) {
                 return ResponseHelper.notFound(c, 'User not found');
@@ -117,7 +117,7 @@ export class EmailVerificationController {
             }
 
             // Generate new code
-            const code = this.generateCode();
+            const code = EmailVerificationController.generateCode();
             const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
             // Delete old codes
