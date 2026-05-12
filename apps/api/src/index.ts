@@ -53,7 +53,15 @@ app.on(['POST', 'GET'], '/api/auth/*', async (c) => {
       error: 'This sign-up endpoint is disabled. Please use /api/signup-with-role instead',
     }, 403);
   }
-  
+
+  // Block the default verify-email route - users must use custom code-based verification
+  if (c.req.path === '/api/auth/verify-email' && c.req.method === 'POST') {
+    return c.json({
+      success: false,
+      error: 'This verification endpoint is disabled. Please use /api/auth/verify-email with code parameter instead',
+    }, 403);
+  }
+
   const { getAuth } = await import('./controllers/auth/better-auth.js');
   const auth = await getAuth();
   return auth.handler(c.req.raw);
@@ -64,12 +72,12 @@ app.get('/uploads/*', async (c) => {
   const filepath = c.req.path.replace('/uploads/', '');
   const { readFile } = await import('fs/promises');
   const path = await import('path');
-  
+
   try {
     const fullPath = path.join(process.cwd(), 'uploads', filepath);
     const file = await readFile(fullPath);
     const ext = path.extname(filepath).toLowerCase();
-    
+
     const mimeTypes: Record<string, string> = {
       '.jpg': 'image/jpeg',
       '.jpeg': 'image/jpeg',
@@ -80,9 +88,9 @@ app.get('/uploads/*', async (c) => {
       '.doc': 'application/msword',
       '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     };
-    
+
     const contentType = mimeTypes[ext] || 'application/octet-stream';
-    
+
     return new Response(file, {
       headers: {
         'Content-Type': contentType,
@@ -92,17 +100,17 @@ app.get('/uploads/*', async (c) => {
     });
   } catch (error: any) {
     console.error('Error serving file:', error);
-    return c.json({ 
+    return c.json({
       success: false,
       error: 'File not found',
-      path: filepath 
+      path: filepath
     }, 404);
   }
 });
 
 // Health check
 app.get('/', (c) => {
-  return c.json({ 
+  return c.json({
     message: 'Electrical and Plumbing Services API',
     status: 'running',
     docs: '/docs',
@@ -122,7 +130,7 @@ seedAdmin().then(() => {
 }).then(() => {
   // Start cron jobs
   startEngineerOfflineCron();
-  
+
   console.log(`Server is running on http://localhost:${port}`);
   console.log(`API Documentation available at http://localhost:${port}/docs`);
 
@@ -135,6 +143,6 @@ seedAdmin().then(() => {
 
   // Setup Socket.IO on the same server
   setupSocketIO(server);
-  
+
   console.log(`Socket.IO server running`);
 });
