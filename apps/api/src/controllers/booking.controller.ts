@@ -64,11 +64,65 @@ export class BookingController {
       const db = await getDB();
       const servicesCollection = db.collection('services');
       const bookingsCollection = db.collection('bookings');
+      const walletsCollection = db.collection('wallets');
+      const transactionsCollection = db.collection('transactions');
 
       // Verify service exists and is active
       const service = await servicesCollection.findOne({ id: serviceId, isActive: true });
       if (!service) {
         return ResponseHelper.notFound(c, 'Service not found or inactive');
+      }
+
+      // Check for emergency booking fee
+      const EMERGENCY_FEE = 10000; // ₦10,000
+      // const PLATFORM_FEE_PERCENTAGE = 0.20; // 20%
+
+      if (priority === 'emergency') {
+        // Check if user has sufficient wallet balance
+        const wallet = await walletsCollection.findOne({ userId: user.id });
+
+        if (!wallet) {
+          return ResponseHelper.badRequest(c, 'Wallet not found. Please contact support.');
+        }
+
+        if (wallet.balance < EMERGENCY_FEE) {
+          return ResponseHelper.badRequest(
+            c,
+            `Insufficient wallet balance. Emergency booking requires ₦${EMERGENCY_FEE.toLocaleString()}. Current balance: ₦${wallet.balance.toLocaleString()}`
+          );
+        }
+
+        // Deduct emergency fee from wallet
+        await walletsCollection.updateOne(
+          { userId: user.id },
+          {
+            $inc: { balance: -EMERGENCY_FEE },
+            $set: { updatedAt: new Date() },
+          }
+        );
+
+        // Create transaction record for emergency fee
+        const emergencyTransaction = {
+          id: crypto.randomUUID(),
+          userId: user.id,
+          type: 'emergency_fee',
+          amount: -EMERGENCY_FEE,
+          status: 'completed',
+          description: 'Emergency booking fee',
+          metadata: {
+            serviceId,
+            priority: 'emergency',
+          },
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+
+        await transactionsCollection.insertOne(emergencyTransaction);
+
+        logger.info(
+          { userId: user.id, amount: EMERGENCY_FEE, transactionId: emergencyTransaction.id },
+          'Emergency fee deducted from wallet'
+        );
       }
 
       // Handle emergency vs standard booking
@@ -79,7 +133,7 @@ export class BookingController {
         // Auto-set to current time + 60 minutes
         const now = new Date();
         const emergencyTime = new Date(now.getTime() + 60 * 60 * 1000); // +60 minutes
-        
+
         finalScheduledDate = emergencyTime.toISOString().split('T')[0]; // YYYY-MM-DD
         finalScheduledTime = emergencyTime.toTimeString().slice(0, 5); // HH:MM
       } else {
@@ -115,6 +169,8 @@ export class BookingController {
         },
         status: 'pending',
         totalPrice: service.price,
+        emergencyFee: priority === 'emergency' ? EMERGENCY_FEE : 0,
+        emergencyFeePaid: priority === 'emergency',
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -184,7 +240,7 @@ export class BookingController {
       // Sort by distance (closest first)
       engineersWithDetails.sort((a, b) => a.distance - b.distance);
 
-      return ResponseHelper.created(c, { 
+      return ResponseHelper.created(c, {
         booking: newBooking,
         availableEngineers: engineersWithDetails,
         engineersCount: engineersWithDetails.length
@@ -208,7 +264,7 @@ export class BookingController {
       const bookingsCollection = db.collection('bookings');
 
       const query: any = { customerId: user.id };
-      
+
       // Apply filter
       if (filter) {
         switch (filter) {
@@ -524,7 +580,7 @@ export class BookingController {
   static async getAvailableEngineers(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -542,7 +598,7 @@ export class BookingController {
 
       // Get booking details
       const booking = await bookingsCollection.findOne({ id: bookingId, customerId: user.id });
-      
+
       if (!booking) {
         return ResponseHelper.notFound(c, 'Booking not found');
       }
@@ -608,16 +664,16 @@ export class BookingController {
       // Sort by distance (closest first)
       engineersWithDetails.sort((a, b) => a.distance - b.distance);
 
-      logger.info({ 
-        bookingId, 
+      logger.info({
+        bookingId,
         serviceId: booking.serviceId,
         userLocation: { latitude: userLatitude, longitude: userLongitude },
-        engineersFound: engineersWithDetails.length 
+        engineersFound: engineersWithDetails.length
       }, 'Fetched available engineers');
 
-      return ResponseHelper.ok(c, { 
+      return ResponseHelper.ok(c, {
         engineers: engineersWithDetails,
-        count: engineersWithDetails.length 
+        count: engineersWithDetails.length
       });
     } catch (error) {
       logger.error({ error }, 'Error fetching available engineers');
@@ -629,7 +685,7 @@ export class BookingController {
   static async selectEngineer(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -648,7 +704,7 @@ export class BookingController {
 
       // Get booking
       const booking = await bookingsCollection.findOne({ id: bookingId, customerId: user.id });
-      
+
       if (!booking) {
         return ResponseHelper.notFound(c, 'Booking not found');
       }
@@ -659,8 +715,8 @@ export class BookingController {
       }
 
       // Verify engineer exists and is online
-      const engineer = await engineersCollection.findOne({ 
-        id: engineerId, 
+      const engineer = await engineersCollection.findOne({
+        id: engineerId,
         isActive: true,
         isOnline: true,
         assignedServices: { $in: [booking.serviceId] }
@@ -685,7 +741,7 @@ export class BookingController {
       // Create chat between customer and engineer
       const chatsCollection = db.collection('chats');
       const messagesCollection = db.collection('messages');
-      
+
       const newChat = {
         id: crypto.randomUUID(),
         bookingId: bookingId,
@@ -726,7 +782,7 @@ export class BookingController {
 
       logger.info({ bookingId, engineerId, chatId: newChat.id }, 'Engineer selected, chat created with initial message');
 
-      return ResponseHelper.ok(c, { 
+      return ResponseHelper.ok(c, {
         booking: updatedBooking,
         chat: newChat
       }, 'Booking request sent to engineer');
@@ -740,7 +796,7 @@ export class BookingController {
   static async acceptBooking(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -758,11 +814,11 @@ export class BookingController {
       }
 
       // Get booking
-      const booking = await bookingsCollection.findOne({ 
-        id: bookingId, 
-        engineerId: engineer.id 
+      const booking = await bookingsCollection.findOne({
+        id: bookingId,
+        engineerId: engineer.id
       });
-      
+
       if (!booking) {
         return ResponseHelper.notFound(c, 'Booking not found or not assigned to you');
       }
@@ -783,9 +839,61 @@ export class BookingController {
         }
       );
 
+      // Distribute emergency fee if this is an emergency booking
+      if (booking.priority === 'emergency' && booking.emergencyFeePaid) {
+        const walletsCollection = db.collection('wallets');
+        const transactionsCollection = db.collection('transactions');
+
+        const EMERGENCY_FEE = booking.emergencyFee || 10000;
+        const PLATFORM_FEE_PERCENTAGE = 0.20;
+
+        const platformFee = EMERGENCY_FEE * PLATFORM_FEE_PERCENTAGE; // 20% = ₦2,000
+        const engineerPayout = EMERGENCY_FEE - platformFee; // 80% = ₦8,000
+
+        // Credit engineer wallet
+        await walletsCollection.updateOne(
+          { userId: engineer.userId },
+          {
+            $inc: { balance: engineerPayout },
+            $set: { updatedAt: new Date() },
+          }
+        );
+
+        // Create transaction for engineer
+        const engineerTransaction = {
+          id: crypto.randomUUID(),
+          userId: engineer.userId,
+          type: 'emergency_fee_payout',
+          amount: engineerPayout,
+          status: 'completed',
+          description: `Emergency response fee for booking #${booking.id.slice(0, 8)}`,
+          metadata: {
+            bookingId,
+            emergencyFee: EMERGENCY_FEE,
+            platformFee,
+            engineerPayout,
+          },
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+
+        await transactionsCollection.insertOne(engineerTransaction);
+
+        logger.info(
+          {
+            bookingId,
+            engineerId: engineer.id,
+            emergencyFee: EMERGENCY_FEE,
+            platformFee,
+            engineerPayout
+          },
+          'Emergency fee distributed to engineer'
+        );
+      }
+
       // Create chat between customer and engineer
       const chatsCollection = db.collection('chats');
-      
+
       const newChat = {
         id: crypto.randomUUID(),
         bookingId: bookingId,
@@ -802,7 +910,7 @@ export class BookingController {
 
       logger.info({ bookingId, engineerId: engineer.id, chatId: newChat.id }, 'Booking accepted by engineer, chat created');
 
-      return ResponseHelper.ok(c, { 
+      return ResponseHelper.ok(c, {
         booking: updatedBooking,
         chat: newChat
       }, 'Booking accepted successfully');
@@ -816,7 +924,7 @@ export class BookingController {
   static async rejectBooking(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -836,11 +944,11 @@ export class BookingController {
       }
 
       // Get booking
-      const booking = await bookingsCollection.findOne({ 
-        id: bookingId, 
-        engineerId: engineer.id 
+      const booking = await bookingsCollection.findOne({
+        id: bookingId,
+        engineerId: engineer.id
       });
-      
+
       if (!booking) {
         return ResponseHelper.notFound(c, 'Booking not found or not assigned to you');
       }
@@ -867,7 +975,7 @@ export class BookingController {
 
       logger.info({ bookingId, engineerId: engineer.id, reason }, 'Booking rejected by engineer');
 
-      return ResponseHelper.ok(c, { 
+      return ResponseHelper.ok(c, {
         booking: updatedBooking
       }, 'Booking rejected. Customer can select another engineer.');
     } catch (error) {
@@ -880,7 +988,7 @@ export class BookingController {
   static async getEngineerBookings(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -944,7 +1052,7 @@ export class BookingController {
   static async createReview(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -973,7 +1081,7 @@ export class BookingController {
 
       // Get booking
       const booking = await bookingsCollection.findOne({ id: bookingId, customerId: user.id });
-      
+
       if (!booking) {
         return ResponseHelper.notFound(c, 'Booking not found');
       }
@@ -1041,15 +1149,15 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   const R = 6371; // Radius of the Earth in km
   const dLat = toRad(lat2 - lat1);
   const dLon = toRad(lon2 - lon1);
-  
+
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
     Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  
+
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   const distance = R * c;
-  
+
   return distance;
 }
 
