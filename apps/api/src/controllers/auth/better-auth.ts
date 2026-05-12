@@ -41,17 +41,9 @@ const initAuth = async () => {
         },
       },
     },
-    emailVerification: {
-      sendOnSignUp: false, // Disable automatic sending - we'll handle it manually
-      autoSignInAfterVerification: true,
-      sendVerificationEmail: async ({ user }) => {
-        // This won't be called since sendOnSignUp is false
-        logger.info({ email: user.email }, '🔔 Email verification skipped (handled manually)');
-      },
-    },
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: false, // We handle verification manually
+      requireEmailVerification: false,
     },
     socialProviders: {
       google: {
