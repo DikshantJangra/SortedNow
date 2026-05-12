@@ -20,9 +20,9 @@ export class CustomAuthController {
       }
 
       // Validate role
-      const validRoles = ['worker', 'user'];
+      const validRoles = ['Hire a professional', 'Work as a Professional'];
       if (!validRoles.includes(role)) {
-        return ResponseHelper.badRequest(c, `User must be one of: ${validRoles.join(', ')}`);
+        return ResponseHelper.badRequest(c, `User must be one of: 'Hire a professional', 'Work as a Professional'`);
       }
 
       // Check if email already exists
