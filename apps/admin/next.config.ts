@@ -5,15 +5,15 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/api/auth/:path*',
-        destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/auth/:path*`,
+        destination: `${process.env.NEXT_PUBLIC_API_URL || 'https://sortednow.onrender.com'}/api/auth/:path*`,
       },
       {
         source: '/api/:path*',
-        destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/:path*`,
+        destination: `${process.env.NEXT_PUBLIC_API_URL || 'https://sortednow.onrender.com'}/api/:path*`,
       },
       {
         source: '/uploads/:path*',
-        destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/uploads/:path*`,
+        destination: `${process.env.NEXT_PUBLIC_API_URL || 'https://sortednow.onrender.com'}/uploads/:path*`,
       },
     ];
   },

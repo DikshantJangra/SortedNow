@@ -21,14 +21,14 @@ export const Footer = () => {
           {/* Left Section: Logo & Info */}
           <div className="flex-1 flex flex-col justify-start items-start gap-6">
             <Link href="/" className="flex items-center transition-opacity hover:opacity-90">
-              <div className="relative h-9 w-[102px]">
+              <div className="relative h-12 w-[136px]">
                 <Image
-                  src="/sortednow.svg"
+                  src="/logo.svg"
                   alt="SortedNow"
                   fill
                   className="object-contain brightness-0 invert"
                   priority
-                  sizes="102px"
+                  sizes="136px"
                 />
               </div>
             </Link>
