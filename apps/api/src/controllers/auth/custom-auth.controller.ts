@@ -97,11 +97,12 @@ export class CustomAuthController {
 
         await walletsCollection.insertOne(newWallet);
 
-        // Generate and store verification code
-        const verificationCodesCollection = db.collection('verification_codes');
+        // Generate 6-digit verification code
         const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
+        // Store verification code with userId
+        const verificationCodesCollection = db.collection('verification_codes');
         await verificationCodesCollection.insertOne({
           userId: userId,
           email: normalizedEmail,
