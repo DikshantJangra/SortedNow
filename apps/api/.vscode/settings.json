@@ -1,2 +1,24 @@
 {
+    "files.exclude": {
+        "**/.git": false,
+        "**/.DS_Store": true,
+        "**/node_modules": false,
+        "**/dist": false
+    },
+    "explorer.compactFolders": false,
+    "explorer.sortOrder": "type",
+    "search.exclude": {
+        "**/node_modules": true,
+        "**/dist": true,
+        "**/.git": true
+    },
+    "files.watcherExclude": {
+        "**/node_modules/**": true,
+        "**/dist/**": true
+    },
+    "typescript.tsdk": "node_modules/typescript/lib",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+        "source.fixAll": "explicit"
+    }
 }
