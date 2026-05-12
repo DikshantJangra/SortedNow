@@ -97,12 +97,11 @@ export class CustomAuthController {
 
         await walletsCollection.insertOne(newWallet);
 
-        // Generate 6-digit verification code
+        // Generate and store verification code
+        const verificationCodesCollection = db.collection('verification_codes');
         const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-        // Store verification code with userId
-        const verificationCodesCollection = db.collection('verification_codes');
         await verificationCodesCollection.insertOne({
           userId: userId,
           email: normalizedEmail,
@@ -128,13 +127,14 @@ export class CustomAuthController {
           systemRole,
           userId,
           walletId: newWallet.id,
-          verificationCode
+          verificationCode,
+          sessionToken: signUpResult.session?.token
         }, 'User created with custom role, wallet, and verification code sent');
 
         return ResponseHelper.created(c, {
           user: signUpResult.user,
           session: signUpResult.session,
-          token: signUpResult.token,
+          token: signUpResult.session?.token || null, // Extract token from session
         }, 'User created successfully. Verification code sent to your email.');
       }
 
