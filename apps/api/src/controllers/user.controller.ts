@@ -315,6 +315,11 @@ export class UserController {
       const body = await c.req.json();
       const { bio, homeAddress } = body;
 
+      // Check if at least one field is provided
+      if (bio === undefined && homeAddress === undefined) {
+        return ResponseHelper.badRequest(c, 'At least one field (bio or homeAddress) is required');
+      }
+
       const auth = await getAuth();
 
       const updateData: any = {
@@ -333,8 +338,8 @@ export class UserController {
       logger.info({ userId: user.id, updates: Object.keys(updateData) }, 'Bio and address updated successfully');
 
       return ResponseHelper.ok(c, {
-        bio: bio || '',
-        homeAddress: homeAddress || null,
+        bio: bio !== undefined ? bio : user.bio || '',
+        homeAddress: homeAddress !== undefined ? homeAddress : user.homeAddress || null,
       }, 'Bio and address updated successfully');
     } catch (error: any) {
       logger.error({ error }, 'Error updating bio and address');
