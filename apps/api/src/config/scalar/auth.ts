@@ -44,7 +44,30 @@ export const authPaths = {
                 type: 'object',
                 properties: {
                   success: { type: 'boolean', example: true },
-                  message: { type: 'string', example: 'User created successfully. Verification email sent.' },
+                  message: { type: 'string', example: 'User created successfully. Verification code sent to your email.' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      user: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string', example: 'abc123xyz' },
+                          email: { type: 'string', example: 'user@example.com' },
+                          name: { type: 'string', example: 'John Doe' },
+                          role: { type: 'string', example: 'user' },
+                          emailVerified: { type: 'boolean', example: false },
+                        },
+                      },
+                      session: {
+                        type: 'object',
+                        properties: {
+                          token: { type: 'string', example: 'session_token_here' },
+                          expiresAt: { type: 'string', example: '2024-12-31T23:59:59Z' },
+                        },
+                      },
+                      token: { type: 'string', example: 'bearer_token_here' },
+                    },
+                  },
                 },
               },
             },
@@ -232,8 +255,9 @@ export const authPaths = {
   '/api/auth/verify-email': {
     post: {
       summary: 'Verify email with code',
-      description: 'Verify email address using the 6-digit code sent to your email after registration.',
+      description: 'Verify email address using the 6-digit code sent to your email after registration. User must be signed in.',
       tags: [' Authentication'],
+      security: [{ bearerAuth: [] }],
       requestBody: {
         required: true,
         content: {
@@ -245,7 +269,7 @@ export const authPaths = {
                 code: {
                   type: 'string',
                   description: '6-digit verification code from email (case-insensitive)',
-                  example: 'ABC123',
+                  example: '123456',
                   minLength: 6,
                   maxLength: 6,
                 },
@@ -278,6 +302,97 @@ export const authPaths = {
                 properties: {
                   success: { type: 'boolean', example: false },
                   error: { type: 'string', example: 'Invalid or expired verification code' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized - User not signed in',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Please sign in to verify your email' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  '/api/auth/resend-verification': {
+    post: {
+      summary: 'Resend verification code',
+      description: 'Request a new 6-digit verification code to be sent to your email. User must be signed in.',
+      tags: [' Authentication'],
+      security: [{ bearerAuth: [] }],
+      requestBody: {
+        required: false,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {},
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Verification code sent successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Verification code sent to your email' },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Email already verified or invalid',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Email already verified' },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized - User not signed in',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'Please sign in to resend verification code' },
+                },
+              },
+            },
+          },
+        },
+        '404': {
+          description: 'User not found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: false },
+                  error: { type: 'string', example: 'User not found' },
                 },
               },
             },

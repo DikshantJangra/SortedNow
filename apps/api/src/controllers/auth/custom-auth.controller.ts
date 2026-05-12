@@ -97,9 +97,44 @@ export class CustomAuthController {
 
         await walletsCollection.insertOne(newWallet);
 
-        logger.info({ email: normalizedEmail, userRole: role, systemRole, userId, walletId: newWallet.id }, 'User created with custom role and wallet');
+        // Generate and store verification code
+        const verificationCodesCollection = db.collection('verification_codes');
+        const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-        return ResponseHelper.created(c, null, 'User created successfully. Verification email sent.');
+        await verificationCodesCollection.insertOne({
+          userId: userId,
+          email: normalizedEmail,
+          code: verificationCode,
+          expiresAt,
+          createdAt: new Date(),
+        });
+
+        // Send verification email with code
+        const { sendEmail } = await import('../../lib/email/brevo.js');
+        const { getVerificationEmailTemplate } = await import('../../lib/email/templates/verification.js');
+
+        const html = getVerificationEmailTemplate(verificationCode, name);
+        await sendEmail({
+          to: normalizedEmail,
+          subject: 'Your Verification Code',
+          html,
+        });
+
+        logger.info({
+          email: normalizedEmail,
+          userRole: role,
+          systemRole,
+          userId,
+          walletId: newWallet.id,
+          verificationCode
+        }, 'User created with custom role, wallet, and verification code sent');
+
+        return ResponseHelper.created(c, {
+          user: signUpResult.user,
+          session: signUpResult.session,
+          token: signUpResult.token,
+        }, 'User created successfully. Verification code sent to your email.');
       }
 
       return ResponseHelper.serverError(c, 'Failed to create user');

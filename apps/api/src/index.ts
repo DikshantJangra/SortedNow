@@ -54,12 +54,16 @@ app.on(['POST', 'GET'], '/api/auth/*', async (c) => {
     }, 403);
   }
 
-  // Block the default verify-email route - users must use custom code-based verification
+  // Handle custom code-based email verification
   if (c.req.path === '/api/auth/verify-email' && c.req.method === 'POST') {
-    return c.json({
-      success: false,
-      error: 'This verification endpoint is disabled. Please use /api/auth/verify-email with code parameter instead',
-    }, 403);
+    const verification = await import('./controllers/auth/verification.controller.js');
+    return verification.EmailVerificationController.verifyEmailWithCode(c);
+  }
+
+  // Handle resend verification code
+  if (c.req.path === '/api/auth/resend-verification' && c.req.method === 'POST') {
+    const verification = await import('./controllers/auth/verification.controller.js');
+    return verification.EmailVerificationController.resendVerificationCode(c);
   }
 
   const { getAuth } = await import('./controllers/auth/better-auth.js');

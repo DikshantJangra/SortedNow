@@ -5,7 +5,6 @@ import { CategoryController } from '../controllers/category.controller.js';
 import { BookingController } from '../controllers/booking.controller.js';
 import { ChatController } from '../controllers/chat.controller.js';
 import { CustomAuthController } from '../controllers/auth/custom-auth.controller.js';
-import { EmailVerificationController } from '../controllers/auth/verification.controller.js';
 import { UploadController } from '../controllers/upload.controller.js';
 import { WalletController } from '../controllers/wallet.controller.js';
 import { QuotationController } from '../controllers/quotation.controller.js';
@@ -25,10 +24,6 @@ export const apiRoutes = new Hono<{ Variables: Variables }>();
 
 // Custom auth routes (non-conflicting with Better Auth)
 apiRoutes.post('/signup-with-role', CustomAuthController.signUpWithRole);
-
-// Email verification routes (code-based)
-apiRoutes.post('/auth/verify-email', EmailVerificationController.verifyEmailWithCode);
-apiRoutes.post('/auth/resend-verification', EmailVerificationController.resendVerificationCode);
 
 // File upload routes (authenticated users only)
 apiRoutes.get('/upload/config', authMiddleware, UploadController.getUppyConfig);

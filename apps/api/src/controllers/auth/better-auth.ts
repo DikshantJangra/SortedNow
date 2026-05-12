@@ -2,8 +2,6 @@ import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
 import { admin } from 'better-auth/plugins';
 import { getDB, getClient } from '../../db/index.js';
-import { sendEmail } from '../../lib/email/brevo.js';
-import { getVerificationEmailTemplate } from '../../lib/email/templates/verification.js';
 import { logger } from '../../lib/logger.js';
 
 // Initialize auth with async database connection
@@ -44,26 +42,16 @@ const initAuth = async () => {
       },
     },
     emailVerification: {
-      sendOnSignUp: true,
+      sendOnSignUp: false, // Disable automatic sending - we'll handle it manually
       autoSignInAfterVerification: true,
-      sendVerificationEmail: async ({ user, url, token }) => {
-        logger.info({ email: user.email, token }, '🔔 Email verification triggered');
-
-        // Extract 6-digit code from token (use last 6 characters)
-        const code = token.slice(-6).toUpperCase();
-
-        const html = getVerificationEmailTemplate(code, user.name);
-        const result = await sendEmail({
-          to: user.email,
-          subject: 'Your Verification Code',
-          html,
-        });
-        logger.info({ result, code }, '📬 Verification code sent');
+      sendVerificationEmail: async ({ user }) => {
+        // This won't be called since sendOnSignUp is false
+        logger.info({ email: user.email }, '🔔 Email verification skipped (handled manually)');
       },
     },
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: true,
+      requireEmailVerification: false, // We handle verification manually
     },
     socialProviders: {
       google: {
