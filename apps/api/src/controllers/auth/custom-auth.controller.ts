@@ -28,7 +28,7 @@ export class CustomAuthController {
       // Check if email already exists
       const db = await getDB();
       const usersCollection = db.collection('user');
-      
+
       const existingUser = await usersCollection.findOne({ email });
       if (existingUser) {
         logger.warn({ email }, 'Attempted sign-up with existing email');
@@ -52,13 +52,13 @@ export class CustomAuthController {
         const userId = signUpResult.user.id;
 
         // Update the user's role
-        await usersCollection.updateOne(
-          { email },
-          { 
-            $set: { 
+        const update = await usersCollection.updateOne(
+          { id: userId },
+          {
+            $set: {
               role,
               updatedAt: new Date(),
-            } 
+            }
           }
         );
 
@@ -87,11 +87,11 @@ export class CustomAuthController {
       return ResponseHelper.serverError(c, 'Failed to create user');
     } catch (error: any) {
       logger.error({ error }, 'Error in custom sign-up');
-      
+
       if (error.message?.includes('already exists') || error.message?.includes('duplicate')) {
         return ResponseHelper.badRequest(c, 'Email already exists. Please use a different email or sign in.');
       }
-      
+
       return ResponseHelper.serverError(c, 'Failed to create user');
     }
   }
