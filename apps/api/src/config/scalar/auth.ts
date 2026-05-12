@@ -18,8 +18,8 @@ export const authPaths = {
                 email: { type: 'string', format: 'email' },
                 password: { type: 'string', minLength: 8 },
                 name: { type: 'string' },
-                phone: { 
-                  type: 'string', 
+                phone: {
+                  type: 'string',
                   description: 'Phone number (optional)',
                   required: false
                 },
@@ -58,7 +58,7 @@ export const authPaths = {
                 type: 'object',
                 properties: {
                   success: { type: 'boolean', example: false },
-                  error: { 
+                  error: {
                     type: 'string',
                     oneOf: [
                       { example: 'Email, password, and name are required' },
@@ -142,7 +142,7 @@ export const authPaths = {
                 type: 'object',
                 properties: {
                   success: { type: 'boolean', example: false },
-                  error: { 
+                  error: {
                     type: 'string',
                     example: 'Invalid provider or provider not configured'
                   },
@@ -159,7 +159,7 @@ export const authPaths = {
                 type: 'object',
                 properties: {
                   success: { type: 'boolean', example: false },
-                  error: { 
+                  error: {
                     type: 'string',
                     example: 'Authentication failed'
                   },
@@ -231,7 +231,8 @@ export const authPaths = {
   },
   '/api/auth/verify-email': {
     post: {
-      summary: 'Verify email address',
+      summary: 'Verify email with code',
+      description: 'Verify email address using the 6-digit code sent to your email after registration.',
       tags: [' Authentication'],
       requestBody: {
         required: true,
@@ -239,11 +240,14 @@ export const authPaths = {
           'application/json': {
             schema: {
               type: 'object',
-              required: ['token'],
+              required: ['code'],
               properties: {
-                token: { 
+                code: {
                   type: 'string',
-                  description: 'Verification token from email link'
+                  description: '6-digit verification code from email (case-insensitive)',
+                  example: 'ABC123',
+                  minLength: 6,
+                  maxLength: 6,
                 },
               },
             },
@@ -266,14 +270,14 @@ export const authPaths = {
           },
         },
         '400': {
-          description: 'Invalid or expired token',
+          description: 'Invalid or expired code',
           content: {
             'application/json': {
               schema: {
                 type: 'object',
                 properties: {
                   success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Invalid or expired token' },
+                  error: { type: 'string', example: 'Invalid or expired verification code' },
                 },
               },
             },
@@ -294,8 +298,8 @@ export const authPaths = {
               type: 'object',
               required: ['email'],
               properties: {
-                email: { 
-                  type: 'string', 
+                email: {
+                  type: 'string',
                   format: 'email',
                   description: 'Email address to send reset link'
                 },
@@ -348,12 +352,12 @@ export const authPaths = {
               type: 'object',
               required: ['token', 'password'],
               properties: {
-                token: { 
+                token: {
                   type: 'string',
                   description: 'Reset token from email link'
                 },
-                password: { 
-                  type: 'string', 
+                password: {
+                  type: 'string',
                   minLength: 8,
                   description: 'New password'
                 },
