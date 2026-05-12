@@ -19,19 +19,28 @@ export class CustomAuthController {
         return ResponseHelper.badRequest(c, validationError);
       }
 
-      // Validate role
-      const validRoles = ['worker', 'user'];
-      if (!validRoles.includes(role)) {
-        return ResponseHelper.badRequest(c, `User must be one of: 'Hire a professional', 'Work as a Professional'`);
+      // Map user-friendly role labels to system roles
+      const roleMapping: Record<string, string> = {
+        'user': 'user',
+        'worker': 'worker',
+      };
+
+      const systemRole = roleMapping[role];
+
+      if (!systemRole) {
+        return ResponseHelper.badRequest(c, 'Role must be one of: Hire a professional, Work as a Professional');
       }
 
-      // Check if email already exists
+      // Check if email already exists (case-insensitive)
       const db = await getDB();
       const usersCollection = db.collection('user');
 
-      const existingUser = await usersCollection.findOne({ email });
+      const normalizedEmail = email.toLowerCase();
+      const existingUser = await usersCollection.findOne({
+        email: { $regex: new RegExp(`^${normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }
+      });
       if (existingUser) {
-        logger.warn({ email }, 'Attempted sign-up with existing email');
+        logger.warn({ email: normalizedEmail }, 'Attempted sign-up with existing email');
         return ResponseHelper.badRequest(c, 'Email already exists. Please use a different email or sign in.');
       }
 
@@ -40,7 +49,7 @@ export class CustomAuthController {
       // First, create user with Better Auth (this will assign default role)
       const signUpResult: any = await auth.api.signUpEmail({
         body: {
-          email,
+          email: normalizedEmail,
           password,
           name,
           phone: phone || '',
@@ -51,16 +60,25 @@ export class CustomAuthController {
       if (signUpResult && signUpResult.user) {
         const userId = signUpResult.user.id;
 
-        // Update the user's role
-        const update = await usersCollection.updateOne(
-          { id: userId },
+        // Update the user's role to the system role (use email - case insensitive)
+        const updateResult = await usersCollection.updateOne(
+          { email: { $regex: new RegExp(`^${normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') } },
           {
             $set: {
-              role,
+              role: systemRole,
               updatedAt: new Date(),
             }
           }
         );
+
+        logger.info({
+          email: normalizedEmail,
+          userRole: role,
+          systemRole,
+          userId,
+          updateMatched: updateResult.matchedCount,
+          updateModified: updateResult.modifiedCount
+        }, 'User role update result');
 
         // Create wallet for the new user
         const walletsCollection = db.collection('wallets');
@@ -79,7 +97,7 @@ export class CustomAuthController {
 
         await walletsCollection.insertOne(newWallet);
 
-        logger.info({ email, role, userId, walletId: newWallet.id }, 'User created with custom role and wallet');
+        logger.info({ email: normalizedEmail, userRole: role, systemRole, userId, walletId: newWallet.id }, 'User created with custom role and wallet');
 
         return ResponseHelper.created(c, null, 'User created successfully. Verification email sent.');
       }

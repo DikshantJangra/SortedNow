@@ -13,7 +13,7 @@ export async function sendEmail({
   to: string;
   subject: string;
   html: string;
-}) {
+}): Promise<any> {
   logger.info({ to, subject }, '📧 Attempting to send email');
   try {
     const result = await client.transactionalEmails.sendTransacEmail({
