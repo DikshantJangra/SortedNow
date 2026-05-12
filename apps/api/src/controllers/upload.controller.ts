@@ -9,7 +9,7 @@ export class UploadController {
   static async uploadFile(c: Context): Promise<Response> {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -18,19 +18,19 @@ export class UploadController {
       const uploadType = c.req.query('type') || 'image';
       const multiple = c.req.query('multiple') === 'true';
       const maxFiles = parseInt(c.req.query('maxFiles') || '5');
-      
+
       const validTypes = ['image', 'document', 'any'];
-      
+
       if (!validTypes.includes(uploadType)) {
         return ResponseHelper.badRequest(c, `Invalid type. Must be one of: ${validTypes.join(', ')}`);
       }
 
       // Parse multipart form data
       const body = await c.req.parseBody({ all: true });
-      
+
       // Get file(s) from body
       const files = multiple ? body['files'] : body['file'];
-      
+
       if (!files) {
         return ResponseHelper.badRequest(c, 'No file uploaded');
       }
@@ -82,7 +82,7 @@ export class UploadController {
 
           // Validate file type
           if (!allowed.includes(file.type)) {
-            return ResponseHelper.badRequest(c, `Only ${uploadType} files are allowed. Got: ${file.type}`);
+            return ResponseHelper.badRequest(c, `File type '${file.type}' is not allowed for upload type '${uploadType}'. Allowed types: ${allowed.join(', ')}`);
           }
 
           // Validate file size
@@ -111,10 +111,10 @@ export class UploadController {
           });
         }
 
-        logger.info({ 
-          userId: user.id, 
+        logger.info({
+          userId: user.id,
           count: uploadedFiles.length,
-          type: uploadType 
+          type: uploadType
         }, 'Multiple files uploaded successfully');
 
         return ResponseHelper.created(c, {
@@ -125,14 +125,14 @@ export class UploadController {
       } else {
         // Handle single file
         const file = Array.isArray(files) ? files[0] : files;
-        
+
         if (!(file instanceof File)) {
           return ResponseHelper.badRequest(c, 'No file uploaded');
         }
 
         // Validate file type
         if (!allowed.includes(file.type)) {
-          return ResponseHelper.badRequest(c, `Only ${uploadType} files are allowed. Got: ${file.type}`);
+          return ResponseHelper.badRequest(c, `File type '${file.type}' is not allowed for upload type '${uploadType}'. Allowed types: ${allowed.join(', ')}`);
         }
 
         // Validate file size
@@ -154,11 +154,11 @@ export class UploadController {
 
         const fileUrl = `/uploads/${filename}`;
 
-        logger.info({ 
-          userId: user.id, 
-          filename: filename, 
-          size: file.size, 
-          type: uploadType 
+        logger.info({
+          userId: user.id,
+          filename: filename,
+          size: file.size,
+          type: uploadType
         }, 'File uploaded successfully');
 
         return ResponseHelper.created(c, {
@@ -182,7 +182,7 @@ export class UploadController {
   static async deleteFile(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -221,10 +221,10 @@ export class UploadController {
         }
       }
 
-      logger.info({ 
-        userId: user.id, 
+      logger.info({
+        userId: user.id,
         deleted: results.deleted.length,
-        failed: results.failed.length 
+        failed: results.failed.length
       }, 'File deletion completed');
 
       if (results.deleted.length === 0) {
@@ -245,9 +245,9 @@ export class UploadController {
       const uploadType = c.req.query('type') || 'image';
       const multiple = c.req.query('multiple') === 'true';
       const maxFiles = parseInt(c.req.query('maxFiles') || '5');
-      
+
       const validTypes = ['image', 'document', 'any'];
-      
+
       if (!validTypes.includes(uploadType)) {
         return ResponseHelper.badRequest(c, `Invalid type. Must be one of: ${validTypes.join(', ')}`);
       }
