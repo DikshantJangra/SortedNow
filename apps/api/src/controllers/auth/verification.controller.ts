@@ -17,11 +17,11 @@ export class EmailVerificationController {
 
             // Get user from session
             const user = c.get('user');
-            if (!user || !user.id) {
+            if (!user || !user._id) {
                 return ResponseHelper.unauthorized(c, 'Please sign in to verify your email');
             }
 
-            const userId = user.id;
+            const userId = user._id;
 
             const validationError = ResponseHelper.validateRequired({ code }, ['code']);
             if (validationError) {
@@ -39,7 +39,7 @@ export class EmailVerificationController {
             const verificationCodesCollection = db.collection('verification_codes');
 
             // Find user by ID
-            const userRecord = await usersCollection.findOne({ id: userId });
+            const userRecord = await usersCollection.findOne({ _id: userId });
 
             if (!userRecord) {
                 return ResponseHelper.notFound(c, 'User not found');

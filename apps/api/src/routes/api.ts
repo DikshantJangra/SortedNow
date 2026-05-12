@@ -27,8 +27,8 @@ export const apiRoutes = new Hono<{ Variables: Variables }>();
 apiRoutes.post('/signup-with-role', CustomAuthController.signUpWithRole);
 
 // Email verification routes (code-based) - require authentication
-apiRoutes.post('/auth/verify-email', authMiddleware, EmailVerificationController.verifyEmailWithCode);
-apiRoutes.post('/auth/resend-verification', authMiddleware, EmailVerificationController.resendVerificationCode);
+apiRoutes.post('/auth/verify-email', EmailVerificationController.verifyEmailWithCode);
+apiRoutes.post('/auth/resend-verification', EmailVerificationController.resendVerificationCode);
 
 // File upload routes (authenticated users only)
 apiRoutes.get('/upload/config', authMiddleware, UploadController.getUppyConfig);
