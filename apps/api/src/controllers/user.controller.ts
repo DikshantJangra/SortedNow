@@ -201,6 +201,8 @@ export class UserController {
         email: user.email,
         phone: user.phone || '',
         image: user.image || '',
+        bio: user.bio || '',
+        homeAddress: user.homeAddress || null,
         role: user.role || 'user',
         emailVerified: user.emailVerified,
         createdAt: user.createdAt,
@@ -267,6 +269,8 @@ export class UserController {
           email: user.email, // Email cannot be changed
           phone: phone || '',
           image: image || '',
+          bio: user.bio || '',
+          homeAddress: user.homeAddress || null,
           role: user.role || 'user',
           emailVerified: user.emailVerified,
           createdAt: user.createdAt,
@@ -276,6 +280,66 @@ export class UserController {
     } catch (error: any) {
       logger.error({ error }, 'Error updating profile');
       return ResponseHelper.serverError(c, error.message || 'Failed to update profile');
+    }
+  }
+
+  // Get bio and address (authenticated user)
+  static async getBioAndAddress(c: Context) {
+    try {
+      const user = c.get('user');
+      
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      logger.info({ userId: user.id }, 'Fetched bio and address');
+
+      return ResponseHelper.ok(c, {
+        bio: user.bio || '',
+        homeAddress: user.homeAddress || null,
+      });
+    } catch (error: any) {
+      logger.error({ error }, 'Error fetching bio and address');
+      return ResponseHelper.serverError(c, 'Failed to fetch bio and address');
+    }
+  }
+
+  // Update bio and address (authenticated user - works for both customers and engineers)
+  static async updateBioAndAddress(c: Context) {
+    try {
+      const user = c.get('user');
+      
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const body = await c.req.json();
+      const { bio, homeAddress } = body;
+
+      const auth = await getAuth();
+
+      const updateData: any = {
+        id: user.id,
+      };
+
+      if (bio !== undefined) updateData.bio = bio;
+      if (homeAddress !== undefined) updateData.homeAddress = homeAddress;
+
+      // Use Better Auth admin API to update user bio and address
+      await auth.api.updateUser({
+        headers: c.req.raw.headers,
+        body: updateData,
+      });
+
+      logger.info({ userId: user.id, updates: Object.keys(updateData) }, 'Bio and address updated successfully');
+
+      return ResponseHelper.ok(c, {
+        bio: bio || '',
+        homeAddress: homeAddress || null,
+      }, 'Bio and address updated successfully');
+    } catch (error: any) {
+      logger.error({ error }, 'Error updating bio and address');
+      return ResponseHelper.serverError(c, error.message || 'Failed to update bio and address');
     }
   }
 

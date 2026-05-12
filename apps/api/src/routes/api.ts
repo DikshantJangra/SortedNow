@@ -39,6 +39,8 @@ apiRoutes.get('/categories/:categoryId/services', ServiceController.getServicesB
 apiRoutes.put('/user/password', authMiddleware, UserController.updatePassword);
 apiRoutes.get('/user/profile', authMiddleware, UserController.getProfile);
 apiRoutes.put('/user/profile', authMiddleware, UserController.updateProfile);
+apiRoutes.get('/user/bio-address', authMiddleware, UserController.getBioAndAddress);
+apiRoutes.put('/user/bio-address', authMiddleware, UserController.updateBioAndAddress);
 
 // Booking routes (authenticated users only)
 apiRoutes.get('/bookings/available-engineers', authMiddleware, BookingController.getAvailableEngineers);

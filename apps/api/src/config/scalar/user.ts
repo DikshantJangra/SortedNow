@@ -112,6 +112,19 @@ export const userPaths = {
                           email: { type: 'string', description: 'Email (read-only, cannot be changed)' },
                           phone: { type: 'string' },
                           image: { type: 'string', description: 'Profile image URL' },
+                          bio: { type: 'string', description: 'User bio/about me' },
+                          homeAddress: { 
+                            type: 'object',
+                            nullable: true,
+                            description: 'Home address (optional)',
+                            properties: {
+                              street: { type: 'string' },
+                              city: { type: 'string' },
+                              state: { type: 'string' },
+                              country: { type: 'string' },
+                              postalCode: { type: 'string' },
+                            },
+                          },
                           role: { type: 'string', enum: ['user', 'admin', 'worker'] },
                           emailVerified: { type: 'boolean' },
                           createdAt: { type: 'string', format: 'date-time' },
@@ -169,7 +182,7 @@ export const userPaths = {
     },
     put: {
       summary: 'Update user profile',
-      description: 'Update user profile information. Note: Email cannot be changed for security reasons. Address removed - bookings now use detailed location. Use Uppy for image uploads.',
+      description: 'Update basic user profile information (name, phone, image). Use separate /api/user/bio-address endpoint for bio and address.',
       tags: ['User Profile'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -218,6 +231,12 @@ export const userPaths = {
                           email: { type: 'string', description: 'Email (unchanged)' },
                           phone: { type: 'string' },
                           image: { type: 'string', description: 'Profile image URL' },
+                          bio: { type: 'string', description: 'User bio' },
+                          homeAddress: { 
+                            type: 'object',
+                            nullable: true,
+                            description: 'Home address',
+                          },
                           role: { type: 'string', enum: ['user', 'admin', 'worker'] },
                           emailVerified: { type: 'boolean' },
                           createdAt: { type: 'string', format: 'date-time' },
@@ -258,6 +277,118 @@ export const userPaths = {
               },
             },
           },
+        },
+      },
+    },
+  },
+  '/api/user/bio-address': {
+    get: {
+      summary: 'Get bio and address',
+      description: 'Get user bio and home address. Works for both customers and engineers.',
+      tags: ['User Profile'],
+      security: [{ bearerAuth: [] }],
+      responses: {
+        '200': {
+          description: 'Bio and address retrieved successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      bio: { 
+                        type: 'string',
+                        example: 'Experienced homeowner looking for reliable professionals.',
+                        description: 'User bio/about me',
+                      },
+                      homeAddress: { 
+                        type: 'object',
+                        nullable: true,
+                        description: 'Home address',
+                        properties: {
+                          street: { type: 'string', example: '123 Main Street' },
+                          city: { type: 'string', example: 'Lagos' },
+                          state: { type: 'string', example: 'Lagos State' },
+                          country: { type: 'string', example: 'Nigeria' },
+                          postalCode: { type: 'string', example: '100001' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+      },
+    },
+    put: {
+      summary: 'Update bio and address',
+      description: 'Update user bio and home address. Works for both customers and engineers. Both fields are optional.',
+      tags: ['User Profile'],
+      security: [{ bearerAuth: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {
+                bio: {
+                  type: 'string',
+                  example: 'Experienced homeowner looking for reliable professionals.',
+                  description: 'User bio/about me (optional)',
+                },
+                homeAddress: {
+                  type: 'object',
+                  nullable: true,
+                  description: 'Home address (optional, set to null to remove)',
+                  properties: {
+                    street: { type: 'string', example: '123 Main Street' },
+                    city: { type: 'string', example: 'Lagos' },
+                    state: { type: 'string', example: 'Lagos State' },
+                    country: { type: 'string', example: 'Nigeria' },
+                    postalCode: { type: 'string', example: '100001' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Bio and address updated successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Bio and address updated successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      bio: { type: 'string' },
+                      homeAddress: { 
+                        type: 'object',
+                        nullable: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized',
         },
       },
     },
