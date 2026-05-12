@@ -47,14 +47,18 @@ const initAuth = async () => {
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
       sendVerificationEmail: async ({ user, url, token }) => {
-        logger.info({ email: user.email, url, token }, '🔔 Email verification triggered');
-        const html = getVerificationEmailTemplate(url, user.name);
+        logger.info({ email: user.email, token }, '🔔 Email verification triggered');
+
+        // Extract 6-digit code from token (use last 6 characters)
+        const code = token.slice(-6).toUpperCase();
+
+        const html = getVerificationEmailTemplate(code, user.name);
         const result = await sendEmail({
           to: user.email,
-          subject: 'Verify your email address',
+          subject: 'Your Verification Code',
           html,
         });
-        logger.info({ result }, '📬 Verification email sent');
+        logger.info({ result, code }, '📬 Verification code sent');
       },
     },
     emailAndPassword: {
@@ -63,7 +67,7 @@ const initAuth = async () => {
     },
     socialProviders: {
       google: {
-        prompt: "select_account", 
+        prompt: "select_account",
         clientId: process.env.GOOGLE_CLIENT_ID || '',
         clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
       },

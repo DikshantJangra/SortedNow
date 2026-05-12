@@ -1,4 +1,4 @@
-export function getVerificationEmailTemplate(verificationUrl: string, userName: string) {
+export function getVerificationEmailTemplate(code: string, userName: string) {
   return `
 <!DOCTYPE html>
 <html lang="en">
@@ -26,25 +26,25 @@ export function getVerificationEmailTemplate(verificationUrl: string, userName: 
                 Hi ${userName},
               </p>
               <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
-                Thank you for signing up for Electrical and Plumbing Services! To complete your registration, please verify your email address by clicking the button below.
+                Thank you for signing up for SortedNow! To complete your registration, please enter the verification code below in the app.
               </p>
               
-              <!-- Button -->
+              <!-- Verification Code -->
               <table width="100%" cellpadding="0" cellspacing="0" style="margin: 30px 0;">
                 <tr>
                   <td align="center">
-                    <a href="${verificationUrl}" style="display: inline-block; padding: 14px 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #ffffff; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold;">
-                      Verify Email Address
-                    </a>
+                    <div style="display: inline-block; padding: 20px 40px; background-color: #f5f5f5; border-radius: 8px; border: 2px dashed #667eea;">
+                      <p style="color: #666666; font-size: 14px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: 1px;">Your Verification Code</p>
+                      <p style="color: #667eea; font-size: 36px; font-weight: bold; margin: 0; letter-spacing: 8px; font-family: 'Courier New', monospace;">
+                        ${code}
+                      </p>
+                    </div>
                   </td>
                 </tr>
               </table>
               
-              <p style="color: #666666; font-size: 14px; line-height: 1.6; margin: 20px 0 0;">
-                Or copy and paste this link into your browser:
-              </p>
-              <p style="color: #667eea; font-size: 14px; word-break: break-all; margin: 10px 0 0;">
-                ${verificationUrl}
+              <p style="color: #666666; font-size: 14px; line-height: 1.6; margin: 20px 0 0; text-align: center;">
+                This code will expire in <strong>10 minutes</strong>.
               </p>
               
               <p style="color: #999999; font-size: 13px; line-height: 1.6; margin: 30px 0 0; padding-top: 20px; border-top: 1px solid #eeeeee;">
@@ -57,7 +57,7 @@ export function getVerificationEmailTemplate(verificationUrl: string, userName: 
           <tr>
             <td style="background-color: #f8f8f8; padding: 20px 30px; text-align: center;">
               <p style="color: #999999; font-size: 12px; margin: 0;">
-                © ${new Date().getFullYear()} Electrical and Plumbing Services. All rights reserved.
+                © ${new Date().getFullYear()} SortedNow. All rights reserved.
               </p>
             </td>
           </tr>
