@@ -111,17 +111,23 @@ export class EngineerVerificationController {
               userId: user.id
             }, 'Bank account verified successfully');
           } else {
-            bankVerificationStatus = 'name_mismatch';
-            logger.warn({
-              providedName: bankDetails.accountName,
-              verifiedName: verifiedAccountName,
+            // If names don't match, update user's profile name with verified account name
+            bankVerificationStatus = 'verified';
+            logger.info({
+              oldName: user.name,
+              newName: verifiedAccountName,
               userId: user.id
-            }, 'Bank account name mismatch');
+            }, 'Updating user profile name to match verified bank account name');
 
-            return ResponseHelper.badRequest(
-              c,
-              `Bank account name mismatch. Account belongs to "${verifiedAccountName}" but profile name is "${user.name}". Please use your own bank account.`
+            // Update user's name in database
+            const usersCollection = db.collection('user');
+            await usersCollection.updateOne(
+              { id: user.id },
+              { $set: { name: verifiedAccountName, updatedAt: new Date() } }
             );
+
+            // Update user object in context
+            user.name = verifiedAccountName;
           }
         } else {
           bankVerificationStatus = 'failed';
