@@ -167,7 +167,29 @@ export class PaystackIdentityService {
                 fullResponse: JSON.stringify(response.data).substring(0, 500)
             }, 'Paystack banks API response');
 
-            return response.data.data || [];
+            let banks = response.data.data || [];
+
+            // Add test bank in development/test mode (when using test secret key)
+            const isTestMode = PAYSTACK_SECRET_KEY?.startsWith('sk_test_');
+            if (isTestMode) {
+                const testBank = {
+                    name: 'Test Bank',
+                    code: '001',
+                    slug: 'test-bank',
+                    active: true,
+                    country: 'Nigeria',
+                    currency: 'NGN',
+                    type: 'nuban',
+                    is_test: true
+                };
+
+                // Add test bank at the beginning of the list
+                banks = [testBank, ...banks];
+
+                logger.info('Added Test Bank (001) to banks list for test mode');
+            }
+
+            return banks;
         } catch (error: any) {
             logger.error({
                 error: error.response?.data || error.message,
