@@ -168,11 +168,16 @@ export class EngineerVerificationController {
       }
 
       // Validate ID type
-      const validIdTypes = ['NIN', 'BVN', 'Passport', 'Driver License'];
+      const isTestMode = process.env.PAYSTACK_SECRET_KEY?.startsWith('sk_test_');
+      const validIdTypes = isTestMode
+        ? ['NIN', 'BVN', 'Passport'] // Passport only allowed in test mode
+        : ['NIN', 'BVN']; // Production: only NIN and BVN
+
       if (!validIdTypes.includes(idType)) {
+        const allowedTypes = validIdTypes.join(', ');
         return ResponseHelper.badRequest(
           c,
-          'ID type must be one of: NIN, BVN, Passport, Driver License'
+          `ID type must be one of: ${allowedTypes}. ${!isTestMode && idType === 'Passport' ? 'Passport verification is only available in test mode.' : ''}`
         );
       }
 
@@ -180,7 +185,20 @@ export class EngineerVerificationController {
       let idVerificationResult: any = null;
       let idVerificationStatus = 'pending'; // pending, verified, failed, manual_review
 
-      if (idType === 'NIN' || idType === 'BVN') {
+      if (idType === 'Passport' && isTestMode) {
+        // Test mode: Auto-verify Passport for testing purposes
+        idVerificationStatus = 'verified';
+        idVerificationResult = {
+          status: true,
+          message: 'Passport verified (test mode)',
+          data: {
+            id_number: idNumber,
+            id_type: 'Passport',
+            verified: true,
+          },
+        };
+        logger.info({ idType, userId: user.id }, 'Passport auto-verified in test mode');
+      } else if (idType === 'NIN' || idType === 'BVN') {
         logger.info({ idType, userId: user.id }, 'Starting ID verification with Paystack');
 
         // Extract first and last name from user.name
@@ -238,10 +256,6 @@ export class EngineerVerificationController {
           idVerificationStatus = 'manual_review';
           // Continue with manual review instead of failing
         }
-      } else {
-        // Passport and Driver License require manual verification
-        idVerificationStatus = 'manual_review';
-        logger.info({ idType, userId: user.id }, 'ID type requires manual verification');
       }
 
       const engineersCollection = db.collection('engineers');
