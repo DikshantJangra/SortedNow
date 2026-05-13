@@ -168,16 +168,16 @@ export class EngineerVerificationController {
       }
 
       // Validate ID type
-      const isTestMode = process.env.PAYSTACK_SECRET_KEY?.startsWith('sk_test_');
-      const validIdTypes = isTestMode
-        ? ['NIN', 'BVN', 'Passport'] // Passport only allowed in test mode
-        : ['NIN', 'BVN']; // Production: only NIN and BVN
+      const isProduction = process.env.NODE_ENV === 'production';
+      const validIdTypes = isProduction
+        ? ['NIN', 'BVN'] // Production: only NIN and BVN
+        : ['NIN', 'BVN', 'Passport']; // Development/Test: Passport allowed for testing
 
       if (!validIdTypes.includes(idType)) {
         const allowedTypes = validIdTypes.join(', ');
         return ResponseHelper.badRequest(
           c,
-          `ID type must be one of: ${allowedTypes}. ${!isTestMode && idType === 'Passport' ? 'Passport verification is only available in test mode.' : ''}`
+          `ID type must be one of: ${allowedTypes}. ${isProduction && idType === 'Passport' ? 'Passport verification is only available in development/test mode.' : ''}`
         );
       }
 
@@ -185,8 +185,8 @@ export class EngineerVerificationController {
       let idVerificationResult: any = null;
       let idVerificationStatus = 'pending'; // pending, verified, failed, manual_review
 
-      if (idType === 'Passport' && isTestMode) {
-        // Test mode: Auto-verify Passport for testing purposes
+      if (idType === 'Passport' && !isProduction) {
+        // Development/Test mode: Auto-verify Passport for testing purposes
         idVerificationStatus = 'verified';
         idVerificationResult = {
           status: true,
@@ -197,7 +197,7 @@ export class EngineerVerificationController {
             verified: true,
           },
         };
-        logger.info({ idType, userId: user.id }, 'Passport auto-verified in test mode');
+        logger.info({ idType, userId: user.id }, 'Passport auto-verified in development/test mode');
       } else if (idType === 'NIN' || idType === 'BVN') {
         logger.info({ idType, userId: user.id }, 'Starting ID verification with Paystack');
 
