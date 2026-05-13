@@ -110,7 +110,11 @@ export class PaystackIdentityService {
      */
     static async verifyBankAccount(accountNumber: string, bankCode: string): Promise<VerificationResponse> {
         try {
-            logger.info({ accountNumber: accountNumber.substring(0, 3) + '***', bankCode }, 'Verifying bank account');
+            logger.info({
+                accountNumber: accountNumber.substring(0, 3) + '***',
+                bankCode,
+                url: `${PAYSTACK_BASE_URL}/bank/resolve?account_number=${accountNumber}&bank_code=${bankCode}`
+            }, 'Verifying bank account');
 
             const response = await axios.get(
                 `${PAYSTACK_BASE_URL}/bank/resolve?account_number=${accountNumber}&bank_code=${bankCode}`,
@@ -119,14 +123,18 @@ export class PaystackIdentityService {
 
             logger.info({
                 accountNumber: accountNumber.substring(0, 3) + '***',
-                accountName: response.data.data?.account_name
+                accountName: response.data.data?.account_name,
+                status: response.data.status
             }, 'Bank account verified');
 
             return response.data;
         } catch (error: any) {
             logger.error({
                 error: error.response?.data || error.message,
-                accountNumber: accountNumber.substring(0, 3) + '***'
+                errorMessage: error.response?.data?.message,
+                accountNumber: accountNumber.substring(0, 3) + '***',
+                bankCode,
+                status: error.response?.status
             }, 'Bank account verification failed');
 
             return {

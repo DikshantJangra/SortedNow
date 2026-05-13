@@ -577,9 +577,22 @@ export class WalletController {
         }
 
         verifiedBankCode = bank.code;
+        logger.info({
+          bankName,
+          foundBankName: bank.name,
+          bankCode: bank.code,
+          userId: user.id
+        }, 'Bank code fetched from banks list');
       }
 
       // Verify account with Paystack
+      logger.info({
+        accountNumber: accountNumber.substring(0, 3) + '***',
+        bankCode: verifiedBankCode,
+        bankName,
+        userId: user.id
+      }, 'About to verify bank account with Paystack');
+
       const verificationResult = await PaystackIdentityService.verifyBankAccount(
         accountNumber,
         verifiedBankCode
@@ -762,9 +775,22 @@ export class WalletController {
         }
 
         verifiedBankCode = bank.code;
+        logger.info({
+          bankName,
+          foundBankName: bank.name,
+          bankCode: bank.code,
+          userId: user.id
+        }, 'Bank code fetched from banks list for update');
       }
 
       // Verify account with Paystack
+      logger.info({
+        accountNumber: accountNumber.substring(0, 3) + '***',
+        bankCode: verifiedBankCode,
+        bankName,
+        userId: user.id
+      }, 'About to verify bank account with Paystack for update');
+
       const verificationResult = await PaystackIdentityService.verifyBankAccount(
         accountNumber,
         verifiedBankCode
