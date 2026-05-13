@@ -681,7 +681,13 @@ export class WalletController {
 
       const banks = await PaystackIdentityService.getBanks();
 
+      logger.info({
+        banksReceived: banks?.length || 0,
+        banksIsArray: Array.isArray(banks)
+      }, 'Banks received from PaystackIdentityService');
+
       if (!banks || banks.length === 0) {
+        logger.error('No banks returned from Paystack service');
         return ResponseHelper.serverError(c, 'Failed to fetch banks list');
       }
 
@@ -694,8 +700,8 @@ export class WalletController {
         banks: sortedBanks,
         count: sortedBanks.length
       }, 'Banks list fetched successfully');
-    } catch (error) {
-      logger.error({ error }, 'Error fetching banks list');
+    } catch (error: any) {
+      logger.error({ error: error.message, stack: error.stack }, 'Error fetching banks list');
       return ResponseHelper.serverError(c, 'Failed to fetch banks list');
     }
   }

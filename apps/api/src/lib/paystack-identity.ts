@@ -142,14 +142,30 @@ export class PaystackIdentityService {
      */
     static async getBanks(): Promise<any[]> {
         try {
+            logger.info('Fetching banks from Paystack API');
+
             const response = await axios.get(
-                `${PAYSTACK_BASE_URL}/bank?country=NG`,
+                `${PAYSTACK_BASE_URL}/bank`,
                 { headers: this.headers }
             );
 
+            logger.info({
+                status: response.status,
+                dataExists: !!response.data,
+                responseKeys: Object.keys(response.data || {}),
+                dataType: typeof response.data?.data,
+                dataIsArray: Array.isArray(response.data?.data),
+                banksCount: response.data?.data?.length || 0,
+                fullResponse: JSON.stringify(response.data).substring(0, 500)
+            }, 'Paystack banks API response');
+
             return response.data.data || [];
         } catch (error: any) {
-            logger.error({ error: error.response?.data || error.message }, 'Failed to fetch banks');
+            logger.error({
+                error: error.response?.data || error.message,
+                status: error.response?.status,
+                url: `${PAYSTACK_BASE_URL}/bank`
+            }, 'Failed to fetch banks from Paystack');
             return [];
         }
     }
