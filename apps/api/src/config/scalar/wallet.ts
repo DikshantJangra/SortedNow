@@ -339,10 +339,57 @@ export const walletPaths = {
       },
     },
   },
+  '/api/wallet/banks': {
+    get: {
+      summary: 'Get list of Nigerian banks',
+      description: 'Get a list of all Nigerian banks supported by Paystack. Use this endpoint to get bank codes for bank account operations. No authentication required.',
+      tags: ['Wallet'],
+      responses: {
+        '200': {
+          description: 'Banks list retrieved successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Banks list fetched successfully' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      banks: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            name: { type: 'string', example: 'Access Bank' },
+                            code: { type: 'string', example: '044' },
+                            slug: { type: 'string', example: 'access-bank' },
+                            active: { type: 'boolean', example: true },
+                            country: { type: 'string', example: 'Nigeria' },
+                            currency: { type: 'string', example: 'NGN' },
+                            type: { type: 'string', example: 'nuban' },
+                          },
+                        },
+                      },
+                      count: { type: 'integer', example: 30 },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '500': {
+          description: 'Failed to fetch banks list',
+        },
+      },
+    },
+  },
   '/api/wallet/bank-account': {
     post: {
       summary: 'Add bank account',
-      description: 'Add bank account details for withdrawals. Required before engineers can withdraw funds.',
+      description: 'Add and verify bank account details for withdrawals. Account is verified with Paystack (₦100 fee) and must match user\'s profile name. Use GET /api/wallet/banks to get list of valid bank names and codes.',
       tags: ['Wallet'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -361,17 +408,17 @@ export const walletPaths = {
                 accountName: {
                   type: 'string',
                   example: 'John Doe',
-                  description: 'Account holder name',
+                  description: 'Account holder name (optional - will be verified with Paystack)',
                 },
                 bankName: {
                   type: 'string',
                   example: 'Access Bank',
-                  description: 'Bank name',
+                  description: 'Bank name (get from /api/wallet/banks endpoint)',
                 },
                 bankCode: {
                   type: 'string',
                   example: '044',
-                  description: 'Bank code (e.g., 044 for Access Bank)',
+                  description: 'Bank code (optional - auto-fetched from bank name if not provided)',
                 },
               },
             },
@@ -380,14 +427,14 @@ export const walletPaths = {
       },
       responses: {
         '200': {
-          description: 'Bank account added successfully',
+          description: 'Bank account verified and added successfully',
           content: {
             'application/json': {
               schema: {
                 type: 'object',
                 properties: {
                   success: { type: 'boolean', example: true },
-                  message: { type: 'string', example: 'Bank account added successfully' },
+                  message: { type: 'string', example: 'Bank account verified and added successfully' },
                   data: {
                     type: 'object',
                     properties: {
@@ -395,9 +442,11 @@ export const walletPaths = {
                         type: 'object',
                         properties: {
                           accountNumber: { type: 'string' },
-                          accountName: { type: 'string' },
+                          accountName: { type: 'string', description: 'Verified account name from Paystack' },
                           bankName: { type: 'string' },
                           bankCode: { type: 'string' },
+                          verified: { type: 'boolean', example: true },
+                          verifiedAt: { type: 'string', format: 'date-time' },
                           addedAt: { type: 'string', format: 'date-time' },
                         },
                       },
@@ -409,7 +458,7 @@ export const walletPaths = {
           },
         },
         '400': {
-          description: 'Invalid account number or missing required fields',
+          description: 'Invalid account number, verification failed, or account name mismatch',
         },
         '401': {
           description: 'Unauthorized',
@@ -421,7 +470,7 @@ export const walletPaths = {
     },
     get: {
       summary: 'Get bank account',
-      description: 'Get saved bank account details.',
+      description: 'Get saved and verified bank account details.',
       tags: ['Wallet'],
       security: [{ bearerAuth: [] }],
       responses: {
@@ -441,9 +490,11 @@ export const walletPaths = {
                         nullable: true,
                         properties: {
                           accountNumber: { type: 'string' },
-                          accountName: { type: 'string' },
+                          accountName: { type: 'string', description: 'Verified account name from Paystack' },
                           bankName: { type: 'string' },
                           bankCode: { type: 'string' },
+                          verified: { type: 'boolean', example: true },
+                          verifiedAt: { type: 'string', format: 'date-time' },
                           addedAt: { type: 'string', format: 'date-time' },
                         },
                       },
@@ -464,7 +515,7 @@ export const walletPaths = {
     },
     put: {
       summary: 'Update bank account',
-      description: 'Update existing bank account details.',
+      description: 'Update and verify existing bank account details. Account is verified with Paystack (₦100 fee) and must match user\'s profile name. Use GET /api/wallet/banks to get list of valid bank names and codes.',
       tags: ['Wallet'],
       security: [{ bearerAuth: [] }],
       requestBody: {
@@ -483,17 +534,17 @@ export const walletPaths = {
                 accountName: {
                   type: 'string',
                   example: 'John Doe',
-                  description: 'Account holder name',
+                  description: 'Account holder name (optional - will be verified with Paystack)',
                 },
                 bankName: {
                   type: 'string',
                   example: 'Access Bank',
-                  description: 'Bank name',
+                  description: 'Bank name (get from /api/wallet/banks endpoint)',
                 },
                 bankCode: {
                   type: 'string',
                   example: '044',
-                  description: 'Bank code',
+                  description: 'Bank code (optional - auto-fetched from bank name if not provided)',
                 },
               },
             },
@@ -502,14 +553,14 @@ export const walletPaths = {
       },
       responses: {
         '200': {
-          description: 'Bank account updated successfully',
+          description: 'Bank account verified and updated successfully',
           content: {
             'application/json': {
               schema: {
                 type: 'object',
                 properties: {
                   success: { type: 'boolean', example: true },
-                  message: { type: 'string', example: 'Bank account updated successfully' },
+                  message: { type: 'string', example: 'Bank account verified and updated successfully' },
                   data: {
                     type: 'object',
                     properties: {
@@ -517,9 +568,11 @@ export const walletPaths = {
                         type: 'object',
                         properties: {
                           accountNumber: { type: 'string' },
-                          accountName: { type: 'string' },
+                          accountName: { type: 'string', description: 'Verified account name from Paystack' },
                           bankName: { type: 'string' },
                           bankCode: { type: 'string' },
+                          verified: { type: 'boolean', example: true },
+                          verifiedAt: { type: 'string', format: 'date-time' },
                           updatedAt: { type: 'string', format: 'date-time' },
                         },
                       },
@@ -531,7 +584,7 @@ export const walletPaths = {
           },
         },
         '400': {
-          description: 'Invalid account number or missing required fields',
+          description: 'Invalid account number, verification failed, or account name mismatch',
         },
         '401': {
           description: 'Unauthorized',
