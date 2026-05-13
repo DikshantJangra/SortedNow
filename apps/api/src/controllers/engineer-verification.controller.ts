@@ -170,14 +170,14 @@ export class EngineerVerificationController {
       // Validate ID type
       const isProduction = process.env.NODE_ENV === 'production';
       const validIdTypes = isProduction
-        ? ['NIN', 'BVN'] // Production: only NIN and BVN
-        : ['NIN', 'BVN', 'Passport']; // Development/Test: Passport allowed for testing
+        ? ['BVN'] // Production: only BVN
+        : ['NIN', 'BVN', 'Passport']; // Development/Test: NIN, BVN, and Passport
 
       if (!validIdTypes.includes(idType)) {
         const allowedTypes = validIdTypes.join(', ');
         return ResponseHelper.badRequest(
           c,
-          `ID type must be one of: ${allowedTypes}. ${isProduction && idType === 'Passport' ? 'Passport verification is only available in development/test mode.' : ''}`
+          `ID type must be one of: ${allowedTypes}. ${isProduction && (idType === 'Passport' || idType === 'NIN') ? 'NIN and Passport verification are only available in development/test mode.' : ''}`
         );
       }
 
@@ -185,21 +185,21 @@ export class EngineerVerificationController {
       let idVerificationResult: any = null;
       let idVerificationStatus = 'pending'; // pending, verified, failed, manual_review
 
-      if (idType === 'Passport' && !isProduction) {
-        // Development/Test mode: Auto-verify Passport for testing purposes
+      if ((idType === 'Passport' || idType === 'NIN') && !isProduction) {
+        // Development/Test mode: Auto-verify Passport and NIN for testing purposes
         idVerificationStatus = 'verified';
         idVerificationResult = {
           status: true,
-          message: 'Passport verified (test mode)',
+          message: `${idType} verified (test mode)`,
           data: {
             id_number: idNumber,
-            id_type: 'Passport',
+            id_type: idType,
             verified: true,
           },
         };
-        logger.info({ idType, userId: user.id }, 'Passport auto-verified in development/test mode');
-      } else if (idType === 'NIN' || idType === 'BVN') {
-        logger.info({ idType, userId: user.id }, 'Starting ID verification with Paystack');
+        logger.info({ idType, userId: user.id }, `${idType} auto-verified in development/test mode`);
+      } else if (idType === 'BVN') {
+        logger.info({ idType, userId: user.id }, 'Starting BVN verification with Paystack');
 
         // Extract first and last name from user.name
         const nameParts = user.name.split(' ');
@@ -207,52 +207,44 @@ export class EngineerVerificationController {
         const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : '';
 
         try {
-          if (idType === 'NIN') {
-            idVerificationResult = await PaystackIdentityService.verifyNIN(
-              idNumber,
-              firstName,
-              lastName
-            );
-          } else if (idType === 'BVN') {
-            // BVN verification requires bank account details
-            // Get bank code from bank name
-            const banks = await PaystackIdentityService.getBanks();
-            const bank = banks.find(b =>
-              b.name.toLowerCase().includes(bankDetails.bankName.toLowerCase()) ||
-              bankDetails.bankName.toLowerCase().includes(b.name.toLowerCase())
-            );
+          // BVN verification requires bank account details
+          // Get bank code from bank name
+          const banks = await PaystackIdentityService.getBanks();
+          const bank = banks.find(b =>
+            b.name.toLowerCase().includes(bankDetails.bankName.toLowerCase()) ||
+            bankDetails.bankName.toLowerCase().includes(b.name.toLowerCase())
+          );
 
-            if (!bank) {
-              return ResponseHelper.badRequest(
-                c,
-                `Bank "${bankDetails.bankName}" not found for BVN verification. Please provide a valid Nigerian bank name.`
-              );
-            }
-
-            idVerificationResult = await PaystackIdentityService.verifyBVN(
-              idNumber,
-              firstName,
-              lastName,
-              bankDetails.accountNumber,
-              bank.code
+          if (!bank) {
+            return ResponseHelper.badRequest(
+              c,
+              `Bank "${bankDetails.bankName}" not found for BVN verification. Please provide a valid Nigerian bank name.`
             );
           }
 
+          idVerificationResult = await PaystackIdentityService.verifyBVN(
+            idNumber,
+            firstName,
+            lastName,
+            bankDetails.accountNumber,
+            bank.code
+          );
+
           if (idVerificationResult.status) {
             idVerificationStatus = 'verified';
-            logger.info({ idType, userId: user.id }, 'ID verification successful');
+            logger.info({ idType, userId: user.id }, 'BVN verification successful');
           } else {
             idVerificationStatus = 'failed';
-            logger.warn({ idType, userId: user.id, message: idVerificationResult.message }, 'ID verification failed');
+            logger.warn({ idType, userId: user.id, message: idVerificationResult.message }, 'BVN verification failed');
 
             // Return error if verification fails
             return ResponseHelper.badRequest(
               c,
-              `ID verification failed: ${idVerificationResult.message}. Please check your ${idType} and try again.`
+              `BVN verification failed: ${idVerificationResult.message}. Please check your BVN and try again.`
             );
           }
         } catch (error: any) {
-          logger.error({ error, idType, userId: user.id }, 'ID verification error');
+          logger.error({ error, idType, userId: user.id }, 'BVN verification error');
           idVerificationStatus = 'manual_review';
           // Continue with manual review instead of failing
         }
@@ -447,7 +439,6 @@ export class EngineerVerificationController {
   // Get engineer's bookings with filters (authenticated engineer)
   static async getMyBookings(c: Context) {
     try {
-      const user = c.get('user');
 
       if (!user) {
         return ResponseHelper.unauthorized(c);
