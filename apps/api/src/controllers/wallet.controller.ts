@@ -6,6 +6,25 @@ import { PaystackService } from '../lib/paystack.js';
 import { PaystackIdentityService } from '../lib/paystack-identity.js';
 
 export class WalletController {
+  // Helper function to handle bank verification errors
+  private static handleBankVerificationError(c: Context, verificationResult: any) {
+    // Check if it's a test mode limit error
+    const isTestLimitError = verificationResult.message?.includes('Test mode daily limit') ||
+      verificationResult.message?.includes('test bank codes');
+
+    if (isTestLimitError) {
+      return ResponseHelper.badRequest(
+        c,
+        `Test mode limit reached. For testing, use bank code "001" (Test Bank) with any 10-digit account number. Or upgrade to live mode for unlimited verifications.`
+      );
+    }
+
+    return ResponseHelper.badRequest(
+      c,
+      `Bank account verification failed: ${verificationResult.message}. Please check your account number and try again.`
+    );
+  }
+
   // Create wallet for new user
   static async createWallet(userId: string) {
     try {
@@ -599,10 +618,7 @@ export class WalletController {
       );
 
       if (!verificationResult.status) {
-        return ResponseHelper.badRequest(
-          c,
-          `Bank account verification failed: ${verificationResult.message}. Please check your account number and try again.`
-        );
+        return WalletController.handleBankVerificationError(c, verificationResult);
       }
 
       verifiedAccountName = verificationResult.data?.account_name;
@@ -797,10 +813,7 @@ export class WalletController {
       );
 
       if (!verificationResult.status) {
-        return ResponseHelper.badRequest(
-          c,
-          `Bank account verification failed: ${verificationResult.message}. Please check your account number and try again.`
-        );
+        return WalletController.handleBankVerificationError(c, verificationResult);
       }
 
       verifiedAccountName = verificationResult.data?.account_name;

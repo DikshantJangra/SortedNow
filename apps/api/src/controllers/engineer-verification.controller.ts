@@ -131,6 +131,17 @@ export class EngineerVerificationController {
             userId: user.id
           }, 'Bank account verification failed');
 
+          // Check if it's a test mode limit error
+          const isTestLimitError = bankVerificationResult.message?.includes('Test mode daily limit') ||
+            bankVerificationResult.message?.includes('test bank codes');
+
+          if (isTestLimitError) {
+            return ResponseHelper.badRequest(
+              c,
+              `Test mode limit reached. For testing, use bank code "001" (Test Bank) with any 10-digit account number. Or upgrade to live mode for unlimited verifications.`
+            );
+          }
+
           return ResponseHelper.badRequest(
             c,
             `Bank account verification failed: ${bankVerificationResult.message}. Please check your account number and try again.`
