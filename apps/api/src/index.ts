@@ -7,7 +7,7 @@ import 'dotenv/config';
 import { routes } from './routes/index.js';
 import { setupScalar } from './config/scalar/index.js';
 import { sessionMiddleware } from './middleware/session.js';
-import { seedAdmin, seedTestUsers } from './db/seed.js';
+import { seedAdmin, seedCategoriesAndServices, seedTestUsers } from './db/seed.js';
 import { startEngineerOfflineCron } from './lib/cron.js';
 import { setupSocketIO } from './lib/socket.js';
 
@@ -116,9 +116,11 @@ const port = Number(process.env.PORT) || 3000;
 const host = '0.0.0.0'; // Important for Docker/Render
 
 // Seed admin user on startup
-seedAdmin().then(() => {
+seedAdmin().then(async () => {
   // Seed test users (customer and engineer)
+  await seedCategoriesAndServices()
   return seedTestUsers();
+
 }).then(() => {
   // Start cron jobs
   startEngineerOfflineCron();

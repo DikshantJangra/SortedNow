@@ -2,13 +2,14 @@ import { Context } from 'hono';
 import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
+import { PaystackIdentityService } from '../lib/paystack-identity.js';
 
 export class EngineerVerificationController {
   // Complete engineer verification/profile (authenticated engineer)
   static async completeProfile(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -83,6 +84,57 @@ export class EngineerVerificationController {
         );
       }
 
+      // Verify ID with Paystack Identity (for NIN and BVN only)
+      let idVerificationResult: any = null;
+      let idVerificationStatus = 'pending'; // pending, verified, failed, manual_review
+
+      if (idType === 'NIN' || idType === 'BVN') {
+        logger.info({ idType, userId: user.id }, 'Starting ID verification with Paystack');
+
+        // Extract first and last name from user.name
+        const nameParts = user.name.split(' ');
+        const firstName = nameParts[0];
+        const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : '';
+
+        try {
+          if (idType === 'NIN') {
+            idVerificationResult = await PaystackIdentityService.verifyNIN(
+              idNumber,
+              firstName,
+              lastName
+            );
+          } else if (idType === 'BVN') {
+            idVerificationResult = await PaystackIdentityService.verifyBVN(
+              idNumber,
+              firstName,
+              lastName
+            );
+          }
+
+          if (idVerificationResult.status) {
+            idVerificationStatus = 'verified';
+            logger.info({ idType, userId: user.id }, 'ID verification successful');
+          } else {
+            idVerificationStatus = 'failed';
+            logger.warn({ idType, userId: user.id, message: idVerificationResult.message }, 'ID verification failed');
+
+            // Return error if verification fails
+            return ResponseHelper.badRequest(
+              c,
+              `ID verification failed: ${idVerificationResult.message}. Please check your ${idType} and try again.`
+            );
+          }
+        } catch (error: any) {
+          logger.error({ error, idType, userId: user.id }, 'ID verification error');
+          idVerificationStatus = 'manual_review';
+          // Continue with manual review instead of failing
+        }
+      } else {
+        // Passport and Driver License require manual verification
+        idVerificationStatus = 'manual_review';
+        logger.info({ idType, userId: user.id }, 'ID type requires manual verification');
+      }
+
       const db = await getDB();
       const engineersCollection = db.collection('engineers');
 
@@ -101,6 +153,12 @@ export class EngineerVerificationController {
               idType,
               idNumber,
               idDocument,
+              idVerification: {
+                status: idVerificationStatus,
+                verifiedAt: idVerificationStatus === 'verified' ? new Date() : null,
+                verificationData: idVerificationResult?.data || null,
+                verificationMessage: idVerificationResult?.message || null,
+              },
               location: {
                 state: location.state,
                 city: location.city,
@@ -128,7 +186,9 @@ export class EngineerVerificationController {
         return ResponseHelper.ok(
           c,
           { engineer: updatedEngineer },
-          'Profile updated successfully. Awaiting admin verification.'
+          idVerificationStatus === 'verified'
+            ? 'Profile updated and ID verified successfully. Awaiting admin approval.'
+            : 'Profile updated successfully. Awaiting admin verification.'
         );
       } else {
         // Create new engineer profile
@@ -145,6 +205,12 @@ export class EngineerVerificationController {
           idType,
           idNumber,
           idDocument,
+          idVerification: {
+            status: idVerificationStatus,
+            verifiedAt: idVerificationStatus === 'verified' ? new Date() : null,
+            verificationData: idVerificationResult?.data || null,
+            verificationMessage: idVerificationResult?.message || null,
+          },
           location: {
             state: location.state,
             city: location.city,
@@ -177,7 +243,9 @@ export class EngineerVerificationController {
         return ResponseHelper.created(
           c,
           { engineer: newEngineer },
-          'Profile submitted successfully. Awaiting admin verification.'
+          idVerificationStatus === 'verified'
+            ? 'Profile submitted and ID verified successfully. Awaiting admin approval.'
+            : 'Profile submitted successfully. Awaiting admin verification.'
         );
       }
     } catch (error) {
@@ -190,7 +258,7 @@ export class EngineerVerificationController {
   static async updateLocation(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -252,7 +320,7 @@ export class EngineerVerificationController {
   static async getMyBookings(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -346,7 +414,7 @@ export class EngineerVerificationController {
   static async getBookingDetails(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -561,15 +629,15 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   const R = 6371; // Radius of the Earth in km
   const dLat = toRad(lat2 - lat1);
   const dLon = toRad(lon2 - lon1);
-  
+
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
     Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  
+
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   const distance = R * c;
-  
+
   return distance;
 }
 

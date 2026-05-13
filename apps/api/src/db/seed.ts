@@ -33,12 +33,12 @@ export async function seedAdmin() {
     // Update user role to admin and verify email
     await usersCollection.updateOne(
       { email: adminEmail },
-      { 
-        $set: { 
+      {
+        $set: {
           role: 'admin',
           emailVerified: true,
           updatedAt: new Date(),
-        } 
+        }
       }
     );
 
@@ -62,9 +62,9 @@ export async function seedTestUsers() {
     // 1. Seed Customer User
     const customerEmail = process.env.TEST_CUSTOMER_EMAIL || 'customer@test.com';
     const customerPassword = process.env.TEST_CUSTOMER_PASSWORD || 'Customer@123';
-    
+
     const existingCustomer = await usersCollection.findOne({ email: customerEmail });
-    
+
     if (!existingCustomer) {
       await auth.api.signUpEmail({
         body: {
@@ -81,12 +81,12 @@ export async function seedTestUsers() {
         // Verify email and set role
         await usersCollection.updateOne(
           { email: customerEmail },
-          { 
-            $set: { 
+          {
+            $set: {
               role: 'Hire a professional',
               emailVerified: true,
               updatedAt: new Date(),
-            } 
+            }
           }
         );
 
@@ -115,9 +115,9 @@ export async function seedTestUsers() {
     // 2. Seed Engineer/Worker User
     const engineerEmail = process.env.TEST_ENGINEER_EMAIL || 'engineer@test.com';
     const engineerPassword = process.env.TEST_ENGINEER_PASSWORD || 'Engineer@123';
-    
+
     const existingEngineer = await usersCollection.findOne({ email: engineerEmail });
-    
+
     if (!existingEngineer) {
       await auth.api.signUpEmail({
         body: {
@@ -134,12 +134,12 @@ export async function seedTestUsers() {
         // Verify email and set role
         await usersCollection.updateOne(
           { email: engineerEmail },
-          { 
-            $set: { 
+          {
+            $set: {
               role: 'Work as a Professional',
               emailVerified: true,
               updatedAt: new Date(),
-            } 
+            }
           }
         );
 
@@ -221,3 +221,239 @@ export async function seedTestUsers() {
     logger.error({ error: error.message }, '❌ Failed to seed test users');
   }
 }
+
+export async function seedCategoriesAndServices() {
+  try {
+    const db = await getDB();
+    const categoriesCollection = db.collection('categories');
+    const servicesCollection = db.collection('services');
+
+    // Check if categories already exist
+    const existingCategories = await categoriesCollection.countDocuments();
+
+    if (existingCategories > 0) {
+      logger.info('Categories and services already exist, skipping seed');
+      return;
+    }
+
+    // Define categories with their services
+    const categoriesData = [
+      {
+        id: crypto.randomUUID(),
+        name: 'Electrical Services',
+        description: 'Professional electrical installation, repair, and maintenance services',
+        icon: '⚡',
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        services: [
+          {
+            id: crypto.randomUUID(),
+            name: 'Electrical Wiring Installation',
+            description: 'Complete electrical wiring for new buildings or renovations',
+            price: 50000,
+            duration: '2-3 days',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'Light Fixture Installation',
+            description: 'Installation of ceiling lights, chandeliers, and wall lights',
+            price: 15000,
+            duration: '2-4 hours',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'Socket and Switch Repair',
+            description: 'Repair or replacement of faulty sockets and switches',
+            price: 8000,
+            duration: '1-2 hours',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'Circuit Breaker Installation',
+            description: 'Installation and configuration of circuit breakers',
+            price: 25000,
+            duration: '3-5 hours',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'Generator Installation',
+            description: 'Professional generator installation and connection',
+            price: 80000,
+            duration: '1-2 days',
+            isActive: true,
+          },
+        ],
+      },
+      {
+        id: crypto.randomUUID(),
+        name: 'Plumbing Services',
+        description: 'Expert plumbing installation, repair, and maintenance',
+        icon: '🔧',
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        services: [
+          {
+            id: crypto.randomUUID(),
+            name: 'Pipe Installation',
+            description: 'Installation of water supply and drainage pipes',
+            price: 40000,
+            duration: '1-2 days',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'Leak Repair',
+            description: 'Detection and repair of water leaks',
+            price: 12000,
+            duration: '2-3 hours',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'Toilet Installation',
+            description: 'Installation of new toilets and fixtures',
+            price: 20000,
+            duration: '3-4 hours',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'Water Heater Installation',
+            description: 'Installation and setup of water heaters',
+            price: 35000,
+            duration: '4-6 hours',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'Drain Cleaning',
+            description: 'Professional drain and sewer cleaning',
+            price: 15000,
+            duration: '2-3 hours',
+            isActive: true,
+          },
+        ],
+      },
+      {
+        id: crypto.randomUUID(),
+        name: 'HVAC Services',
+        description: 'Heating, ventilation, and air conditioning services',
+        icon: '❄️',
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        services: [
+          {
+            id: crypto.randomUUID(),
+            name: 'Air Conditioner Installation',
+            description: 'Professional AC installation and setup',
+            price: 45000,
+            duration: '4-6 hours',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'AC Repair and Servicing',
+            description: 'Repair and maintenance of air conditioning units',
+            price: 18000,
+            duration: '2-3 hours',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'AC Gas Refilling',
+            description: 'Refrigerant gas refilling for air conditioners',
+            price: 12000,
+            duration: '1-2 hours',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'Ventilation System Installation',
+            description: 'Installation of exhaust fans and ventilation systems',
+            price: 30000,
+            duration: '3-5 hours',
+            isActive: true,
+          },
+        ],
+      },
+      {
+        id: crypto.randomUUID(),
+        name: 'Appliance Repair',
+        description: 'Repair and maintenance of home appliances',
+        icon: '🔌',
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        services: [
+          {
+            id: crypto.randomUUID(),
+            name: 'Refrigerator Repair',
+            description: 'Diagnosis and repair of refrigerator issues',
+            price: 15000,
+            duration: '2-3 hours',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'Washing Machine Repair',
+            description: 'Repair of washing machine problems',
+            price: 12000,
+            duration: '2-3 hours',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'Microwave Repair',
+            description: 'Microwave oven repair and maintenance',
+            price: 10000,
+            duration: '1-2 hours',
+            isActive: true,
+          },
+          {
+            id: crypto.randomUUID(),
+            name: 'Oven and Stove Repair',
+            description: 'Repair of gas and electric ovens and stoves',
+            price: 14000,
+            duration: '2-3 hours',
+            isActive: true,
+          },
+        ],
+      },
+    ];
+
+    // Insert categories and services
+    for (const categoryData of categoriesData) {
+      const { services, ...category } = categoryData;
+
+      // Insert category
+      await categoriesCollection.insertOne(category);
+
+      // Insert services for this category
+      for (const service of services) {
+        await servicesCollection.insertOne({
+          ...service,
+          categoryId: category.id,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+      }
+
+      logger.info({ category: category.name, servicesCount: services.length }, '✅ Category and services created');
+    }
+
+    logger.info('✅ All categories and services seeded successfully');
+    logger.info(`   Total Categories: ${categoriesData.length}`);
+    logger.info(`   Total Services: ${categoriesData.reduce((sum, cat) => sum + cat.services.length, 0)}`);
+
+  } catch (error: any) {
+    logger.error({ error: error.message }, '❌ Failed to seed categories and services');
+  }
+}
+
