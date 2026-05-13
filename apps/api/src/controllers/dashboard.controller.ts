@@ -135,7 +135,7 @@ export class DashboardController {
 
       // Group by category
       const categoryBreakdown: Record<string, { categoryId: string; count: number; services: any[] }> = {};
-      
+
       for (const item of breakdownWithDetails) {
         if (item.categoryId) {
           if (!categoryBreakdown[item.categoryId]) {
@@ -172,6 +172,13 @@ export class DashboardController {
       logger.info({ engineerId: engineer.id, userId: user.id }, 'Fetched engineer dashboard');
 
       return ResponseHelper.ok(c, {
+        profile: {
+          verificationStatus: engineer.verificationStatus,
+          isActive: engineer.isActive,
+          adminNote: engineer.adminNote || null,
+          approvedAt: engineer.approvedAt || null,
+          rejectedAt: engineer.rejectedAt || null,
+        },
         stats: {
           totalEarnings,
           completedJobs,

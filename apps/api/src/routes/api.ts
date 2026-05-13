@@ -104,6 +104,11 @@ apiRoutes.post('/payments/booking/:bookingId/refund-escrow', authMiddleware, Pay
 // Dashboard routes (authenticated users only)
 apiRoutes.get('/engineer/dashboard', authMiddleware, DashboardController.getEngineerDashboard);
 
+// Admin routes - Engineer verification management
+apiRoutes.get('/admin/engineers/pending', authMiddleware, EngineerVerificationController.getPendingVerifications);
+apiRoutes.put('/admin/engineers/:engineerId/approve', authMiddleware, EngineerVerificationController.approveEngineer);
+apiRoutes.put('/admin/engineers/:engineerId/reject', authMiddleware, EngineerVerificationController.rejectEngineer);
+
 // Complaint routes (authenticated users only)
 apiRoutes.post('/complaints', authMiddleware, ComplaintController.createComplaint);
 apiRoutes.get('/complaints', authMiddleware, ComplaintController.getUserComplaints);

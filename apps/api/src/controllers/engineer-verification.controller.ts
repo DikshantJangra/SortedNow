@@ -439,6 +439,7 @@ export class EngineerVerificationController {
   // Get engineer's bookings with filters (authenticated engineer)
   static async getMyBookings(c: Context) {
     try {
+      const user = c.get('user');
 
       if (!user) {
         return ResponseHelper.unauthorized(c);
@@ -762,4 +763,210 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 
 function toRad(degrees: number): number {
   return degrees * (Math.PI / 180);
+}
+
+  // Admin: Get pending engineer verifications
+  static async getPendingVerifications(c: Context) {
+  try {
+    const user = c.get('user');
+
+    if (!user) {
+      return ResponseHelper.unauthorized(c);
+    }
+
+    // Check if user is admin
+    if (user.role !== 'admin') {
+      return ResponseHelper.forbidden(c, 'Only admins can view pending verifications');
+    }
+
+    const page = parseInt(c.req.query('page') || '1');
+    const limit = parseInt(c.req.query('limit') || '20');
+    const skip = (page - 1) * limit;
+
+    const db = await getDB();
+    const engineersCollection = db.collection('engineers');
+    const usersCollection = db.collection('user');
+
+    // Get engineers with pending verification status
+    const pendingEngineers = await engineersCollection
+      .find({
+        verificationStatus: 'pending',
+        isActive: false
+      })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .toArray();
+
+    const total = await engineersCollection.countDocuments({
+      verificationStatus: 'pending',
+      isActive: false
+    });
+
+    // Enrich with user details
+    const enrichedEngineers = await Promise.all(
+      pendingEngineers.map(async (engineer) => {
+        const userDetails = await usersCollection.findOne({ id: engineer.userId });
+        return {
+          ...engineer,
+          user: {
+            id: userDetails?.id,
+            name: userDetails?.name,
+            email: userDetails?.email,
+            phone: userDetails?.phone,
+          },
+        };
+      })
+    );
+
+    logger.info({
+      adminId: user.id,
+      count: enrichedEngineers.length,
+      page,
+      limit
+    }, 'Admin fetched pending engineer verifications');
+
+    return ResponseHelper.paginated(c, enrichedEngineers, {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    });
+  } catch (error) {
+    logger.error({ error }, 'Error fetching pending verifications');
+    return ResponseHelper.serverError(c, 'Failed to fetch pending verifications');
+  }
+}
+
+  // Admin: Approve engineer verification
+  static async approveEngineer(c: Context) {
+  try {
+    const user = c.get('user');
+
+    if (!user) {
+      return ResponseHelper.unauthorized(c);
+    }
+
+    // Check if user is admin
+    if (user.role !== 'admin') {
+      return ResponseHelper.forbidden(c, 'Only admins can approve engineers');
+    }
+
+    const { engineerId } = c.req.param();
+    const body = await c.req.json();
+    const { note } = body;
+
+    const db = await getDB();
+    const engineersCollection = db.collection('engineers');
+
+    // Find engineer
+    const engineer = await engineersCollection.findOne({ id: engineerId });
+
+    if (!engineer) {
+      return ResponseHelper.notFound(c, 'Engineer not found');
+    }
+
+    if (engineer.verificationStatus !== 'pending') {
+      return ResponseHelper.badRequest(c, `Engineer is already ${engineer.verificationStatus}`);
+    }
+
+    // Approve engineer
+    await engineersCollection.updateOne(
+      { id: engineerId },
+      {
+        $set: {
+          verificationStatus: 'approved',
+          isActive: true,
+          adminNote: note || 'Your registration has been approved',
+          approvedBy: user.id,
+          approvedAt: new Date(),
+          updatedAt: new Date(),
+        },
+      }
+    );
+
+    logger.info({
+      adminId: user.id,
+      engineerId,
+      note
+    }, 'Admin approved engineer registration');
+
+    return ResponseHelper.ok(c, {
+      message: 'Engineer approved successfully',
+      engineerId,
+    });
+  } catch (error) {
+    logger.error({ error }, 'Error approving engineer');
+    return ResponseHelper.serverError(c, 'Failed to approve engineer');
+  }
+}
+
+  // Admin: Reject engineer verification
+  static async rejectEngineer(c: Context) {
+  try {
+    const user = c.get('user');
+
+    if (!user) {
+      return ResponseHelper.unauthorized(c);
+    }
+
+    // Check if user is admin
+    if (user.role !== 'admin') {
+      return ResponseHelper.forbidden(c, 'Only admins can reject engineers');
+    }
+
+    const { engineerId } = c.req.param();
+    const body = await c.req.json();
+    const { note } = body;
+
+    // Validate rejection note is provided
+    if (!note || note.trim() === '') {
+      return ResponseHelper.badRequest(c, 'Rejection note is required');
+    }
+
+    const db = await getDB();
+    const engineersCollection = db.collection('engineers');
+
+    // Find engineer
+    const engineer = await engineersCollection.findOne({ id: engineerId });
+
+    if (!engineer) {
+      return ResponseHelper.notFound(c, 'Engineer not found');
+    }
+
+    if (engineer.verificationStatus !== 'pending') {
+      return ResponseHelper.badRequest(c, `Engineer is already ${engineer.verificationStatus}`);
+    }
+
+    // Reject engineer
+    await engineersCollection.updateOne(
+      { id: engineerId },
+      {
+        $set: {
+          verificationStatus: 'rejected',
+          isActive: false,
+          adminNote: note,
+          rejectedBy: user.id,
+          rejectedAt: new Date(),
+          updatedAt: new Date(),
+        },
+      }
+    );
+
+    logger.info({
+      adminId: user.id,
+      engineerId,
+      note
+    }, 'Admin rejected engineer registration');
+
+    return ResponseHelper.ok(c, {
+      message: 'Engineer registration rejected',
+      engineerId,
+      note,
+    });
+  } catch (error) {
+    logger.error({ error }, 'Error rejecting engineer');
+    return ResponseHelper.serverError(c, 'Failed to reject engineer');
+  }
+}
 }
