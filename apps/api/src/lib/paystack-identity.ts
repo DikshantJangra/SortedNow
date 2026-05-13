@@ -18,43 +18,54 @@ export class PaystackIdentityService {
 
     /**
      * Verify NIN (National Identity Number)
-     * Cost: ₦100 per verification
+     * Note: Paystack's NIN verification endpoint may vary
+     * Check documentation at https://paystack.com/docs/identity-verification/
      */
     static async verifyNIN(nin: string, firstName?: string, lastName?: string): Promise<VerificationResponse> {
         try {
-            logger.info({ nin: nin.substring(0, 4) + '***' }, 'Verifying NIN with Paystack');
+            logger.info({
+                nin: nin.substring(0, 4) + '***',
+                firstName,
+                lastName
+            }, 'Verifying NIN with Paystack');
 
             const payload: any = {
-                country: 'NG',
-                type: 'nin',
-                value: nin,
+                nin,
+                first_name: firstName,
+                last_name: lastName,
             };
 
-            // Optional: Add name for matching
-            if (firstName) payload.first_name = firstName;
-            if (lastName) payload.last_name = lastName;
+            logger.info({
+                url: `${PAYSTACK_BASE_URL}/nin/match`,
+                payload: { nin: nin.substring(0, 4) + '***', first_name: firstName, last_name: lastName }
+            }, 'Sending NIN verification request');
 
             const response = await axios.post(
-                `${PAYSTACK_BASE_URL}/identity/verify`,
+                `${PAYSTACK_BASE_URL}/nin/match`,
                 payload,
                 { headers: this.headers }
             );
 
             logger.info({
                 nin: nin.substring(0, 4) + '***',
-                verified: response.data.status
+                verified: response.data.status,
+                responseData: JSON.stringify(response.data).substring(0, 200)
             }, 'NIN verification completed');
 
             return response.data;
         } catch (error: any) {
             logger.error({
                 error: error.response?.data || error.message,
-                nin: nin.substring(0, 4) + '***'
+                status: error.response?.status,
+                statusText: error.response?.statusText,
+                nin: nin.substring(0, 4) + '***',
+                url: `${PAYSTACK_BASE_URL}/nin/match`,
+                fullError: error.message
             }, 'NIN verification failed');
 
             return {
                 status: false,
-                message: error.response?.data?.message || 'NIN verification failed',
+                message: error.response?.data?.message || error.message || 'NIN verification failed',
                 data: null,
             };
         }
@@ -62,43 +73,55 @@ export class PaystackIdentityService {
 
     /**
      * Verify BVN (Bank Verification Number)
-     * Cost: ₦100 per verification
+     * Note: Paystack's BVN verification endpoint may vary
+     * Check documentation at https://paystack.com/docs/identity-verification/
      */
     static async verifyBVN(bvn: string, firstName?: string, lastName?: string): Promise<VerificationResponse> {
         try {
-            logger.info({ bvn: bvn.substring(0, 3) + '***' }, 'Verifying BVN with Paystack');
+            logger.info({
+                bvn: bvn.substring(0, 3) + '***',
+                firstName,
+                lastName
+            }, 'Verifying BVN with Paystack');
 
+            // Try the BVN match endpoint
             const payload: any = {
-                country: 'NG',
-                type: 'bvn',
-                value: bvn,
+                bvn,
+                first_name: firstName,
+                last_name: lastName,
             };
 
-            // Optional: Add name for matching
-            if (firstName) payload.first_name = firstName;
-            if (lastName) payload.last_name = lastName;
+            logger.info({
+                url: `${PAYSTACK_BASE_URL}/bvn/match`,
+                payload: { bvn: bvn.substring(0, 3) + '***', first_name: firstName, last_name: lastName }
+            }, 'Sending BVN verification request');
 
             const response = await axios.post(
-                `${PAYSTACK_BASE_URL}/identity/verify`,
+                `${PAYSTACK_BASE_URL}/bvn/match`,
                 payload,
                 { headers: this.headers }
             );
 
             logger.info({
                 bvn: bvn.substring(0, 3) + '***',
-                verified: response.data.status
+                verified: response.data.status,
+                responseData: JSON.stringify(response.data).substring(0, 200)
             }, 'BVN verification completed');
 
             return response.data;
         } catch (error: any) {
             logger.error({
                 error: error.response?.data || error.message,
-                bvn: bvn.substring(0, 3) + '***'
+                status: error.response?.status,
+                statusText: error.response?.statusText,
+                bvn: bvn.substring(0, 3) + '***',
+                url: `${PAYSTACK_BASE_URL}/bvn/match`,
+                fullError: error.message
             }, 'BVN verification failed');
 
             return {
                 status: false,
-                message: error.response?.data?.message || 'BVN verification failed',
+                message: error.response?.data?.message || error.message || 'BVN verification failed',
                 data: null,
             };
         }
