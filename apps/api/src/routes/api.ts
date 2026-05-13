@@ -77,6 +77,7 @@ apiRoutes.post('/wallet/deposit/initialize', authMiddleware, WalletController.in
 apiRoutes.get('/wallet/deposit/verify/:reference', authMiddleware, WalletController.verifyDeposit);
 
 // Bank account routes (authenticated users only)
+apiRoutes.get('/wallet/banks', WalletController.getBanks); // Public - get list of banks
 apiRoutes.post('/wallet/bank-account', authMiddleware, WalletController.addBankAccount);
 apiRoutes.get('/wallet/bank-account', authMiddleware, WalletController.getBankAccount);
 apiRoutes.put('/wallet/bank-account', authMiddleware, WalletController.updateBankAccount);

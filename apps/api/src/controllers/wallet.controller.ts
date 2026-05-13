@@ -674,6 +674,32 @@ export class WalletController {
     }
   }
 
+  // Get list of Nigerian banks
+  static async getBanks(c: Context) {
+    try {
+      logger.info('Fetching list of Nigerian banks');
+
+      const banks = await PaystackIdentityService.getBanks();
+
+      if (!banks || banks.length === 0) {
+        return ResponseHelper.serverError(c, 'Failed to fetch banks list');
+      }
+
+      // Sort banks alphabetically by name
+      const sortedBanks = banks.sort((a, b) => a.name.localeCompare(b.name));
+
+      logger.info({ count: sortedBanks.length }, 'Banks list fetched successfully');
+
+      return ResponseHelper.ok(c, {
+        banks: sortedBanks,
+        count: sortedBanks.length
+      }, 'Banks list fetched successfully');
+    } catch (error) {
+      logger.error({ error }, 'Error fetching banks list');
+      return ResponseHelper.serverError(c, 'Failed to fetch banks list');
+    }
+  }
+
   // Update bank account details
   static async updateBankAccount(c: Context) {
     try {
