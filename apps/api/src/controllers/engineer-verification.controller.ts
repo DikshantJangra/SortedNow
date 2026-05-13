@@ -69,6 +69,78 @@ export class EngineerVerificationController {
         );
       }
 
+      // Verify bank account with Paystack
+      let bankVerificationResult: any = null;
+      let bankVerificationStatus = 'pending';
+
+      logger.info({ accountNumber: bankDetails.accountNumber.substring(0, 3) + '***', userId: user.id }, 'Starting bank account verification');
+
+      try {
+        // Get bank code from bank name (you may need to map bank names to codes)
+        // For now, we'll need the bankCode to be provided or we fetch from Paystack banks list
+        const banks = await PaystackIdentityService.getBanks();
+        const bank = banks.find(b =>
+          b.name.toLowerCase().includes(bankDetails.bankName.toLowerCase()) ||
+          bankDetails.bankName.toLowerCase().includes(b.name.toLowerCase())
+        );
+
+        if (!bank) {
+          return ResponseHelper.badRequest(
+            c,
+            `Bank "${bankDetails.bankName}" not found. Please provide a valid Nigerian bank name.`
+          );
+        }
+
+        bankVerificationResult = await PaystackIdentityService.verifyBankAccount(
+          bankDetails.accountNumber,
+          bank.code
+        );
+
+        if (bankVerificationResult.status) {
+          const verifiedAccountName = bankVerificationResult.data?.account_name;
+
+          // Check if account name matches user name (fuzzy match)
+          const userNameLower = user.name.toLowerCase().replace(/\s+/g, '');
+          const accountNameLower = verifiedAccountName.toLowerCase().replace(/\s+/g, '');
+
+          if (userNameLower.includes(accountNameLower) || accountNameLower.includes(userNameLower)) {
+            bankVerificationStatus = 'verified';
+            logger.info({
+              accountNumber: bankDetails.accountNumber.substring(0, 3) + '***',
+              accountName: verifiedAccountName,
+              userId: user.id
+            }, 'Bank account verified successfully');
+          } else {
+            bankVerificationStatus = 'name_mismatch';
+            logger.warn({
+              providedName: bankDetails.accountName,
+              verifiedName: verifiedAccountName,
+              userId: user.id
+            }, 'Bank account name mismatch');
+
+            return ResponseHelper.badRequest(
+              c,
+              `Bank account name mismatch. Account belongs to "${verifiedAccountName}" but profile name is "${user.name}". Please use your own bank account.`
+            );
+          }
+        } else {
+          bankVerificationStatus = 'failed';
+          logger.warn({
+            accountNumber: bankDetails.accountNumber.substring(0, 3) + '***',
+            message: bankVerificationResult.message,
+            userId: user.id
+          }, 'Bank account verification failed');
+
+          return ResponseHelper.badRequest(
+            c,
+            `Bank account verification failed: ${bankVerificationResult.message}. Please check your account number and try again.`
+          );
+        }
+      } catch (error: any) {
+        logger.error({ error, userId: user.id }, 'Bank account verification error');
+        return ResponseHelper.serverError(c, 'Failed to verify bank account. Please try again.');
+      }
+
       // Validate years of experience
       const validExperience = ['1-3', '4-7', '8-12', '13+'];
       if (!validExperience.includes(yearsOfExperience)) {
@@ -168,9 +240,12 @@ export class EngineerVerificationController {
                 longitude: location.longitude || null,
               },
               bankDetails: {
-                accountName: bankDetails.accountName,
+                accountName: bankVerificationResult.data?.account_name || bankDetails.accountName,
                 bankName: bankDetails.bankName,
                 accountNumber: bankDetails.accountNumber,
+                bankCode: bankVerificationResult.data?.bank_code || null,
+                verified: bankVerificationStatus === 'verified',
+                verifiedAt: bankVerificationStatus === 'verified' ? new Date() : null,
               },
               isVerified: false, // Admin needs to verify
               verificationStatus: 'pending',
@@ -220,9 +295,12 @@ export class EngineerVerificationController {
             longitude: location.longitude || null,
           },
           bankDetails: {
-            accountName: bankDetails.accountName,
+            accountName: bankVerificationResult.data?.account_name || bankDetails.accountName,
             bankName: bankDetails.bankName,
             accountNumber: bankDetails.accountNumber,
+            bankCode: bankVerificationResult.data?.bank_code || null,
+            verified: bankVerificationStatus === 'verified',
+            verifiedAt: bankVerificationStatus === 'verified' ? new Date() : null,
           },
           assignedServices: [], // Admin will assign services
           rating: 0,

@@ -3,6 +3,7 @@ import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
 import { PaystackService } from '../lib/paystack.js';
+import { PaystackIdentityService } from '../lib/paystack-identity.js';
 
 export class WalletController {
   // Create wallet for new user
@@ -533,8 +534,8 @@ export class WalletController {
       const { accountNumber, accountName, bankName, bankCode } = body;
 
       const validationError = ResponseHelper.validateRequired(
-        { accountNumber, accountName, bankName, bankCode },
-        ['accountNumber', 'accountName', 'bankName', 'bankCode']
+        { accountNumber, bankName },
+        ['accountNumber', 'bankName']
       );
       if (validationError) {
         return ResponseHelper.badRequest(c, validationError);
@@ -554,12 +555,70 @@ export class WalletController {
         return ResponseHelper.notFound(c, 'Wallet not found');
       }
 
-      // Update wallet with bank details
+      // Verify bank account with Paystack
+      logger.info({ accountNumber: accountNumber.substring(0, 3) + '***', userId: user.id }, 'Verifying bank account');
+
+      let verifiedBankCode = bankCode;
+      let verifiedAccountName = accountName;
+
+      // If bankCode not provided, get it from bank name
+      if (!bankCode) {
+        const banks = await PaystackIdentityService.getBanks();
+        const bank = banks.find(b =>
+          b.name.toLowerCase().includes(bankName.toLowerCase()) ||
+          bankName.toLowerCase().includes(b.name.toLowerCase())
+        );
+
+        if (!bank) {
+          return ResponseHelper.badRequest(
+            c,
+            `Bank "${bankName}" not found. Please provide a valid Nigerian bank name.`
+          );
+        }
+
+        verifiedBankCode = bank.code;
+      }
+
+      // Verify account with Paystack
+      const verificationResult = await PaystackIdentityService.verifyBankAccount(
+        accountNumber,
+        verifiedBankCode
+      );
+
+      if (!verificationResult.status) {
+        return ResponseHelper.badRequest(
+          c,
+          `Bank account verification failed: ${verificationResult.message}. Please check your account number and try again.`
+        );
+      }
+
+      verifiedAccountName = verificationResult.data?.account_name;
+
+      // Check if account name matches user name (fuzzy match)
+      const userNameLower = user.name.toLowerCase().replace(/\s+/g, '');
+      const accountNameLower = verifiedAccountName.toLowerCase().replace(/\s+/g, '');
+
+      if (!userNameLower.includes(accountNameLower) && !accountNameLower.includes(userNameLower)) {
+        logger.warn({
+          providedName: user.name,
+          verifiedName: verifiedAccountName,
+          userId: user.id
+        }, 'Bank account name mismatch');
+
+        return ResponseHelper.badRequest(
+          c,
+          `Bank account name mismatch. Account belongs to "${verifiedAccountName}" but your profile name is "${user.name}". Please use your own bank account.`
+        );
+      }
+
+      // Update wallet with verified bank details
       const bankDetails = {
         accountNumber,
-        accountName,
+        accountName: verifiedAccountName, // Use verified name from Paystack
         bankName,
-        bankCode,
+        bankCode: verifiedBankCode,
+        verified: true,
+        verifiedAt: new Date(),
         addedAt: new Date(),
       };
 
@@ -573,9 +632,13 @@ export class WalletController {
         }
       );
 
-      logger.info({ userId: user.id, bankName }, 'Bank account added successfully');
+      logger.info({
+        userId: user.id,
+        bankName,
+        accountName: verifiedAccountName
+      }, 'Bank account verified and added successfully');
 
-      return ResponseHelper.ok(c, { bankDetails }, 'Bank account added successfully');
+      return ResponseHelper.ok(c, { bankDetails }, 'Bank account verified and added successfully');
     } catch (error) {
       logger.error({ error }, 'Error adding bank account');
       return ResponseHelper.serverError(c, 'Failed to add bank account');
@@ -624,8 +687,8 @@ export class WalletController {
       const { accountNumber, accountName, bankName, bankCode } = body;
 
       const validationError = ResponseHelper.validateRequired(
-        { accountNumber, accountName, bankName, bankCode },
-        ['accountNumber', 'accountName', 'bankName', 'bankCode']
+        { accountNumber, bankName },
+        ['accountNumber', 'bankName']
       );
       if (validationError) {
         return ResponseHelper.badRequest(c, validationError);
@@ -645,12 +708,70 @@ export class WalletController {
         return ResponseHelper.notFound(c, 'Wallet not found');
       }
 
-      // Update wallet with new bank details
+      // Verify bank account with Paystack
+      logger.info({ accountNumber: accountNumber.substring(0, 3) + '***', userId: user.id }, 'Verifying bank account for update');
+
+      let verifiedBankCode = bankCode;
+      let verifiedAccountName = accountName;
+
+      // If bankCode not provided, get it from bank name
+      if (!bankCode) {
+        const banks = await PaystackIdentityService.getBanks();
+        const bank = banks.find(b =>
+          b.name.toLowerCase().includes(bankName.toLowerCase()) ||
+          bankName.toLowerCase().includes(b.name.toLowerCase())
+        );
+
+        if (!bank) {
+          return ResponseHelper.badRequest(
+            c,
+            `Bank "${bankName}" not found. Please provide a valid Nigerian bank name.`
+          );
+        }
+
+        verifiedBankCode = bank.code;
+      }
+
+      // Verify account with Paystack
+      const verificationResult = await PaystackIdentityService.verifyBankAccount(
+        accountNumber,
+        verifiedBankCode
+      );
+
+      if (!verificationResult.status) {
+        return ResponseHelper.badRequest(
+          c,
+          `Bank account verification failed: ${verificationResult.message}. Please check your account number and try again.`
+        );
+      }
+
+      verifiedAccountName = verificationResult.data?.account_name;
+
+      // Check if account name matches user name (fuzzy match)
+      const userNameLower = user.name.toLowerCase().replace(/\s+/g, '');
+      const accountNameLower = verifiedAccountName.toLowerCase().replace(/\s+/g, '');
+
+      if (!userNameLower.includes(accountNameLower) && !accountNameLower.includes(userNameLower)) {
+        logger.warn({
+          providedName: user.name,
+          verifiedName: verifiedAccountName,
+          userId: user.id
+        }, 'Bank account name mismatch');
+
+        return ResponseHelper.badRequest(
+          c,
+          `Bank account name mismatch. Account belongs to "${verifiedAccountName}" but your profile name is "${user.name}". Please use your own bank account.`
+        );
+      }
+
+      // Update wallet with verified bank details
       const bankDetails = {
         accountNumber,
-        accountName,
+        accountName: verifiedAccountName, // Use verified name from Paystack
         bankName,
-        bankCode,
+        bankCode: verifiedBankCode,
+        verified: true,
+        verifiedAt: new Date(),
         updatedAt: new Date(),
       };
 
@@ -664,9 +785,13 @@ export class WalletController {
         }
       );
 
-      logger.info({ userId: user.id, bankName }, 'Bank account updated successfully');
+      logger.info({
+        userId: user.id,
+        bankName,
+        accountName: verifiedAccountName
+      }, 'Bank account verified and updated successfully');
 
-      return ResponseHelper.ok(c, { bankDetails }, 'Bank account updated successfully');
+      return ResponseHelper.ok(c, { bankDetails }, 'Bank account verified and updated successfully');
     } catch (error) {
       logger.error({ error }, 'Error updating bank account');
       return ResponseHelper.serverError(c, 'Failed to update bank account');
