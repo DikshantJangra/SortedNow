@@ -196,10 +196,27 @@ export class EngineerVerificationController {
               lastName
             );
           } else if (idType === 'BVN') {
+            // BVN verification requires bank account details
+            // Get bank code from bank name
+            const banks = await PaystackIdentityService.getBanks();
+            const bank = banks.find(b =>
+              b.name.toLowerCase().includes(bankDetails.bankName.toLowerCase()) ||
+              bankDetails.bankName.toLowerCase().includes(b.name.toLowerCase())
+            );
+
+            if (!bank) {
+              return ResponseHelper.badRequest(
+                c,
+                `Bank "${bankDetails.bankName}" not found for BVN verification. Please provide a valid Nigerian bank name.`
+              );
+            }
+
             idVerificationResult = await PaystackIdentityService.verifyBVN(
               idNumber,
               firstName,
-              lastName
+              lastName,
+              bankDetails.accountNumber,
+              bank.code
             );
           }
 

@@ -73,27 +73,52 @@ export class PaystackIdentityService {
 
     /**
      * Verify BVN (Bank Verification Number)
-     * Note: Paystack's BVN verification endpoint may vary
-     * Check documentation at https://paystack.com/docs/identity-verification/
+     * Endpoint: POST /bvn/match
+     * Requires: bvn, account_number, bank_code, first_name, last_name
+     * Note: This endpoint requires a bank account linked to the BVN
      */
-    static async verifyBVN(bvn: string, firstName?: string, lastName?: string): Promise<VerificationResponse> {
+    static async verifyBVN(
+        bvn: string,
+        firstName?: string,
+        lastName?: string,
+        accountNumber?: string,
+        bankCode?: string
+    ): Promise<VerificationResponse> {
         try {
             logger.info({
                 bvn: bvn.substring(0, 3) + '***',
                 firstName,
-                lastName
+                lastName,
+                hasAccountNumber: !!accountNumber,
+                hasBankCode: !!bankCode
             }, 'Verifying BVN with Paystack');
 
-            // Try the BVN match endpoint
-            const payload: any = {
+            // BVN match requires account number and bank code
+            if (!accountNumber || !bankCode) {
+                return {
+                    status: false,
+                    message: 'BVN verification requires account number and bank code',
+                    data: null,
+                };
+            }
+
+            const payload = {
                 bvn,
-                first_name: firstName,
-                last_name: lastName,
+                account_number: accountNumber,
+                bank_code: bankCode,
+                first_name: firstName || '',
+                last_name: lastName || '',
             };
 
             logger.info({
                 url: `${PAYSTACK_BASE_URL}/bvn/match`,
-                payload: { bvn: bvn.substring(0, 3) + '***', first_name: firstName, last_name: lastName }
+                payload: {
+                    bvn: bvn.substring(0, 3) + '***',
+                    account_number: accountNumber?.substring(0, 3) + '***',
+                    bank_code: bankCode,
+                    first_name: firstName,
+                    last_name: lastName
+                }
             }, 'Sending BVN verification request');
 
             const response = await axios.post(
