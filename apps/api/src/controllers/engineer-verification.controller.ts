@@ -75,6 +75,9 @@ export class EngineerVerificationController {
 
       logger.info({ accountNumber: bankDetails.accountNumber.substring(0, 3) + '***', userId: user.id }, 'Starting bank account verification');
 
+      // Get database connection early for potential user name update
+      const db = await getDB();
+
       try {
         // Get bank code from bank name (you may need to map bank names to codes)
         // For now, we'll need the bankCode to be provided or we fetch from Paystack banks list
@@ -224,7 +227,6 @@ export class EngineerVerificationController {
         logger.info({ idType, userId: user.id }, 'ID type requires manual verification');
       }
 
-      const db = await getDB();
       const engineersCollection = db.collection('engineers');
 
       // Check if engineer profile already exists

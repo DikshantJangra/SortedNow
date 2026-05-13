@@ -645,390 +645,388 @@ export class WalletController {
         // Update user object in context
         user.name = verifiedAccountName;
       }
-    }
 
       // Update wallet with verified bank details
       const bankDetails = {
-      accountNumber,
-      accountName: verifiedAccountName, // Use verified name from Paystack
-      bankName,
-      bankCode: verifiedBankCode,
-      verified: true,
-      verifiedAt: new Date(),
-      addedAt: new Date(),
-    };
+        accountNumber,
+        accountName: verifiedAccountName, // Use verified name from Paystack
+        bankName,
+        bankCode: verifiedBankCode,
+        verified: true,
+        verifiedAt: new Date(),
+        addedAt: new Date(),
+      };
 
-    await walletsCollection.updateOne(
-      { id: wallet.id },
-      {
-        $set: {
-          bankDetails,
-          updatedAt: new Date(),
-        },
-      }
-    );
+      await walletsCollection.updateOne(
+        { id: wallet.id },
+        {
+          $set: {
+            bankDetails,
+            updatedAt: new Date(),
+          },
+        }
+      );
 
-    logger.info({
-      userId: user.id,
-      bankName,
-      accountName: verifiedAccountName
-    }, 'Bank account verified and added successfully');
+      logger.info({
+        userId: user.id,
+        bankName,
+        accountName: verifiedAccountName
+      }, 'Bank account verified and added successfully');
 
-    return ResponseHelper.ok(c, { bankDetails }, 'Bank account verified and added successfully');
-  } catch(error) {
-    logger.error({ error }, 'Error adding bank account');
-    return ResponseHelper.serverError(c, 'Failed to add bank account');
+      return ResponseHelper.ok(c, { bankDetails }, 'Bank account verified and added successfully');
+    } catch (error) {
+      logger.error({ error }, 'Error adding bank account');
+      return ResponseHelper.serverError(c, 'Failed to add bank account');
+    }
   }
-}
 
   // Get bank account details
   static async getBankAccount(c: Context) {
-  try {
-    const user = c.get('user');
+    try {
+      const user = c.get('user');
 
-    if (!user) {
-      return ResponseHelper.unauthorized(c);
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const db = await getDB();
+      const walletsCollection = db.collection('wallets');
+
+      const wallet = await walletsCollection.findOne({ userId: user.id });
+
+      if (!wallet) {
+        return ResponseHelper.notFound(c, 'Wallet not found');
+      }
+
+      const bankDetails = wallet.bankDetails || null;
+
+      logger.info({ userId: user.id, hasBankDetails: !!bankDetails }, 'Fetched bank account details');
+
+      return ResponseHelper.ok(c, { bankDetails });
+    } catch (error) {
+      logger.error({ error }, 'Error fetching bank account');
+      return ResponseHelper.serverError(c, 'Failed to fetch bank account');
     }
-
-    const db = await getDB();
-    const walletsCollection = db.collection('wallets');
-
-    const wallet = await walletsCollection.findOne({ userId: user.id });
-
-    if (!wallet) {
-      return ResponseHelper.notFound(c, 'Wallet not found');
-    }
-
-    const bankDetails = wallet.bankDetails || null;
-
-    logger.info({ userId: user.id, hasBankDetails: !!bankDetails }, 'Fetched bank account details');
-
-    return ResponseHelper.ok(c, { bankDetails });
-  } catch (error) {
-    logger.error({ error }, 'Error fetching bank account');
-    return ResponseHelper.serverError(c, 'Failed to fetch bank account');
   }
-}
 
   // Get list of Nigerian banks
   static async getBanks(c: Context) {
-  try {
-    logger.info('Fetching list of Nigerian banks');
+    try {
 
-    const banks = await PaystackIdentityService.getBanks();
+      const banks = await PaystackIdentityService.getBanks();
 
-    logger.info({
-      banksReceived: banks?.length || 0,
-      banksIsArray: Array.isArray(banks)
-    }, 'Banks received from PaystackIdentityService');
+      logger.info({
+        banksReceived: banks?.length || 0,
+        banksIsArray: Array.isArray(banks)
+      }, 'Banks received from PaystackIdentityService');
 
-    if (!banks || banks.length === 0) {
-      logger.error('No banks returned from Paystack service');
+      if (!banks || banks.length === 0) {
+        logger.error('No banks returned from Paystack service');
+        return ResponseHelper.serverError(c, 'Failed to fetch banks list');
+      }
+
+      // Sort banks alphabetically by name
+      const sortedBanks = banks.sort((a, b) => a.name.localeCompare(b.name));
+
+      logger.info({ count: sortedBanks.length }, 'Banks list fetched successfully');
+
+      return ResponseHelper.ok(c, {
+        banks: sortedBanks,
+        count: sortedBanks.length
+      }, 'Banks list fetched successfully');
+    } catch (error: any) {
+      logger.error({ error: error.message, stack: error.stack }, 'Error fetching banks list');
       return ResponseHelper.serverError(c, 'Failed to fetch banks list');
     }
-
-    // Sort banks alphabetically by name
-    const sortedBanks = banks.sort((a, b) => a.name.localeCompare(b.name));
-
-    logger.info({ count: sortedBanks.length }, 'Banks list fetched successfully');
-
-    return ResponseHelper.ok(c, {
-      banks: sortedBanks,
-      count: sortedBanks.length
-    }, 'Banks list fetched successfully');
-  } catch (error: any) {
-    logger.error({ error: error.message, stack: error.stack }, 'Error fetching banks list');
-    return ResponseHelper.serverError(c, 'Failed to fetch banks list');
   }
-}
 
   // Update bank account details
   static async updateBankAccount(c: Context) {
-  try {
-    const user = c.get('user');
+    try {
+      const user = c.get('user');
 
-    if (!user) {
-      return ResponseHelper.unauthorized(c);
-    }
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
 
-    const body = await c.req.json();
-    const { accountNumber, accountName, bankName, bankCode } = body;
+      const body = await c.req.json();
+      const { accountNumber, accountName, bankName, bankCode } = body;
 
-    const validationError = ResponseHelper.validateRequired(
-      { accountNumber, bankName },
-      ['accountNumber', 'bankName']
-    );
-    if (validationError) {
-      return ResponseHelper.badRequest(c, validationError);
-    }
-
-    // Validate account number (10 digits for Nigerian banks)
-    if (!/^\d{10}$/.test(accountNumber)) {
-      return ResponseHelper.badRequest(c, 'Account number must be 10 digits');
-    }
-
-    const db = await getDB();
-    const walletsCollection = db.collection('wallets');
-
-    const wallet = await walletsCollection.findOne({ userId: user.id });
-
-    if (!wallet) {
-      return ResponseHelper.notFound(c, 'Wallet not found');
-    }
-
-    // Verify bank account with Paystack
-    logger.info({ accountNumber: accountNumber.substring(0, 3) + '***', userId: user.id }, 'Verifying bank account for update');
-
-    let verifiedBankCode = bankCode;
-    let verifiedAccountName = accountName;
-
-    // If bankCode not provided, get it from bank name
-    if (!bankCode) {
-      const banks = await PaystackIdentityService.getBanks();
-      const bank = banks.find(b =>
-        b.name.toLowerCase().includes(bankName.toLowerCase()) ||
-        bankName.toLowerCase().includes(b.name.toLowerCase())
+      const validationError = ResponseHelper.validateRequired(
+        { accountNumber, bankName },
+        ['accountNumber', 'bankName']
       );
+      if (validationError) {
+        return ResponseHelper.badRequest(c, validationError);
+      }
 
-      if (!bank) {
-        return ResponseHelper.badRequest(
-          c,
-          `Bank "${bankName}" not found. Please provide a valid Nigerian bank name.`
+      // Validate account number (10 digits for Nigerian banks)
+      if (!/^\d{10}$/.test(accountNumber)) {
+        return ResponseHelper.badRequest(c, 'Account number must be 10 digits');
+      }
+
+      const db = await getDB();
+      const walletsCollection = db.collection('wallets');
+
+      const wallet = await walletsCollection.findOne({ userId: user.id });
+
+      if (!wallet) {
+        return ResponseHelper.notFound(c, 'Wallet not found');
+      }
+
+      // Verify bank account with Paystack
+      logger.info({ accountNumber: accountNumber.substring(0, 3) + '***', userId: user.id }, 'Verifying bank account for update');
+
+      let verifiedBankCode = bankCode;
+      let verifiedAccountName = accountName;
+
+      // If bankCode not provided, get it from bank name
+      if (!bankCode) {
+        const banks = await PaystackIdentityService.getBanks();
+        const bank = banks.find(b =>
+          b.name.toLowerCase().includes(bankName.toLowerCase()) ||
+          bankName.toLowerCase().includes(b.name.toLowerCase())
         );
+
+        if (!bank) {
+          return ResponseHelper.badRequest(
+            c,
+            `Bank "${bankName}" not found. Please provide a valid Nigerian bank name.`
+          );
+        }
+
+        verifiedBankCode = bank.code;
+        logger.info({
+          bankName,
+          foundBankName: bank.name,
+          bankCode: bank.code,
+          userId: user.id
+        }, 'Bank code fetched from banks list for update');
       }
 
-      verifiedBankCode = bank.code;
+      // Verify account with Paystack
       logger.info({
+        accountNumber: accountNumber.substring(0, 3) + '***',
+        bankCode: verifiedBankCode,
         bankName,
-        foundBankName: bank.name,
-        bankCode: bank.code,
         userId: user.id
-      }, 'Bank code fetched from banks list for update');
-    }
+      }, 'About to verify bank account with Paystack for update');
 
-    // Verify account with Paystack
-    logger.info({
-      accountNumber: accountNumber.substring(0, 3) + '***',
-      bankCode: verifiedBankCode,
-      bankName,
-      userId: user.id
-    }, 'About to verify bank account with Paystack for update');
-
-    const verificationResult = await PaystackIdentityService.verifyBankAccount(
-      accountNumber,
-      verifiedBankCode
-    );
-
-    if (!verificationResult.status) {
-      return WalletController.handleBankVerificationError(c, verificationResult);
-    }
-
-    verifiedAccountName = verificationResult.data?.account_name;
-
-    // Check if account name matches user name (fuzzy match)
-    const userNameLower = user.name.toLowerCase().replace(/\s+/g, '');
-    const accountNameLower = verifiedAccountName.toLowerCase().replace(/\s+/g, '');
-
-    // If names don't match, update user's profile name with verified account name
-    if (!userNameLower.includes(accountNameLower) && !accountNameLower.includes(userNameLower)) {
-      logger.info({
-        oldName: user.name,
-        newName: verifiedAccountName,
-        userId: user.id
-      }, 'Updating user profile name to match verified bank account name');
-
-      // Update user's name in database
-      const usersCollection = db.collection('user');
-      await usersCollection.updateOne(
-        { id: user.id },
-        { $set: { name: verifiedAccountName, updatedAt: new Date() } }
+      const verificationResult = await PaystackIdentityService.verifyBankAccount(
+        accountNumber,
+        verifiedBankCode
       );
 
-      // Update user object in context
-      user.name = verifiedAccountName;
-    }
-
-    // Update wallet with verified bank details
-    const bankDetails = {
-      accountNumber,
-      accountName: verifiedAccountName, // Use verified name from Paystack
-      bankName,
-      bankCode: verifiedBankCode,
-      verified: true,
-      verifiedAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    await walletsCollection.updateOne(
-      { id: wallet.id },
-      {
-        $set: {
-          bankDetails,
-          updatedAt: new Date(),
-        },
+      if (!verificationResult.status) {
+        return WalletController.handleBankVerificationError(c, verificationResult);
       }
-    );
 
-    logger.info({
-      userId: user.id,
-      bankName,
-      accountName: verifiedAccountName
-    }, 'Bank account verified and updated successfully');
+      verifiedAccountName = verificationResult.data?.account_name;
 
-    return ResponseHelper.ok(c, { bankDetails }, 'Bank account verified and updated successfully');
-  } catch (error) {
-    logger.error({ error }, 'Error updating bank account');
-    return ResponseHelper.serverError(c, 'Failed to update bank account');
+      // Check if account name matches user name (fuzzy match)
+      const userNameLower = user.name.toLowerCase().replace(/\s+/g, '');
+      const accountNameLower = verifiedAccountName.toLowerCase().replace(/\s+/g, '');
+
+      // If names don't match, update user's profile name with verified account name
+      if (!userNameLower.includes(accountNameLower) && !accountNameLower.includes(userNameLower)) {
+        logger.info({
+          oldName: user.name,
+          newName: verifiedAccountName,
+          userId: user.id
+        }, 'Updating user profile name to match verified bank account name');
+
+        // Update user's name in database
+        const usersCollection = db.collection('user');
+        await usersCollection.updateOne(
+          { id: user.id },
+          { $set: { name: verifiedAccountName, updatedAt: new Date() } }
+        );
+
+        // Update user object in context
+        user.name = verifiedAccountName;
+      }
+
+      // Update wallet with verified bank details
+      const bankDetails = {
+        accountNumber,
+        accountName: verifiedAccountName, // Use verified name from Paystack
+        bankName,
+        bankCode: verifiedBankCode,
+        verified: true,
+        verifiedAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      await walletsCollection.updateOne(
+        { id: wallet.id },
+        {
+          $set: {
+            bankDetails,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      logger.info({
+        userId: user.id,
+        bankName,
+        accountName: verifiedAccountName
+      }, 'Bank account verified and updated successfully');
+
+      return ResponseHelper.ok(c, { bankDetails }, 'Bank account verified and updated successfully');
+    } catch (error) {
+      logger.error({ error }, 'Error updating bank account');
+      return ResponseHelper.serverError(c, 'Failed to update bank account');
+    }
   }
-}
 
   // Withdraw funds (Engineers only)
   static async withdrawFunds(c: Context) {
-  try {
-    const user = c.get('user');
+    try {
+      const user = c.get('user');
 
-    if (!user) {
-      return ResponseHelper.unauthorized(c);
-    }
-
-    // Check if user is an engineer
-    if (user.role !== 'Work as a Professional') {
-      return ResponseHelper.forbidden(c, 'Only engineers can withdraw funds');
-    }
-
-    const body = await c.req.json();
-    const { amount } = body;
-
-    // Validate amount
-    if (!amount || amount <= 0) {
-      return ResponseHelper.badRequest(c, 'Invalid amount. Amount must be greater than 0');
-    }
-
-    // Minimum withdrawal: ₦1,000
-    if (amount < 1000) {
-      return ResponseHelper.badRequest(c, 'Minimum withdrawal amount is ₦1,000');
-    }
-
-    const db = await getDB();
-    const walletsCollection = db.collection('wallets');
-
-    const wallet = await walletsCollection.findOne({ userId: user.id });
-
-    if (!wallet) {
-      return ResponseHelper.notFound(c, 'Wallet not found');
-    }
-
-    // Check if bank details exist
-    if (!wallet.bankDetails) {
-      return ResponseHelper.badRequest(c, 'Please add bank account details before withdrawing');
-    }
-
-    // Check if sufficient balance
-    if (wallet.balance < amount) {
-      return ResponseHelper.badRequest(c, `Insufficient balance. Available: ₦${wallet.balance.toLocaleString()}`);
-    }
-
-    // Create withdrawal transaction
-    const transactionsCollection = db.collection('transactions');
-    const reference = `WTH-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
-
-    const transaction = {
-      id: crypto.randomUUID(),
-      walletId: wallet.id,
-      userId: user.id,
-      type: 'withdrawal',
-      amount,
-      balanceBefore: wallet.balance,
-      balanceAfter: wallet.balance - amount,
-      status: 'pending',
-      reference,
-      description: `Withdrawal of ₦${amount.toLocaleString()} to ${wallet.bankDetails.bankName}`,
-      metadata: {
-        bankDetails: wallet.bankDetails,
-        requestedAt: new Date(),
-      },
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    await transactionsCollection.insertOne(transaction);
-
-    // Update wallet balance
-    const newBalance = wallet.balance - amount;
-    const newTotalWithdrawals = wallet.totalWithdrawals + amount;
-
-    await walletsCollection.updateOne(
-      { id: wallet.id },
-      {
-        $set: {
-          balance: newBalance,
-          totalWithdrawals: newTotalWithdrawals,
-          updatedAt: new Date(),
-        },
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
       }
-    );
 
-    // Update transaction status to completed
-    await transactionsCollection.updateOne(
-      { id: transaction.id },
-      {
-        $set: {
-          status: 'completed',
-          metadata: {
-            ...transaction.metadata,
-            processedAt: new Date(),
-          },
-          updatedAt: new Date(),
-        },
+      // Check if user is an engineer
+      if (user.role !== 'Work as a Professional') {
+        return ResponseHelper.forbidden(c, 'Only engineers can withdraw funds');
       }
-    );
 
-    logger.info(
-      {
+      const body = await c.req.json();
+      const { amount } = body;
+
+      // Validate amount
+      if (!amount || amount <= 0) {
+        return ResponseHelper.badRequest(c, 'Invalid amount. Amount must be greater than 0');
+      }
+
+      // Minimum withdrawal: ₦1,000
+      if (amount < 1000) {
+        return ResponseHelper.badRequest(c, 'Minimum withdrawal amount is ₦1,000');
+      }
+
+      const db = await getDB();
+      const walletsCollection = db.collection('wallets');
+
+      const wallet = await walletsCollection.findOne({ userId: user.id });
+
+      if (!wallet) {
+        return ResponseHelper.notFound(c, 'Wallet not found');
+      }
+
+      // Check if bank details exist
+      if (!wallet.bankDetails) {
+        return ResponseHelper.badRequest(c, 'Please add bank account details before withdrawing');
+      }
+
+      // Check if sufficient balance
+      if (wallet.balance < amount) {
+        return ResponseHelper.badRequest(c, `Insufficient balance. Available: ₦${wallet.balance.toLocaleString()}`);
+      }
+
+      // Create withdrawal transaction
+      const transactionsCollection = db.collection('transactions');
+      const reference = `WTH-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+
+      const transaction = {
+        id: crypto.randomUUID(),
+        walletId: wallet.id,
         userId: user.id,
+        type: 'withdrawal',
         amount,
+        balanceBefore: wallet.balance,
+        balanceAfter: wallet.balance - amount,
+        status: 'pending',
         reference,
-        newBalance,
-      },
-      'Withdrawal processed successfully'
-    );
+        description: `Withdrawal of ₦${amount.toLocaleString()} to ${wallet.bankDetails.bankName}`,
+        metadata: {
+          bankDetails: wallet.bankDetails,
+          requestedAt: new Date(),
+        },
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
 
-    return ResponseHelper.ok(c, {
-      message: 'Withdrawal successful. Funds will be transferred to your bank account within 24 hours.',
-      amount,
-      newBalance,
-      reference,
-      bankDetails: {
-        accountName: wallet.bankDetails.accountName,
-        accountNumber: wallet.bankDetails.accountNumber,
-        bankName: wallet.bankDetails.bankName,
-      },
-    });
-  } catch (error) {
-    logger.error({ error }, 'Error processing withdrawal');
-    return ResponseHelper.serverError(c, 'Failed to process withdrawal');
+      await transactionsCollection.insertOne(transaction);
+
+      // Update wallet balance
+      const newBalance = wallet.balance - amount;
+      const newTotalWithdrawals = wallet.totalWithdrawals + amount;
+
+      await walletsCollection.updateOne(
+        { id: wallet.id },
+        {
+          $set: {
+            balance: newBalance,
+            totalWithdrawals: newTotalWithdrawals,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      // Update transaction status to completed
+      await transactionsCollection.updateOne(
+        { id: transaction.id },
+        {
+          $set: {
+            status: 'completed',
+            metadata: {
+              ...transaction.metadata,
+              processedAt: new Date(),
+            },
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      logger.info(
+        {
+          userId: user.id,
+          amount,
+          reference,
+          newBalance,
+        },
+        'Withdrawal processed successfully'
+      );
+
+      return ResponseHelper.ok(c, {
+        message: 'Withdrawal successful. Funds will be transferred to your bank account within 24 hours.',
+        amount,
+        newBalance,
+        reference,
+        bankDetails: {
+          accountName: wallet.bankDetails.accountName,
+          accountNumber: wallet.bankDetails.accountNumber,
+          bankName: wallet.bankDetails.bankName,
+        },
+      });
+    } catch (error) {
+      logger.error({ error }, 'Error processing withdrawal');
+      return ResponseHelper.serverError(c, 'Failed to process withdrawal');
+    }
   }
-}
 
   // Top-up wallet (Customers only) - Alias for initializeDeposit
   static async topUpWallet(c: Context) {
-  try {
-    const user = c.get('user');
+    try {
+      const user = c.get('user');
 
-    if (!user) {
-      return ResponseHelper.unauthorized(c);
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      // Check if user is a customer
+      if (user.role !== 'Hire a professional') {
+        return ResponseHelper.forbidden(c, 'Only customers can top-up wallet');
+      }
+
+      // Call the existing deposit initialization logic
+      return await WalletController.initializeDeposit(c);
+    } catch (error) {
+      logger.error({ error }, 'Error in wallet top-up');
+      return ResponseHelper.serverError(c, 'Failed to initialize top-up');
     }
-
-    // Check if user is a customer
-    if (user.role !== 'Hire a professional') {
-      return ResponseHelper.forbidden(c, 'Only customers can top-up wallet');
-    }
-
-    // Call the existing deposit initialization logic
-    return await WalletController.initializeDeposit(c);
-  } catch (error) {
-    logger.error({ error }, 'Error in wallet top-up');
-    return ResponseHelper.serverError(c, 'Failed to initialize top-up');
   }
-}
 }
