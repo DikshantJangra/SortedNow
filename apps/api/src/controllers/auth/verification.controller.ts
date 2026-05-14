@@ -105,18 +105,28 @@ export class EmailVerificationController {
         try {
             // Get user from session
             const user = c.get('user');
-            if (!user || !user._id) {
+            if (!user) {
                 return ResponseHelper.unauthorized(c, 'Please sign in to resend verification code');
             }
 
-            const userId = user.id;
+            // Handle both Better Auth users (with 'id') and legacy users (with '_id')
+            const userId = user.id || (user._id ? user._id.toString() : null);
+
+            if (!userId) {
+                return ResponseHelper.unauthorized(c, 'Invalid user session');
+            }
 
             const db = await getDB();
             const usersCollection = db.collection('user');
             const verificationCodesCollection = db.collection('verification_codes');
 
-            // Find user by ID
-            const userRecord = await usersCollection.findOne({ _id: userId });
+            // Find user by id field first, then try _id if not found
+            let userRecord = await usersCollection.findOne({ id: userId });
+
+            if (!userRecord && user._id) {
+                // Try finding by _id for legacy users
+                userRecord = await usersCollection.findOne({ _id: user._id });
+            }
 
             if (!userRecord) {
                 return ResponseHelper.notFound(c, 'User not found');
