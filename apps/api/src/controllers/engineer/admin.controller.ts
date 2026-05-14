@@ -4,6 +4,7 @@ import { logger } from '../../lib/logger.js';
 import { ResponseHelper } from '../../lib/response.js';
 import { sendEmail } from '../../lib/email/brevo.js';
 import { getEngineerActivationEmailTemplate } from '../../lib/email/templates/guarantor-verification.js';
+import { NotificationController } from '../notification.controller.js';
 
 export class EngineerAdminController {
     // Admin: Get pending engineer verifications
@@ -170,6 +171,17 @@ export class EngineerAdminController {
                 note
             }, 'Admin approved engineer registration');
 
+            // Send in-app notification to engineer
+            await NotificationController.createNotification({
+                userId: engineer.userId,
+                type: 'account_verified',
+                title: '🎉 Account Approved!',
+                message: note || 'Your professional registration has been approved. You now have full access to the platform.',
+                relatedId: engineerId,
+                relatedType: 'engineer',
+                actionUrl: '/engineer/dashboard',
+            });
+
             return ResponseHelper.ok(c, {
                 message: 'Engineer approved successfully',
                 engineerId,
@@ -238,6 +250,17 @@ export class EngineerAdminController {
                 engineerId,
                 note
             }, 'Admin rejected engineer registration');
+
+            // Send in-app notification to engineer
+            await NotificationController.createNotification({
+                userId: engineer.userId,
+                type: 'account_rejected',
+                title: '❌ Registration Rejected',
+                message: `Your professional registration was not approved. Reason: ${note}`,
+                relatedId: engineerId,
+                relatedType: 'engineer',
+                actionUrl: '/engineer/complete-profile',
+            });
 
             return ResponseHelper.ok(c, {
                 message: 'Engineer registration rejected',
