@@ -9,12 +9,13 @@ export function formatImageUrl(url: string | null | undefined): string {
   if (!url) return ''
   if (url.startsWith('http')) return url
   
-  const baseUrl = typeof window !== 'undefined' ? '' : (process.env.NEXT_PUBLIC_API_URL || 'https://resolve.onrender.com')
+  const apiHost = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
   const cleanUrl = url.startsWith('/') ? url : `/${url}`
   
   if (cleanUrl.startsWith('/uploads')) {
-    return `${baseUrl}${cleanUrl}`
+    return `${apiHost}${cleanUrl}`
   }
   
   return url
 }
+
