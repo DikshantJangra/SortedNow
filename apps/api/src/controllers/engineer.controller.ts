@@ -274,26 +274,32 @@ export class EngineerController {
       const engineer = await engineersCollection.findOne({ id }) ||
         await engineersCollection.findOne({ userId: id });
 
-      if (!engineer) {
-        logger.warn({ id }, 'Engineer not found for deletion');
-        return ResponseHelper.notFound(c, 'Engineer not found');
+      if (engineer) {
+        await engineersCollection.updateOne(
+          { _id: engineer._id },
+          {
+            $set: {
+              isActive: false,
+              isVerified: false,
+              verificationStatus: 'deleted',
+              updatedAt: new Date(),
+            },
+          }
+        );
+        logger.info({ id, engineerId: engineer.id }, 'Engineer profile soft deleted');
+      } else {
+        logger.warn({ id }, 'No engineer profile found, soft-deleting user account only');
       }
 
-      await engineersCollection.updateOne(
-        { _id: engineer._id },
-        {
-          $set: {
-            isActive: false,
-            isVerified: false,
-            verificationStatus: 'deleted',
-            updatedAt: new Date(),
-          },
-        }
+      // Always ban the user account (soft delete)
+      const usersCollection = db.collection('user');
+      await usersCollection.updateOne(
+        { id },
+        { $set: { banned: true, banReason: 'Deleted by admin', updatedAt: new Date() } }
       );
 
-      logger.info({ id, engineerId: engineer.id }, 'Engineer soft deleted');
-
-      return ResponseHelper.ok(c, null, 'Engineer deleted successfully');
+      logger.info({ id }, 'Professional deleted successfully');
+      return ResponseHelper.ok(c, null, 'Professional deleted successfully');
     } catch (error) {
       logger.error({ error }, 'Error deleting engineer');
       return ResponseHelper.serverError(c, 'Failed to delete engineer');
