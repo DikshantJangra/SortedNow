@@ -208,7 +208,26 @@ export const subscriptionPaths = {
                 },
             },
             responses: {
-                '200': { description: 'Auto-renew updated' },
+                '200': {
+                    description: 'Auto-renew updated',
+                    content: {
+                        'application/json': {
+                            schema: {
+                                type: 'object',
+                                properties: {
+                                    success: { type: 'boolean', example: true },
+                                    data: {
+                                        type: 'object',
+                                        properties: {
+                                            autoRenew: { type: 'boolean', example: true },
+                                            message: { type: 'string', example: 'Auto-renew enabled' },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
                 '401': { description: 'Unauthorized' },
                 '404': { description: 'No active subscription' },
             },
