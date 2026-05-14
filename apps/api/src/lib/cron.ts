@@ -3,6 +3,7 @@ import { logger } from './logger.js';
 import { PaystackService } from './paystack.js';
 import { sendEmail } from './email/brevo.js';
 import { SUBSCRIPTION_PLANS } from '../controllers/subscription.controller.js';
+import { PaymentVerificationService } from '../services/payment-verification.service.js';
 
 // Cron job to mark engineers as offline if inactive for more than 5 minutes
 export async function startEngineerOfflineCron() {
@@ -98,12 +99,16 @@ export async function startSubscriptionCron() {
         if (!plan) continue;
 
         try {
+          // Get frontend URL and sanitize it
+          const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
+
           // Initialize renewal payment
           const reference = PaystackService.generateReference('SUB-RENEW');
           const payment = await PaystackService.initializePayment({
             email: user.email,
             amount: PaystackService.nairaToKobo(plan.price),
             reference,
+            callback_url: `${frontendUrl}/subscriptions?reference=${reference}`,
             metadata: {
               type: 'subscription_renewal',
               planId: sub.planId,
@@ -167,4 +172,57 @@ export async function startSubscriptionCron() {
   setInterval(run, INTERVAL);
 
   logger.info('Subscription cron job started (runs every hour)');
+}
+
+// Cron job to verify pending payments (runs every hour)
+export async function startPaymentVerificationCron() {
+  const INTERVAL = 60 * 60 * 1000; // 1 hour
+
+  const run = async () => {
+    try {
+      const db = await getDB();
+      
+      // 1. Verify pending subscriptions (initial and renewal)
+      const pendingSubscriptions = await db.collection('subscriptions').find({
+        $or: [
+          { status: 'pending' },
+          { renewalInitiated: true }
+        ],
+        updatedAt: { $lt: new Date(Date.now() - 5 * 60 * 1000) } // At least 5 minutes old
+      }).toArray();
+
+      for (const sub of pendingSubscriptions) {
+        const reference = sub.status === 'pending' ? sub.paymentReference : sub.renewalReference;
+        if (reference) {
+          await PaymentVerificationService.verifySubscription(reference, sub.userId);
+        }
+      }
+
+      // 2. Verify pending wallet deposits
+      const pendingDeposits = await db.collection('transactions').find({
+        type: 'deposit',
+        status: 'pending',
+        createdAt: { $lt: new Date(Date.now() - 5 * 60 * 1000) } // At least 5 minutes old
+      }).toArray();
+
+      for (const deposit of pendingDeposits) {
+        await PaymentVerificationService.verifyDeposit(deposit.reference, deposit.userId);
+      }
+
+      if (pendingSubscriptions.length > 0 || pendingDeposits.length > 0) {
+        logger.info({
+          subscriptions: pendingSubscriptions.length,
+          deposits: pendingDeposits.length
+        }, 'Payment verification cron completed');
+      }
+    } catch (error) {
+      logger.error({ error }, 'Error in payment verification cron job');
+    }
+  };
+
+  // Run immediately on start, then every hour
+  await run();
+  setInterval(run, INTERVAL);
+
+  logger.info('Payment verification cron job started (runs every hour)');
 }

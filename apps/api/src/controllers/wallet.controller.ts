@@ -4,6 +4,7 @@ import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
 import { PaystackService } from '../lib/paystack.js';
 import { PaystackIdentityService } from '../lib/paystack-identity.js';
+import { PaymentVerificationService } from '../services/payment-verification.service.js';
 
 export class WalletController {
   // Helper function to handle bank verification errors
@@ -268,12 +269,15 @@ export class WalletController {
       // Convert amount to kobo
       const amountInKobo = PaystackService.nairaToKobo(amount);
 
+      // Get frontend URL and sanitize it
+      const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
+
       // Initialize Paystack payment
       const paystackResponse = await PaystackService.initializePayment({
         email: user.email,
         amount: amountInKobo,
         reference,
-        callback_url: `${process.env.FRONTEND_URL}/wallet/verify-deposit`,
+        callback_url: `${frontendUrl}/wallet/verify-deposit?reference=${reference}`,
         metadata: {
           userId: user.id,
           walletId: wallet.id,
@@ -337,111 +341,15 @@ export class WalletController {
         return ResponseHelper.badRequest(c, 'Payment reference is required');
       }
 
-      const db = await getDB();
-      const transactionsCollection = db.collection('transactions');
-      const walletsCollection = db.collection('wallets');
+      const result = await PaymentVerificationService.verifyDeposit(reference, user.id);
 
-      // Find transaction
-      const transaction = await transactionsCollection.findOne({
-        reference,
-        userId: user.id,
-        type: 'deposit',
-      });
-
-      if (!transaction) {
-        return ResponseHelper.notFound(c, 'Transaction not found');
+      if (!result.success) {
+          return ResponseHelper.badRequest(c, result.message || 'Payment verification failed');
       }
-
-      // Check if already verified
-      if (transaction.status === 'completed') {
-        return ResponseHelper.ok(c, {
-          message: 'Deposit already verified',
-          transaction,
-        });
-      }
-
-      // Verify payment with Paystack
-      const paystackResponse = await PaystackService.verifyPayment(reference);
-
-      if (!paystackResponse.status || paystackResponse.data.status !== 'success') {
-        // Update transaction as failed
-        await transactionsCollection.updateOne(
-          { id: transaction.id },
-          {
-            $set: {
-              status: 'failed',
-              metadata: {
-                ...transaction.metadata,
-                paystackResponse: paystackResponse.data,
-              },
-              updatedAt: new Date(),
-            },
-          }
-        );
-
-        return ResponseHelper.badRequest(c, 'Payment verification failed');
-      }
-
-      // Get wallet
-      const wallet = await walletsCollection.findOne({ userId: user.id });
-      if (!wallet) {
-        return ResponseHelper.notFound(c, 'Wallet not found');
-      }
-
-      // Convert amount from kobo to naira
-      const amountInNaira = PaystackService.koboToNaira(paystackResponse.data.amount);
-
-      // Update wallet balance
-      const newBalance = wallet.balance + amountInNaira;
-      const newTotalDeposits = wallet.totalDeposits + amountInNaira;
-
-      await walletsCollection.updateOne(
-        { id: wallet.id },
-        {
-          $set: {
-            balance: newBalance,
-            totalDeposits: newTotalDeposits,
-            updatedAt: new Date(),
-          },
-        }
-      );
-
-      // Update transaction
-      await transactionsCollection.updateOne(
-        { id: transaction.id },
-        {
-          $set: {
-            status: 'completed',
-            balanceAfter: newBalance,
-            metadata: {
-              ...transaction.metadata,
-              paystackResponse: paystackResponse.data,
-              verifiedAt: new Date(),
-            },
-            updatedAt: new Date(),
-          },
-        }
-      );
-
-      logger.info(
-        {
-          userId: user.id,
-          amount: amountInNaira,
-          reference,
-          newBalance,
-        },
-        'Deposit verified and wallet credited'
-      );
 
       return ResponseHelper.ok(c, {
         message: 'Deposit successful',
-        amount: amountInNaira,
-        newBalance,
-        transaction: {
-          ...transaction,
-          status: 'completed',
-          balanceAfter: newBalance,
-        },
+        newBalance: result.balance,
       });
     } catch (error: any) {
       logger.error({ error }, 'Error verifying deposit');

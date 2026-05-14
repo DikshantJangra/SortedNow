@@ -45,8 +45,8 @@ export async function sessionMiddleware(c: Context, next: Next) {
           }, 'Session expiration check');
 
           if (!isExpired) {
-            // Get user by userId
-            const user = await usersCollection.findOne({ _id: sessionRecord.userId });
+            // Get user by userId (Better Auth uses string 'id', not MongoDB '_id')
+            const user = await usersCollection.findOne({ id: sessionRecord.userId });
 
             logger.info({
               userId: sessionRecord.userId,

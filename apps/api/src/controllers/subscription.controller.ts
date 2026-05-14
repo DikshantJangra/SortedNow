@@ -4,6 +4,7 @@ import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
 import { PaystackService } from '../lib/paystack.js';
 import { sendEmail } from '../lib/email/brevo.js';
+import { PaymentVerificationService } from '../services/payment-verification.service.js';
 
 // ─── PRICE CONFIG ────────────────────────────────────────────────────────────
 // Switch between test and production prices here
@@ -112,13 +113,16 @@ export class SubscriptionController {
                 return ResponseHelper.badRequest(c, 'You already have an active subscription to this plan');
             }
 
+            // Get frontend URL and sanitize it
+            const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
+
             // Initialize Paystack payment
             const reference = PaystackService.generateReference('SUB');
             const payment = await PaystackService.initializePayment({
                 email: user.email,
                 amount: PaystackService.nairaToKobo(plan.price),
                 reference,
-                callback_url: `${process.env.FRONTEND_URL}/subscriptions?reference=${reference}`,
+                callback_url: `${frontendUrl}/subscriptions?reference=${reference}`,
                 metadata: {
                     type: 'subscription',
                     planId,
@@ -168,83 +172,17 @@ export class SubscriptionController {
             if (!user) return ResponseHelper.unauthorized(c);
 
             const { reference } = c.req.param();
-            const db = await getDB();
-            const subscriptionsCollection = db.collection('subscriptions');
+            
+            const result = await PaymentVerificationService.verifySubscription(reference, user.id);
 
-            // Find pending subscription
-            const subscription = await subscriptionsCollection.findOne({
-                paymentReference: reference,
-                userId: user.id,
-                status: 'pending',
-            });
-
-            if (!subscription) {
-                return ResponseHelper.notFound(c, 'Subscription payment not found');
+            if (!result.success) {
+                return ResponseHelper.badRequest(c, result.message || 'Payment verification failed');
             }
 
-            // Verify with Paystack
-            const verification = await PaystackService.verifyPayment(reference);
-
-            if (!verification.status || verification.data.status !== 'success') {
-                return ResponseHelper.badRequest(c, 'Payment verification failed');
-            }
-
-            const plan = SUBSCRIPTION_PLANS[subscription.planId as keyof typeof SUBSCRIPTION_PLANS];
-            const now = new Date();
-            const endDate = new Date(now);
-            endDate.setDate(endDate.getDate() + plan.durationDays);
-
-            // Cancel any existing active subscription (upgrade/downgrade)
-            await subscriptionsCollection.updateMany(
-                { userId: user.id, status: 'active' },
-                { $set: { status: 'cancelled', cancelledAt: now, updatedAt: now } }
-            );
-
-            // Activate new subscription
-            await subscriptionsCollection.updateOne(
-                { id: subscription.id },
-                {
-                    $set: {
-                        status: 'active',
-                        startDate: now,
-                        endDate,
-                        updatedAt: now,
-                    },
-                }
-            );
-
-            // Record transaction
-            await db.collection('transactions').insertOne({
-                id: crypto.randomUUID(),
-                userId: user.id,
-                type: 'subscription',
-                amount: plan.price,
-                status: 'completed',
-                reference,
-                description: `${plan.name} subscription - ${now.toLocaleDateString('en-NG', { month: 'long', year: 'numeric' })}`,
-                metadata: { planId: subscription.planId, subscriptionId: subscription.id },
-                createdAt: now,
-                updatedAt: now,
-            });
-
-            // Send confirmation email
-            await sendEmail({
-                to: user.email,
-                subject: `✅ ${plan.name} Subscription Activated`,
-                html: `
-          <h2>Subscription Activated!</h2>
-          <p>Hi ${user.name},</p>
-          <p>Your <strong>${plan.name}</strong> subscription has been activated.</p>
-          <p><strong>Valid until:</strong> ${endDate.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-          <p><strong>Amount paid:</strong> ₦${plan.price.toLocaleString()}</p>
-          <p>Enjoy your subscription benefits!</p>
-        `,
-            });
-
-            logger.info({ userId: user.id, planId: subscription.planId, endDate }, 'Subscription activated');
+            const plan = SUBSCRIPTION_PLANS[result.subscription.planId as keyof typeof SUBSCRIPTION_PLANS];
 
             return ResponseHelper.ok(c, {
-                subscription: { ...subscription, status: 'active', startDate: now, endDate },
+                subscription: result.subscription,
                 plan,
             }, `${plan.name} subscription activated successfully`);
         } catch (error) {
