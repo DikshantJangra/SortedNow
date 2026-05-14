@@ -68,16 +68,16 @@ export class GuarantorController {
             const verification = await guarantorVerificationsCollection.findOne({ token });
 
             if (!verification) {
-                return ResponseHelper.notFound(c, 'Invalid verification token');
+                return c.html(errorPage('Invalid Link', 'This verification link is invalid or does not exist.'), 404);
             }
 
             if (verification.verified) {
-                return ResponseHelper.badRequest(c, 'This guarantor has already been verified');
+                return c.html(alreadyVerifiedPage(verification.engineerName), 200);
             }
 
             // Check if expired
             if (new Date() > new Date(verification.expiresAt)) {
-                return ResponseHelper.badRequest(c, 'Verification link has expired. Please contact the engineer to resend.');
+                return c.html(errorPage('Link Expired', 'This verification link has expired. Please contact the engineer to resend a new one.'), 400);
             }
 
             // Mark as verified
@@ -108,13 +108,113 @@ export class GuarantorController {
                 guarantorEmail: verification.guarantorEmail.substring(0, 3) + '***',
             }, 'Guarantor verified successfully');
 
-            return ResponseHelper.ok(c, {
-                message: 'Guarantor verification successful',
-                engineerName: verification.engineerName,
-            });
+            return c.html(`
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guarantor Verified</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 48px 40px;
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+    .icon {
+      width: 80px;
+      height: 80px;
+      background: #e8f5e9;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+      font-size: 40px;
+    }
+    h1 {
+      color: #1a1a2e;
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      color: #666;
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    .name-badge {
+      background: #f0f4f8;
+      border-radius: 8px;
+      padding: 12px 20px;
+      display: inline-block;
+      color: #1a1a2e;
+      font-weight: 600;
+      font-size: 16px;
+      margin-bottom: 28px;
+    }
+    .divider {
+      border: none;
+      border-top: 1px solid #eee;
+      margin: 24px 0;
+    }
+    .note {
+      color: #999;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #e8f5e9;
+      color: #2e7d32;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">✅</div>
+    <div class="badge">✓ Verified Successfully</div>
+    <h1>Guarantor Verification Complete</h1>
+    <p class="subtitle">
+      You have successfully verified as a guarantor for:
+    </p>
+    <div class="name-badge">👤 ${verification.engineerName}</div>
+    <p class="subtitle">
+      Their registration is now one step closer to being approved by our admin team.
+    </p>
+    <hr class="divider">
+    <p class="note">
+      You can safely close this page. No further action is required from you.
+    </p>
+  </div>
+</body>
+</html>
+            `, 200);
         } catch (error) {
             logger.error({ error }, 'Error verifying guarantor');
-            return ResponseHelper.serverError(c, 'Failed to verify guarantor');
+            return c.html(errorPage('Something Went Wrong', 'An unexpected error occurred. Please try again later.'), 500);
         }
     }
 
@@ -278,4 +378,92 @@ export class GuarantorController {
             return ResponseHelper.serverError(c, 'Failed to resend verification email');
         }
     }
+}
+
+// HTML page helpers
+function basePage(icon: string, badgeColor: string, badgeText: string, title: string, body: string): string {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${title}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 48px 40px;
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+    .icon { font-size: 56px; margin-bottom: 20px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: ${badgeColor}22;
+      color: ${badgeColor};
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+    }
+    h1 { color: #1a1a2e; font-size: 22px; font-weight: 700; margin-bottom: 12px; }
+    .subtitle { color: #666; font-size: 15px; line-height: 1.6; margin-bottom: 20px; }
+    .name-badge {
+      background: #f0f4f8;
+      border-radius: 8px;
+      padding: 12px 20px;
+      display: inline-block;
+      color: #1a1a2e;
+      font-weight: 600;
+      font-size: 16px;
+      margin-bottom: 24px;
+    }
+    hr { border: none; border-top: 1px solid #eee; margin: 20px 0; }
+    .note { color: #999; font-size: 13px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">${icon}</div>
+    <div class="badge">${badgeText}</div>
+    <h1>${title}</h1>
+    ${body}
+    <hr>
+    <p class="note">You can safely close this page.</p>
+  </div>
+</body>
+</html>`;
+}
+
+function alreadyVerifiedPage(engineerName: string): string {
+    return basePage(
+        '✅', '#2e7d32', '✓ Already Verified',
+        'Already Verified',
+        `<p class="subtitle">You have already verified as a guarantor for:</p>
+         <div class="name-badge">👤 ${engineerName}</div>
+         <p class="subtitle">No further action is needed.</p>`
+    );
+}
+
+function errorPage(title: string, message: string): string {
+    return basePage(
+        '❌', '#c62828', '✗ Verification Failed',
+        title,
+        `<p class="subtitle">${message}</p>`
+    );
 }
