@@ -92,12 +92,14 @@ export class GuarantorController {
             );
 
             // Update engineer's guarantor verification status
-            await engineersCollection.updateOne(
+            const updateResult = await engineersCollection.updateOne(
                 { id: verification.engineerId },
                 {
                     $set: {
-                        'guarantorVerification.verified': true,
-                        'guarantorVerification.verifiedAt': new Date(),
+                        guarantorVerification: {
+                            verified: true,
+                            verifiedAt: new Date(),
+                        },
                         updatedAt: new Date(),
                     },
                 }
@@ -105,6 +107,8 @@ export class GuarantorController {
 
             logger.info({
                 engineerId: verification.engineerId,
+                matchedCount: updateResult.matchedCount,
+                modifiedCount: updateResult.modifiedCount,
                 guarantorEmail: verification.guarantorEmail.substring(0, 3) + '***',
             }, 'Guarantor verified successfully');
 
