@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import Cookies from "js-cookie"
 
 import { apiClient, ENDPOINTS } from "@sortednow/api"
 import { RegisterValues } from "../types"
@@ -29,6 +30,7 @@ export function useRegister() {
       if (token) {
         console.log("[useRegister] Saving auth_token to localStorage")
         localStorage.setItem("auth_token", token)
+        Cookies.set('auth_token', token, { expires: 7, path: '/' })
       }
       toast.success(response.message || "Welcome to SortedNow! Please verify your email.")
     },
