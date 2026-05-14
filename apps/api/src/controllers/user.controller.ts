@@ -26,11 +26,18 @@ export class UserController {
       // Enrich worker users with their engineer profile
       const db = await getDB();
       const engineersCollection = db.collection('engineers');
+      const categoriesCollection = db.collection('categories');
 
       const enrichedUsers = await Promise.all(
         result.users.map(async (user: any) => {
           if (user.role === 'worker' || user.role === 'engineer') {
             const engineerProfile = await engineersCollection.findOne({ userId: user.id });
+            if (engineerProfile?.category) {
+              const category = await categoriesCollection.findOne({ id: engineerProfile.category });
+              if (category) {
+                engineerProfile.categoryName = category.name;
+              }
+            }
             return { ...user, engineerProfile: engineerProfile || null };
           }
           return user;
@@ -88,13 +95,17 @@ export class UserController {
         engineerProfile = await engineersCollection.findOne({ userId: id });
 
         if (engineerProfile) {
-          const [totalBookings, completedBookings, earningsAgg] = await Promise.all([
+          const categoriesCollection = db.collection('categories');
+          const [totalBookings, completedBookings, earningsAgg, category] = await Promise.all([
             bookingsCollection.countDocuments({ engineerId: engineerProfile.id }),
             bookingsCollection.countDocuments({ engineerId: engineerProfile.id, status: 'completed' }),
             transactionsCollection.aggregate([
               { $match: { userId: id, type: 'payout', status: 'completed' } },
               { $group: { _id: null, total: { $sum: '$amount' } } },
             ]).toArray(),
+            engineerProfile.category
+              ? categoriesCollection.findOne({ id: engineerProfile.category })
+              : Promise.resolve(null),
           ]);
 
           const successRate = totalBookings > 0
@@ -103,6 +114,7 @@ export class UserController {
 
           engineerProfile = {
             ...engineerProfile,
+            categoryName: category?.name || null,
             totalBookings,
             completedJobs: completedBookings,
             successRate,
