@@ -68,7 +68,7 @@ export class UserController {
 
       const user = await auth.api.getUser({
         headers: c.req.raw.headers,
-        query: { id }, // Use 'id' instead of 'userId'
+        query: { id },
       });
 
       if (!user) {
@@ -76,8 +76,43 @@ export class UserController {
         return ResponseHelper.notFound(c, 'User not found');
       }
 
+      // Enrich with engineer profile and stats if worker
+      const db = await getDB();
+      let engineerProfile = null;
+
+      if ((user as any).role === 'worker' || (user as any).role === 'engineer') {
+        const engineersCollection = db.collection('engineers');
+        const bookingsCollection = db.collection('bookings');
+        const transactionsCollection = db.collection('transactions');
+
+        engineerProfile = await engineersCollection.findOne({ userId: id });
+
+        if (engineerProfile) {
+          const [totalBookings, completedBookings, earningsAgg] = await Promise.all([
+            bookingsCollection.countDocuments({ engineerId: engineerProfile.id }),
+            bookingsCollection.countDocuments({ engineerId: engineerProfile.id, status: 'completed' }),
+            transactionsCollection.aggregate([
+              { $match: { userId: id, type: 'payout', status: 'completed' } },
+              { $group: { _id: null, total: { $sum: '$amount' } } },
+            ]).toArray(),
+          ]);
+
+          const successRate = totalBookings > 0
+            ? Math.round((completedBookings / totalBookings) * 100)
+            : 0;
+
+          engineerProfile = {
+            ...engineerProfile,
+            totalBookings,
+            completedJobs: completedBookings,
+            successRate,
+            totalEarnings: earningsAgg[0]?.total || 0,
+          };
+        }
+      }
+
       logger.info({ id }, 'Fetched user by ID');
-      return ResponseHelper.ok(c, { user });
+      return ResponseHelper.ok(c, { user, engineerProfile });
     } catch (error) {
       logger.error({ error }, 'Error fetching user');
       return ResponseHelper.serverError(c, 'Failed to fetch user');

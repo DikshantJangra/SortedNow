@@ -270,7 +270,9 @@ export class EngineerController {
       const db = await getDB();
       const engineersCollection = db.collection('engineers');
 
-      const engineer = await engineersCollection.findOne({ id });
+      // Try by engineer's own id first, then by userId (user's MongoDB _id)
+      const engineer = await engineersCollection.findOne({ id }) ||
+        await engineersCollection.findOne({ userId: id });
 
       if (!engineer) {
         logger.warn({ id }, 'Engineer not found for deletion');
@@ -278,16 +280,18 @@ export class EngineerController {
       }
 
       await engineersCollection.updateOne(
-        { id },
+        { _id: engineer._id },
         {
           $set: {
             isActive: false,
+            isVerified: false,
+            verificationStatus: 'deleted',
             updatedAt: new Date(),
           },
         }
       );
 
-      logger.info({ id }, 'Engineer soft deleted');
+      logger.info({ id, engineerId: engineer.id }, 'Engineer soft deleted');
 
       return ResponseHelper.ok(c, null, 'Engineer deleted successfully');
     } catch (error) {
