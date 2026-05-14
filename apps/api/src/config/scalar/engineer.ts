@@ -532,4 +532,73 @@ export const engineerPaths = {
       },
     },
   },
+  '/api/admin/engineers/{id}': {
+    get: {
+      summary: 'Get engineer details (Admin)',
+      tags: ['Admin - Engineer Verification'],
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+          description: 'Engineer ID',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'Enriched engineer profile with stats',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      engineer: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          userId: { type: 'string' },
+                          name: { type: 'string' },
+                          email: { type: 'string' },
+                          phone: { type: 'string', nullable: true },
+                          image: { type: 'string', nullable: true },
+                          primarySpecialty: { type: 'string', nullable: true },
+                          category: { type: 'string', nullable: true },
+                          yearsOfExperience: { type: 'string', nullable: true },
+                          idType: { type: 'string', nullable: true },
+                          verificationStatus: { type: 'string', example: 'approved' },
+                          isVerified: { type: 'boolean' },
+                          isActive: { type: 'boolean' },
+                          adminNote: { type: 'string', nullable: true },
+                          location: { type: 'object', nullable: true },
+                          bankDetails: { type: 'object', nullable: true },
+                          guarantor: { type: 'object', nullable: true },
+                          guarantorVerification: { type: 'object', nullable: true },
+                          rating: { type: 'number', example: 4.5 },
+                          completedJobs: { type: 'integer', example: 12 },
+                          totalBookings: { type: 'integer', example: 15 },
+                          successRate: { type: 'integer', example: 80, description: 'Percentage' },
+                          totalEarnings: { type: 'number', example: 45000 },
+                          joinedDate: { type: 'string', format: 'date-time' },
+                          createdAt: { type: 'string', format: 'date-time' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': { description: 'Unauthorized' },
+        '403': { description: 'Forbidden - Admin access required' },
+        '404': { description: 'Engineer not found' },
+      },
+    },
+  },
 };

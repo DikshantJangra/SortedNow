@@ -41,9 +41,12 @@ adminRoutes.delete('/services/:id', ServiceController.deleteService);
 
 // Engineer management routes
 adminRoutes.get('/engineers', EngineerController.getAllEngineers);
+adminRoutes.get('/engineers/pending', EngineerVerificationController.getPendingVerifications);
 adminRoutes.get('/engineers/:id', EngineerController.getEngineerById);
 adminRoutes.post('/engineers', EngineerController.createEngineer);
 adminRoutes.put('/engineers/:id', EngineerController.updateEngineer);
+adminRoutes.put('/engineers/:engineerId/approve', EngineerVerificationController.approveEngineer);
+adminRoutes.put('/engineers/:engineerId/reject', EngineerVerificationController.rejectEngineer);
 adminRoutes.delete('/engineers/:id', EngineerController.deleteEngineer);
 
 // Booking management routes

@@ -54,6 +54,8 @@ export class EngineerController {
       const id = c.req.param('id');
       const db = await getDB();
       const engineersCollection = db.collection('engineers');
+      const usersCollection = db.collection('user');
+      const bookingsCollection = db.collection('bookings');
 
       const engineer = await engineersCollection.findOne({ id });
 
@@ -62,8 +64,69 @@ export class EngineerController {
         return ResponseHelper.notFound(c, 'Engineer not found');
       }
 
+      // Enrich with user account details
+      const user = await usersCollection.findOne({ id: engineer.userId });
+
+      // Get booking stats
+      const [totalBookings, completedBookings] = await Promise.all([
+        bookingsCollection.countDocuments({ engineerId: id }),
+        bookingsCollection.countDocuments({ engineerId: id, status: 'completed' }),
+      ]);
+
+      const successRate = totalBookings > 0
+        ? Math.round((completedBookings / totalBookings) * 100)
+        : 0;
+
+      // Get total earnings from transactions
+      const transactionsCollection = db.collection('transactions');
+      const earningsAgg = await transactionsCollection.aggregate([
+        { $match: { userId: engineer.userId, type: 'payout', status: 'completed' } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]).toArray();
+      const totalEarnings = earningsAgg[0]?.total || 0;
+
+      const enriched = {
+        // Professional info
+        id: engineer.id,
+        userId: engineer.userId,
+        name: user?.name || engineer.name,
+        email: user?.email || engineer.email,
+        phone: user?.phone || engineer.phone || null,
+        image: user?.image || engineer.image || null,
+        primarySpecialty: engineer.primarySpecialty || null,
+        category: engineer.category || null,
+        yearsOfExperience: engineer.yearsOfExperience || null,
+        // Verification
+        idType: engineer.idType || null,
+        idNumber: engineer.idNumber || null,
+        idVerification: engineer.idVerification || null,
+        verificationStatus: engineer.verificationStatus,
+        isVerified: engineer.isVerified,
+        isActive: engineer.isActive,
+        adminNote: engineer.adminNote || null,
+        approvedAt: engineer.approvedAt || null,
+        rejectedAt: engineer.rejectedAt || null,
+        // Location
+        location: engineer.location || null,
+        // Bank details
+        bankDetails: engineer.bankDetails || null,
+        // Guarantor
+        guarantor: engineer.guarantor || null,
+        guarantorVerification: engineer.guarantorVerification || null,
+        // Stats
+        rating: engineer.rating || 0,
+        completedJobs: completedBookings,
+        totalBookings,
+        successRate,
+        totalEarnings,
+        // Dates
+        joinedDate: user?.createdAt || engineer.createdAt,
+        createdAt: engineer.createdAt,
+        updatedAt: engineer.updatedAt,
+      };
+
       logger.info({ id }, 'Fetched engineer by ID');
-      return ResponseHelper.ok(c, { engineer });
+      return ResponseHelper.ok(c, { engineer: enriched });
     } catch (error) {
       logger.error({ error }, 'Error fetching engineer');
       return ResponseHelper.serverError(c, 'Failed to fetch engineer');
