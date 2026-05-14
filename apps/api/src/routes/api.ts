@@ -116,7 +116,6 @@ apiRoutes.put('/admin/engineers/:engineerId/approve', authMiddleware, EngineerVe
 apiRoutes.put('/admin/engineers/:engineerId/reject', authMiddleware, EngineerVerificationController.rejectEngineer);
 
 // Subscription routes
-apiRoutes.get('/subscriptions/plans', SubscriptionController.getPlans); // Public
 apiRoutes.get('/subscriptions/my', authMiddleware, SubscriptionController.getMySubscription);
 apiRoutes.get('/subscriptions/history', authMiddleware, SubscriptionController.getHistory);
 apiRoutes.post('/subscriptions/subscribe', authMiddleware, SubscriptionController.subscribe);

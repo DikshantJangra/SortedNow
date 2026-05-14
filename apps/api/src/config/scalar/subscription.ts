@@ -1,44 +1,4 @@
 export const subscriptionPaths = {
-    '/api/subscriptions/plans': {
-        get: {
-            summary: 'Get all subscription plans',
-            tags: ['Subscriptions'],
-            responses: {
-                '200': {
-                    description: 'List of available plans',
-                    content: {
-                        'application/json': {
-                            schema: {
-                                type: 'object',
-                                properties: {
-                                    success: { type: 'boolean', example: true },
-                                    data: {
-                                        type: 'object',
-                                        properties: {
-                                            plans: {
-                                                type: 'array',
-                                                items: {
-                                                    type: 'object',
-                                                    properties: {
-                                                        id: { type: 'string', enum: ['basic', 'standard', 'premium'] },
-                                                        name: { type: 'string', example: 'Basic' },
-                                                        price: { type: 'number', example: 7500, description: 'Monthly price in NGN' },
-                                                        description: { type: 'string' },
-                                                        features: { type: 'array', items: { type: 'string' } },
-                                                        durationDays: { type: 'number', example: 30 },
-                                                    },
-                                                },
-                                            },
-                                        },
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
-            },
-        },
-    },
     '/api/subscriptions/my': {
         get: {
             summary: 'Get my current subscription',
