@@ -232,7 +232,25 @@ export class GuarantorController {
             const guarantorName = engineer.guarantor?.name || engineer.guarantorName;
 
             if (!guarantorEmail) {
-                return ResponseHelper.badRequest(c, 'No guarantor information found. Please complete your profile with guarantor details first.');
+                // Last resort: check guarantor_verifications collection for existing record
+                const lastVerification = await db.collection('guarantor_verifications')
+                    .findOne({ engineerId: engineer.id }, { sort: { createdAt: -1 } });
+
+                if (!lastVerification) {
+                    return ResponseHelper.badRequest(c, 'No guarantor information found. Please complete your profile with guarantor details first.');
+                }
+
+                // Resend using the last known guarantor info
+                await GuarantorController.sendGuarantorVerification(
+                    engineer.id,
+                    lastVerification.guarantorEmail,
+                    lastVerification.guarantorName,
+                    engineer.name
+                );
+
+                logger.info({ userId: user.id, engineerId: engineer.id }, 'Guarantor verification email resent from verifications collection');
+
+                return ResponseHelper.ok(c, { message: 'Verification email sent to guarantor' });
             }
 
             if (engineer.guarantorVerification?.verified) {
