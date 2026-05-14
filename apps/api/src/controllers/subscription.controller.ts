@@ -175,7 +175,7 @@ export class SubscriptionController {
             
             const result = await PaymentVerificationService.verifySubscription(reference, user.id);
 
-            if (!result.success) {
+            if (!result.success || !result.subscription) {
                 return ResponseHelper.badRequest(c, result.message || 'Payment verification failed');
             }
 

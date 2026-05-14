@@ -343,7 +343,7 @@ export class WalletController {
 
       const result = await PaymentVerificationService.verifyDeposit(reference, user.id);
 
-      if (!result.success) {
+      if (!result.success || result.balance === undefined) {
           return ResponseHelper.badRequest(c, result.message || 'Payment verification failed');
       }
 
