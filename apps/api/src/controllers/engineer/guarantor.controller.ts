@@ -218,8 +218,21 @@ export class GuarantorController {
                 return ResponseHelper.notFound(c, 'Engineer profile not found');
             }
 
-            if (!engineer.guarantor || !engineer.guarantor.email) {
-                return ResponseHelper.badRequest(c, 'No guarantor information found');
+            logger.info({
+                userId: user.id,
+                engineerId: engineer.id,
+                hasGuarantor: !!engineer.guarantor,
+                guarantorKeys: engineer.guarantor ? Object.keys(engineer.guarantor) : [],
+                guarantorEmail: engineer.guarantor?.email,
+                guarantorName: engineer.guarantor?.name,
+            }, 'Resend guarantor verification - debug');
+
+            // Support both nested (guarantor.email) and flat (guarantorEmail) storage
+            const guarantorEmail = engineer.guarantor?.email || engineer.guarantorEmail;
+            const guarantorName = engineer.guarantor?.name || engineer.guarantorName;
+
+            if (!guarantorEmail) {
+                return ResponseHelper.badRequest(c, 'No guarantor information found. Please complete your profile with guarantor details first.');
             }
 
             if (engineer.guarantorVerification?.verified) {
@@ -229,8 +242,8 @@ export class GuarantorController {
             // Send verification email
             await GuarantorController.sendGuarantorVerification(
                 engineer.id,
-                engineer.guarantor.email,
-                engineer.guarantor.name,
+                guarantorEmail,
+                guarantorName || 'Guarantor',
                 engineer.name
             );
 
