@@ -118,6 +118,7 @@ export class SubscriptionController {
                 email: user.email,
                 amount: PaystackService.nairaToKobo(plan.price),
                 reference,
+                callback_url: `${process.env.FRONTEND_URL}/subscriptions?reference=${reference}`,
                 metadata: {
                     type: 'subscription',
                     planId,
@@ -288,6 +289,7 @@ export class SubscriptionController {
                 email: user.email,
                 amount: PaystackService.nairaToKobo(newPlan.price),
                 reference,
+                callback_url: `${process.env.FRONTEND_URL}/subscriptions?reference=${reference}`,
                 metadata: {
                     type: 'subscription_change',
                     planId,
