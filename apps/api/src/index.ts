@@ -8,7 +8,7 @@ import { routes } from './routes/index.js';
 import { setupScalar } from './config/scalar/index.js';
 import { sessionMiddleware } from './middleware/session.js';
 import { seedAdmin, seedCategoriesAndServices, seedTestUsers } from './db/seed.js';
-import { startEngineerOfflineCron } from './lib/cron.js';
+import { startEngineerOfflineCron, startSubscriptionCron } from './lib/cron.js';
 import { setupSocketIO } from './lib/socket.js';
 
 type Variables = {
@@ -124,6 +124,7 @@ seedAdmin().then(async () => {
 }).then(() => {
   // Start cron jobs
   startEngineerOfflineCron();
+  startSubscriptionCron();
 
   console.log(`Server is running on http://localhost:${port}`);
   console.log(`API Documentation available at http://localhost:${port}/docs`);

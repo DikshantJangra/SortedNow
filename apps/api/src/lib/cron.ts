@@ -1,5 +1,8 @@
 import { getDB } from '../db/index.js';
 import { logger } from './logger.js';
+import { PaystackService } from './paystack.js';
+import { sendEmail } from './email/brevo.js';
+import { SUBSCRIPTION_PLANS } from '../controllers/subscription.controller.js';
 
 // Cron job to mark engineers as offline if inactive for more than 5 minutes
 export async function startEngineerOfflineCron() {
@@ -35,4 +38,133 @@ export async function startEngineerOfflineCron() {
   }, INTERVAL);
 
   logger.info('Engineer offline cron job started (runs every 5 minutes)');
+}
+
+// Cron job to handle subscription expiry and auto-renewal (runs every hour)
+export async function startSubscriptionCron() {
+  const INTERVAL = 60 * 60 * 1000; // 1 hour
+
+  const run = async () => {
+    try {
+      const db = await getDB();
+      const subscriptionsCollection = db.collection('subscriptions');
+      const usersCollection = db.collection('user');
+      const now = new Date();
+
+      // 1. Expire subscriptions that have passed their end date
+      const expired = await subscriptionsCollection.find({
+        status: 'active',
+        endDate: { $lt: now },
+        autoRenew: false,
+      }).toArray();
+
+      for (const sub of expired) {
+        await subscriptionsCollection.updateOne(
+          { id: sub.id },
+          { $set: { status: 'expired', updatedAt: now } }
+        );
+
+        const user = await usersCollection.findOne({ id: sub.userId });
+        if (user?.email) {
+          await sendEmail({
+            to: user.email,
+            subject: '⚠️ Your Subscription Has Expired',
+            html: `
+              <h2>Subscription Expired</h2>
+              <p>Hi ${user.name},</p>
+              <p>Your <strong>${sub.planName}</strong> subscription has expired.</p>
+              <p>Renew now to continue enjoying premium benefits.</p>
+            `,
+          });
+        }
+
+        logger.info({ subscriptionId: sub.id, userId: sub.userId }, 'Subscription expired');
+      }
+
+      // 2. Auto-renew subscriptions expiring within 24 hours
+      const renewalWindow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      const toRenew = await subscriptionsCollection.find({
+        status: 'active',
+        endDate: { $lt: renewalWindow, $gte: now },
+        autoRenew: true,
+        renewalInitiated: { $ne: true },
+      }).toArray();
+
+      for (const sub of toRenew) {
+        const user = await usersCollection.findOne({ id: sub.userId });
+        if (!user?.email) continue;
+
+        const plan = SUBSCRIPTION_PLANS[sub.planId as keyof typeof SUBSCRIPTION_PLANS];
+        if (!plan) continue;
+
+        try {
+          // Initialize renewal payment
+          const reference = PaystackService.generateReference('SUB-RENEW');
+          const payment = await PaystackService.initializePayment({
+            email: user.email,
+            amount: PaystackService.nairaToKobo(plan.price),
+            reference,
+            metadata: {
+              type: 'subscription_renewal',
+              planId: sub.planId,
+              userId: sub.userId,
+              subscriptionId: sub.id,
+            },
+          });
+
+          if (payment.status) {
+            // Mark renewal as initiated
+            await subscriptionsCollection.updateOne(
+              { id: sub.id },
+              { $set: { renewalInitiated: true, renewalReference: reference, updatedAt: now } }
+            );
+
+            // Send renewal email with payment link
+            await sendEmail({
+              to: user.email,
+              subject: `🔄 Renew Your ${plan.name} Subscription`,
+              html: `
+                <h2>Subscription Renewal</h2>
+                <p>Hi ${user.name},</p>
+                <p>Your <strong>${plan.name}</strong> subscription expires soon.</p>
+                <p>Click below to renew for another month at ₦${plan.price.toLocaleString()}:</p>
+                <a href="${payment.data.authorization_url}" style="background:#007bff;color:white;padding:12px 24px;text-decoration:none;border-radius:5px;display:inline-block;margin-top:10px;">
+                  Renew Now
+                </a>
+              `,
+            });
+
+            logger.info({ subscriptionId: sub.id, userId: sub.userId, reference }, 'Subscription renewal initiated');
+          }
+        } catch (err) {
+          logger.error({ err, subscriptionId: sub.id }, 'Failed to initiate subscription renewal');
+        }
+      }
+
+      // 3. Mark past_due subscriptions (expired with autoRenew=true but payment not completed)
+      await subscriptionsCollection.updateMany(
+        {
+          status: 'active',
+          endDate: { $lt: now },
+          autoRenew: true,
+        },
+        { $set: { status: 'past_due', updatedAt: now } }
+      );
+
+      if (expired.length > 0 || toRenew.length > 0) {
+        logger.info({
+          expired: expired.length,
+          renewalInitiated: toRenew.length,
+        }, 'Subscription cron completed');
+      }
+    } catch (error) {
+      logger.error({ error }, 'Error in subscription cron job');
+    }
+  };
+
+  // Run immediately on start, then every hour
+  await run();
+  setInterval(run, INTERVAL);
+
+  logger.info('Subscription cron job started (runs every hour)');
 }

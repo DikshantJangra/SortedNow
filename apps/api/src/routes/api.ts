@@ -14,6 +14,7 @@ import { EngineerVerificationController } from '../controllers/engineer-verifica
 import { DashboardController } from '../controllers/dashboard.controller.js';
 import { ComplaintController } from '../controllers/complaint.controller.js';
 import { NotificationController } from '../controllers/notification.controller.js';
+import { SubscriptionController } from '../controllers/subscription.controller.js';
 import { authMiddleware } from '../middleware/auth.js';
 
 type Variables = {
@@ -113,6 +114,17 @@ apiRoutes.get('/engineer/dashboard', authMiddleware, DashboardController.getEngi
 apiRoutes.get('/admin/engineers/pending', authMiddleware, EngineerVerificationController.getPendingVerifications);
 apiRoutes.put('/admin/engineers/:engineerId/approve', authMiddleware, EngineerVerificationController.approveEngineer);
 apiRoutes.put('/admin/engineers/:engineerId/reject', authMiddleware, EngineerVerificationController.rejectEngineer);
+
+// Subscription routes
+apiRoutes.get('/subscriptions/plans', SubscriptionController.getPlans); // Public
+apiRoutes.get('/subscriptions/my', authMiddleware, SubscriptionController.getMySubscription);
+apiRoutes.get('/subscriptions/history', authMiddleware, SubscriptionController.getHistory);
+apiRoutes.post('/subscriptions/subscribe', authMiddleware, SubscriptionController.subscribe);
+apiRoutes.get('/subscriptions/verify/:reference', authMiddleware, SubscriptionController.verifySubscription);
+apiRoutes.put('/subscriptions/change-plan', authMiddleware, SubscriptionController.changePlan);
+apiRoutes.put('/subscriptions/cancel', authMiddleware, SubscriptionController.cancelSubscription);
+apiRoutes.put('/subscriptions/auto-renew', authMiddleware, SubscriptionController.toggleAutoRenew);
+apiRoutes.get('/admin/subscriptions', authMiddleware, SubscriptionController.adminGetAll);
 
 // Complaint routes (authenticated users only)
 apiRoutes.post('/complaints', authMiddleware, ComplaintController.createComplaint);
