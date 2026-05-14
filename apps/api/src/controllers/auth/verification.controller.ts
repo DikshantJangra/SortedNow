@@ -46,14 +46,18 @@ export class EmailVerificationController {
             // Find user by id field first, then try _id if not found
             let userRecord = await usersCollection.findOne({ id: userId });
 
-            if (!userRecord && user._id) {
-                // Try finding by _id for legacy users
-                userRecord = await usersCollection.findOne({ _id: user._id });
+            if (!userRecord) {
+                logger.info({ userId }, 'User not found by id field, trying _id');
+                if (user._id) {
+                     userRecord = await usersCollection.findOne({ _id: user._id });
+                }
             }
 
             if (!userRecord) {
+                logger.info({ userId, user_id: user._id }, 'User lookup result: userFound: false');
                 return ResponseHelper.notFound(c, 'User not found');
             }
+            logger.info({ userId: userRecord.id }, 'User lookup result: userFound: true');
 
             // Check if already verified
             if (userRecord.emailVerified) {
@@ -123,14 +127,18 @@ export class EmailVerificationController {
             // Find user by id field first, then try _id if not found
             let userRecord = await usersCollection.findOne({ id: userId });
 
-            if (!userRecord && user._id) {
-                // Try finding by _id for legacy users
-                userRecord = await usersCollection.findOne({ _id: user._id });
+            if (!userRecord) {
+                logger.info({ userId }, 'User not found by id field, trying _id');
+                if (user._id) {
+                     userRecord = await usersCollection.findOne({ _id: user._id });
+                }
             }
 
             if (!userRecord) {
+                logger.info({ userId, user_id: user._id }, 'User lookup result: userFound: false');
                 return ResponseHelper.notFound(c, 'User not found');
             }
+            logger.info({ userId: userRecord.id }, 'User lookup result: userFound: true');
 
             // Check if already verified
             if (userRecord.emailVerified) {
