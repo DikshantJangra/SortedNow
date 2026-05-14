@@ -5,12 +5,23 @@ import { ResponseHelper } from '../lib/response.js';
 import { PaystackService } from '../lib/paystack.js';
 import { sendEmail } from '../lib/email/brevo.js';
 
+// ─── PRICE CONFIG ────────────────────────────────────────────────────────────
+// Switch between test and production prices here
+const PRICES = {
+    test: { basic: 1, standard: 2, premium: 3 },
+    production: { basic: 7500, standard: 15000, premium: 50000 },
+};
+
+const ENV = (process.env.NODE_ENV === 'production') ? 'production' : 'test';
+const PLAN_PRICES = PRICES[ENV];
+// ─────────────────────────────────────────────────────────────────────────────
+
 // Subscription plans definition
 export const SUBSCRIPTION_PLANS = {
     basic: {
         id: 'basic',
         name: 'Basic',
-        price: 7500, // NGN per month
+        price: PLAN_PRICES.basic,
         description: 'For light, occasional usage best for: individuals or small households',
         features: [
             'Access to verified professionals',
@@ -24,7 +35,7 @@ export const SUBSCRIPTION_PLANS = {
     standard: {
         id: 'standard',
         name: 'Standard',
-        price: 15000,
+        price: PLAN_PRICES.standard,
         description: 'For consistent home maintenance, best for: active homes and busy professionals',
         features: [
             'Everything on Basic',
@@ -37,7 +48,7 @@ export const SUBSCRIPTION_PLANS = {
     premium: {
         id: 'premium',
         name: 'Premium',
-        price: 50000,
+        price: PLAN_PRICES.premium,
         description: 'For full-service convenience, best for: landlords, large homes, and high-frequency users',
         features: [
             'Everything on Plus',
