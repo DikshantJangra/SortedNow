@@ -52,9 +52,8 @@ adminRoutes.get('/bookings/:id', BookingController.getBookingById);
 adminRoutes.put('/bookings/:id/status', BookingController.updateBookingStatus);
 adminRoutes.put('/bookings/:id/engineers', BookingController.assignEngineers);
 
-// Engineer verification routes
-adminRoutes.get('/engineer-verifications/pending', EngineerVerificationController.getPendingVerifications);
-adminRoutes.put('/engineer-verifications/:id/verify', EngineerVerificationController.verifyEngineer);
+// Engineer verification routes (moved to /api/admin/engineers/* in api.ts)
+// These routes are now handled in api.ts for consistency
 
 // Complaint management routes
 adminRoutes.get('/complaints', ComplaintController.getAllComplaints);

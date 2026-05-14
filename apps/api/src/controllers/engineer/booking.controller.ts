@@ -1,0 +1,232 @@
+import { Context } from 'hono';
+import { getDB } from '../../db/index.js';
+import { logger } from '../../lib/logger.js';
+import { ResponseHelper } from '../../lib/response.js';
+
+// Helper function to calculate distance between two GPS coordinates (Haversine formula)
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+    const R = 6371; // Radius of the Earth in km
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+
+    const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const distance = R * c;
+
+    return distance;
+}
+
+function toRad(degrees: number): number {
+    return degrees * (Math.PI / 180);
+}
+
+export class EngineerBookingController {
+    // Get engineer's bookings with filters (authenticated engineer)
+    static async getMyBookings(c: Context) {
+        try {
+            const user = c.get('user');
+
+            if (!user) {
+                return ResponseHelper.unauthorized(c);
+            }
+
+            const page = parseInt(c.req.query('page') || '1');
+            const limit = parseInt(c.req.query('limit') || '10');
+            const filter = c.req.query('filter'); // requests, active, upcoming, completed, cancelled
+            const skip = (page - 1) * limit;
+
+            const db = await getDB();
+            const engineersCollection = db.collection('engineers');
+            const bookingsCollection = db.collection('bookings');
+
+            // Verify user is an engineer
+            const engineer = await engineersCollection.findOne({ userId: user.id, isActive: true });
+            if (!engineer) {
+                return ResponseHelper.forbidden(c, 'Only engineers can view engineer bookings');
+            }
+
+            // Build query based on filter
+            const query: any = { engineerId: engineer.id };
+
+            if (filter) {
+                switch (filter) {
+                    case 'requests':
+                        // Bookings awaiting engineer response
+                        query.status = 'awaiting_engineer';
+                        break;
+                    case 'active':
+                        // Bookings currently in progress
+                        query.status = { $in: ['confirmed', 'in-progress'] };
+                        break;
+                    case 'upcoming':
+                        // Confirmed bookings scheduled for future
+                        query.status = 'confirmed';
+                        query.scheduledDate = { $gte: new Date().toISOString().split('T')[0] };
+                        break;
+                    case 'completed':
+                        query.status = 'completed';
+                        break;
+                    case 'cancelled':
+                        query.status = 'cancelled';
+                        break;
+                    default:
+                        return ResponseHelper.badRequest(
+                            c,
+                            'Invalid filter. Use: requests, active, upcoming, completed, or cancelled'
+                        );
+                }
+            }
+
+            const [bookings, total] = await Promise.all([
+                bookingsCollection
+                    .find(query)
+                    .sort({ createdAt: -1 })
+                    .skip(skip)
+                    .limit(limit)
+                    .toArray(),
+                bookingsCollection.countDocuments(query),
+            ]);
+
+            // Populate service details
+            const servicesCollection = db.collection('services');
+            for (const booking of bookings) {
+                const service = await servicesCollection.findOne({ id: booking.serviceId });
+                booking.service = service;
+            }
+
+            logger.info(
+                { engineerId: engineer.id, filter, count: bookings.length },
+                'Fetched engineer bookings'
+            );
+
+            return ResponseHelper.paginated(
+                c,
+                bookings,
+                {
+                    page,
+                    limit,
+                    total,
+                    totalPages: Math.ceil(total / limit),
+                }
+            );
+        } catch (error) {
+            logger.error({ error }, 'Error fetching engineer bookings');
+            return ResponseHelper.serverError(c, 'Failed to fetch bookings');
+        }
+    }
+
+    // Get booking details by ID (authenticated engineer)
+    static async getBookingDetails(c: Context) {
+        try {
+            const user = c.get('user');
+
+            if (!user) {
+                return ResponseHelper.unauthorized(c);
+            }
+
+            const bookingId = c.req.param('id');
+
+            const db = await getDB();
+            const engineersCollection = db.collection('engineers');
+            const bookingsCollection = db.collection('bookings');
+            const servicesCollection = db.collection('services');
+            const reviewsCollection = db.collection('reviews');
+            const quotationsCollection = db.collection('quotations');
+
+            // Verify user is an engineer
+            const engineer = await engineersCollection.findOne({ userId: user.id, isActive: true });
+            if (!engineer) {
+                return ResponseHelper.forbidden(c, 'Only engineers can view booking details');
+            }
+
+            // Get booking
+            const booking = await bookingsCollection.findOne({
+                id: bookingId,
+                engineerId: engineer.id,
+            });
+
+            if (!booking) {
+                return ResponseHelper.notFound(c, 'Booking not found or not assigned to you');
+            }
+
+            // Populate service details
+            const service = await servicesCollection.findOne({ id: booking.serviceId });
+
+            // Get quotation if exists
+            const quotation = await quotationsCollection.findOne({ bookingId });
+
+            // Get review if exists
+            const review = await reviewsCollection.findOne({ bookingId });
+
+            // Calculate ETA (example: 20-30 mins based on distance)
+            let eta = null;
+            if (booking.status === 'confirmed' && engineer.location.latitude && engineer.location.longitude) {
+                const distance = calculateDistance(
+                    engineer.location.latitude,
+                    engineer.location.longitude,
+                    booking.location.latitude,
+                    booking.location.longitude
+                );
+                const etaMinutes = Math.ceil(distance * 10); // Rough estimate: 10 mins per km
+                eta = `${etaMinutes} - ${etaMinutes + 10} mins`;
+            }
+
+            // Build progress timeline
+            const timeline = [
+                {
+                    step: 'Pro Matched',
+                    status: booking.engineerId ? 'completed' : 'pending',
+                    timestamp: booking.createdAt,
+                },
+                {
+                    step: 'On the way',
+                    status: booking.status === 'confirmed' || booking.status === 'in-progress' || booking.status === 'completed' ? 'completed' : 'pending',
+                    timestamp: booking.status === 'confirmed' ? booking.updatedAt : null,
+                },
+                {
+                    step: 'Arrived',
+                    status: booking.status === 'in-progress' || booking.status === 'completed' ? 'completed' : 'pending',
+                    timestamp: booking.status === 'in-progress' ? booking.updatedAt : null,
+                },
+                {
+                    step: 'In progress',
+                    status: booking.status === 'in-progress' || booking.status === 'completed' ? 'completed' : 'pending',
+                    timestamp: booking.status === 'in-progress' ? booking.updatedAt : null,
+                },
+                {
+                    step: 'Completed',
+                    status: booking.status === 'completed' ? 'completed' : 'pending',
+                    timestamp: booking.status === 'completed' ? booking.updatedAt : null,
+                },
+            ];
+
+            const bookingDetails = {
+                ...booking,
+                service,
+                quotation,
+                review,
+                eta,
+                timeline,
+                engineer: {
+                    id: engineer.id,
+                    name: engineer.name,
+                    image: engineer.image,
+                    rating: engineer.rating,
+                    completedJobs: engineer.completedJobs,
+                    isVerified: engineer.isVerified,
+                },
+            };
+
+            logger.info({ bookingId, engineerId: engineer.id }, 'Fetched booking details');
+
+            return ResponseHelper.ok(c, { booking: bookingDetails });
+        } catch (error) {
+            logger.error({ error }, 'Error fetching booking details');
+            return ResponseHelper.serverError(c, 'Failed to fetch booking details');
+        }
+    }
+}

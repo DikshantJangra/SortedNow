@@ -63,6 +63,11 @@ apiRoutes.put('/engineer/location', authMiddleware, EngineerVerificationControll
 apiRoutes.get('/engineer/bookings', authMiddleware, EngineerVerificationController.getMyBookings);
 apiRoutes.get('/engineer/bookings/:id', authMiddleware, EngineerVerificationController.getBookingDetails);
 
+// Guarantor routes
+apiRoutes.get('/guarantor/verify/:token', EngineerVerificationController.verifyGuarantor); // Public - no auth
+apiRoutes.put('/engineer/guarantor', authMiddleware, EngineerVerificationController.updateGuarantorEmail);
+apiRoutes.post('/engineer/guarantor/resend', authMiddleware, EngineerVerificationController.resendGuarantorVerification);
+
 // Chat routes (authenticated users only)
 apiRoutes.get('/chats', authMiddleware, ChatController.getUserChats);
 apiRoutes.get('/chats/:chatId/messages', authMiddleware, ChatController.getChatMessages);

@@ -10,7 +10,6 @@ import { chatPaths } from './chat.js';
 import { uploadPaths } from './upload.js';
 import { walletPaths } from './wallet.js';
 import { quotationPaths } from './quotation.js';
-import { engineerVerificationPaths } from './engineer-verification.js';
 import { dashboardPaths } from './dashboard.js';
 import { complaintPaths } from './complaint.js';
 import { notificationPaths } from './notification.js';
@@ -73,7 +72,6 @@ export function setupScalar(app: any) {
         ...chatPaths,
         ...walletPaths,
         ...quotationPaths,
-        ...engineerVerificationPaths,
         ...notificationPaths,
         ...complaintPaths,
         ...dashboardPaths,

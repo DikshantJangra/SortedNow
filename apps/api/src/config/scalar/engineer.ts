@@ -1,8 +1,297 @@
 export const engineerPaths = {
-  '/api/admin/engineers': {
+  // Engineer Profile Management
+  '/api/engineer/complete-profile': {
+    post: {
+      summary: 'Complete engineer profile',
+      tags: ['Engineer - Profile'],
+      security: [{ bearerAuth: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['primarySpecialty', 'category', 'yearsOfExperience', 'idType', 'idNumber', 'idDocument', 'location', 'bankDetails'],
+              properties: {
+                primarySpecialty: { type: 'string', example: 'Electrical Installation' },
+                category: { type: 'string', example: 'Electrician' },
+                yearsOfExperience: { type: 'string', enum: ['1-3', '4-7', '8-12', '13+'], example: '4-7' },
+                idType: { type: 'string', enum: ['BVN', 'NIN', 'Passport'], example: 'BVN', description: 'Production: BVN only. Test: BVN, NIN, Passport' },
+                idNumber: { type: 'string', example: '22222222222' },
+                idDocument: { type: 'string', description: 'URL to uploaded ID document' },
+                location: {
+                  type: 'object',
+                  required: ['state', 'city', 'streetAddress', 'nearestLandmark'],
+                  properties: {
+                    state: { type: 'string', example: 'Lagos' },
+                    city: { type: 'string', example: 'Ikeja' },
+                    streetAddress: { type: 'string', example: '123 Main Street' },
+                    nearestLandmark: { type: 'string', example: 'Near City Mall' },
+                    latitude: { type: 'number', example: 6.5244 },
+                    longitude: { type: 'number', example: 3.3792 },
+                  },
+                },
+                bankDetails: {
+                  type: 'object',
+                  required: ['accountName', 'bankName', 'accountNumber'],
+                  properties: {
+                    accountName: { type: 'string', example: 'John Doe' },
+                    bankName: { type: 'string', example: 'Access Bank' },
+                    accountNumber: { type: 'string', example: '0123456789' },
+                  },
+                },
+                guarantor: {
+                  type: 'object',
+                  properties: {
+                    name: { type: 'string', example: 'Jane Smith' },
+                    phone: { type: 'string', example: '+2348012345678' },
+                    email: { type: 'string', example: 'guarantor@example.com' },
+                    relationship: { type: 'string', example: 'Friend' },
+                    placeOfWork: { type: 'string', example: 'ABC Company' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '201': {
+          description: 'Profile created successfully',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string', example: 'Profile submitted and ID verified successfully. Awaiting admin approval.' },
+                  data: {
+                    type: 'object',
+                    properties: {
+                      engineer: { type: 'object' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': {
+          description: 'Bad request - Validation error',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+      },
+    },
+  },
+  '/api/engineer/location': {
+    put: {
+      summary: 'Update engineer location',
+      tags: ['Engineer - Profile'],
+      security: [{ bearerAuth: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['latitude', 'longitude'],
+              properties: {
+                latitude: { type: 'number', example: 6.5244 },
+                longitude: { type: 'number', example: 3.3792 },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Location updated successfully',
+        },
+        '400': {
+          description: 'Invalid coordinates',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+        '403': {
+          description: 'Only engineers can update location',
+        },
+      },
+    },
+  },
+  '/api/engineer/bookings': {
     get: {
-      summary: 'Get all engineers',
-      tags: ['Admin - Engineer Management'],
+      summary: 'Get engineer bookings',
+      tags: ['Engineer - Bookings'],
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'page',
+          in: 'query',
+          schema: { type: 'integer', default: 1 },
+        },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', default: 10 },
+        },
+        {
+          name: 'filter',
+          in: 'query',
+          schema: { type: 'string', enum: ['requests', 'active', 'upcoming', 'completed', 'cancelled'] },
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'List of bookings',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+        '403': {
+          description: 'Only engineers can view bookings',
+        },
+      },
+    },
+  },
+  '/api/engineer/bookings/{id}': {
+    get: {
+      summary: 'Get booking details',
+      tags: ['Engineer - Bookings'],
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'Booking details',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+        '403': {
+          description: 'Only engineers can view booking details',
+        },
+        '404': {
+          description: 'Booking not found',
+        },
+      },
+    },
+  },
+  '/api/engineer/dashboard': {
+    get: {
+      summary: 'Get engineer dashboard',
+      tags: ['Engineer - Dashboard'],
+      security: [{ bearerAuth: [] }],
+      responses: {
+        '200': {
+          description: 'Engineer dashboard data',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+      },
+    },
+  },
+  // Guarantor Verification
+  '/api/guarantor/verify/{token}': {
+    get: {
+      summary: 'Verify guarantor (Public)',
+      tags: ['Engineer - Guarantor'],
+      parameters: [
+        {
+          name: 'token',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+          description: 'Verification token from email',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'Guarantor verified successfully',
+        },
+        '400': {
+          description: 'Invalid or expired token',
+        },
+        '404': {
+          description: 'Token not found',
+        },
+      },
+    },
+  },
+  '/api/engineer/guarantor': {
+    put: {
+      summary: 'Update guarantor information',
+      tags: ['Engineer - Guarantor'],
+      security: [{ bearerAuth: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['guarantorName', 'guarantorEmail'],
+              properties: {
+                guarantorName: { type: 'string', example: 'Jane Smith' },
+                guarantorEmail: { type: 'string', example: 'guarantor@example.com' },
+                guarantorPhone: { type: 'string', example: '+2348012345678' },
+                relationship: { type: 'string', example: 'Friend' },
+                placeOfWork: { type: 'string', example: 'ABC Company' },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Guarantor information updated and verification email sent',
+        },
+        '400': {
+          description: 'Invalid input or cannot update after approval',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+        '404': {
+          description: 'Engineer profile not found',
+        },
+      },
+    },
+  },
+  '/api/engineer/guarantor/resend': {
+    post: {
+      summary: 'Resend guarantor verification email',
+      tags: ['Engineer - Guarantor'],
+      security: [{ bearerAuth: [] }],
+      responses: {
+        '200': {
+          description: 'Verification email sent to guarantor',
+        },
+        '400': {
+          description: 'No guarantor information or already verified',
+        },
+        '401': {
+          description: 'Unauthorized',
+        },
+        '404': {
+          description: 'Engineer profile not found',
+        },
+      },
+    },
+  },
+  // Admin - Engineer Verification
+  '/api/admin/engineers/pending': {
+    get: {
+      summary: 'Get pending engineer verifications (Admin)',
+      tags: ['Admin - Engineer Verification'],
       security: [{ bearerAuth: [] }],
       parameters: [
         {
@@ -14,19 +303,13 @@ export const engineerPaths = {
         {
           name: 'limit',
           in: 'query',
-          schema: { type: 'integer', default: 10 },
+          schema: { type: 'integer', default: 20 },
           description: 'Items per page',
-        },
-        {
-          name: 'includeInactive',
-          in: 'query',
-          schema: { type: 'boolean', default: false },
-          description: 'Include inactive engineers',
         },
       ],
       responses: {
         '200': {
-          description: 'List of engineers with pagination',
+          description: 'List of pending engineer verifications with guarantor information',
           content: {
             'application/json': {
               schema: {
@@ -39,29 +322,54 @@ export const engineerPaths = {
                       type: 'object',
                       properties: {
                         id: { type: 'string' },
+                        userId: { type: 'string' },
                         name: { type: 'string' },
                         email: { type: 'string' },
                         phone: { type: 'string' },
-                        assignedServices: {
-                          type: 'array',
-                          items: { type: 'string' },
-                          description: 'Array of service IDs',
-                        },
-                        image: { type: 'string' },
-                        isActive: { type: 'boolean' },
-                        isOnline: { type: 'boolean', description: 'Online status (auto-tracked)' },
-                        lastActivityAt: { type: 'string', format: 'date-time', description: 'Last activity timestamp' },
+                        primarySpecialty: { type: 'string' },
+                        category: { type: 'string' },
+                        yearsOfExperience: { type: 'string' },
+                        idType: { type: 'string', example: 'BVN' },
+                        idDocument: { type: 'string' },
+                        verificationStatus: { type: 'string', example: 'pending' },
                         location: {
                           type: 'object',
                           properties: {
-                            latitude: { type: 'number', nullable: true },
-                            longitude: { type: 'number', nullable: true },
+                            state: { type: 'string' },
+                            city: { type: 'string' },
+                            streetAddress: { type: 'string' },
+                            nearestLandmark: { type: 'string' },
                           },
                         },
-                        rating: { type: 'number', description: 'Engineer rating (0-5)' },
-                        completedJobs: { type: 'number', description: 'Number of completed jobs' },
+                        bankDetails: {
+                          type: 'object',
+                          properties: {
+                            accountName: { type: 'string' },
+                            bankName: { type: 'string' },
+                            accountNumber: { type: 'string' },
+                            verified: { type: 'boolean' },
+                          },
+                        },
+                        guarantor: {
+                          type: 'object',
+                          properties: {
+                            name: { type: 'string', example: 'John Doe' },
+                            phone: { type: 'string', example: '+2348012345678' },
+                            email: { type: 'string', example: 'guarantor@example.com' },
+                            relationship: { type: 'string', example: 'Friend' },
+                            placeOfWork: { type: 'string', example: 'ABC Company' },
+                          },
+                        },
+                        user: {
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string' },
+                            name: { type: 'string' },
+                            email: { type: 'string' },
+                            phone: { type: 'string' },
+                          },
+                        },
                         createdAt: { type: 'string', format: 'date-time' },
-                        updatedAt: { type: 'string', format: 'date-time' },
                       },
                     },
                   },
@@ -81,90 +389,58 @@ export const engineerPaths = {
         },
         '401': {
           description: 'Unauthorized',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
-                },
-              },
-            },
-          },
         },
         '403': {
           description: 'Forbidden - Admin access required',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Forbidden - Admin access required' },
-                },
-              },
-            },
-          },
         },
       },
     },
-    post: {
-      summary: 'Create a new engineer',
-      tags: ['Admin - Engineer Management'],
+  },
+  '/api/admin/engineers/{engineerId}/approve': {
+    put: {
+      summary: 'Approve engineer verification (Admin)',
+      tags: ['Admin - Engineer Verification'],
       security: [{ bearerAuth: [] }],
+      parameters: [
+        {
+          name: 'engineerId',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+          description: 'Engineer ID',
+        },
+      ],
       requestBody: {
-        required: true,
+        required: false,
         content: {
           'application/json': {
             schema: {
               type: 'object',
-              required: ['name', 'email', 'phone'],
               properties: {
-                name: { type: 'string' },
-                email: { type: 'string', format: 'email' },
-                phone: { type: 'string' },
-                assignedServices: {
-                  type: 'array',
-                  items: { type: 'string' },
-                  description: 'Array of service IDs',
+                note: {
+                  type: 'string',
+                  description: 'Optional approval note',
+                  example: 'Your registration has been approved. Welcome aboard!'
                 },
-                image: { type: 'string', description: 'Profile image URL' },
               },
             },
           },
         },
       },
       responses: {
-        '201': {
-          description: 'Engineer created successfully',
+        '200': {
+          description: 'Engineer approved successfully',
           content: {
             'application/json': {
               schema: {
                 type: 'object',
                 properties: {
                   success: { type: 'boolean', example: true },
-                  message: { type: 'string', example: 'Engineer created successfully' },
                   data: {
                     type: 'object',
                     properties: {
-                      engineer: {
-                        type: 'object',
-                        properties: {
-                          id: { type: 'string' },
-                          name: { type: 'string' },
-                          email: { type: 'string' },
-                          phone: { type: 'string' },
-                          assignedServices: {
-                            type: 'array',
-                            items: { type: 'string' },
-                          },
-                          image: { type: 'string' },
-                          isActive: { type: 'boolean' },
-                          createdAt: { type: 'string', format: 'date-time' },
-                          updatedAt: { type: 'string', format: 'date-time' },
-                        },
-                      },
+                      message: { type: 'string', example: 'Engineer approved successfully' },
+                      engineerId: { type: 'string' },
                     },
                   },
                 },
@@ -173,182 +449,32 @@ export const engineerPaths = {
           },
         },
         '400': {
-          description: 'Invalid input',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Name, email, and phone are required' },
-                },
-              },
-            },
-          },
+          description: 'Bad request - Engineer already processed',
         },
         '404': {
-          description: 'One or more assigned services not found',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'One or more assigned services not found' },
-                },
-              },
-            },
-          },
-        },
-        '409': {
-          description: 'Engineer with this email already exists',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Engineer with this email already exists' },
-                },
-              },
-            },
-          },
+          description: 'Engineer not found',
         },
         '401': {
           description: 'Unauthorized',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
-                },
-              },
-            },
-          },
         },
         '403': {
           description: 'Forbidden - Admin access required',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Forbidden - Admin access required' },
-                },
-              },
-            },
-          },
         },
       },
     },
   },
-  '/api/admin/engineers/{id}': {
-    get: {
-      summary: 'Get engineer by ID',
-      tags: ['Admin - Engineer Management'],
-      security: [{ bearerAuth: [] }],
-      parameters: [
-        {
-          name: 'id',
-          in: 'path',
-          required: true,
-          schema: { type: 'string' },
-        },
-      ],
-      responses: {
-        '200': {
-          description: 'Engineer details',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: true },
-                  data: {
-                    type: 'object',
-                    properties: {
-                      engineer: {
-                        type: 'object',
-                        properties: {
-                          id: { type: 'string' },
-                          name: { type: 'string' },
-                          email: { type: 'string' },
-                          phone: { type: 'string' },
-                          assignedServices: {
-                            type: 'array',
-                            items: { type: 'string' },
-                            description: 'Array of service IDs',
-                          },
-                          image: { type: 'string' },
-                          isActive: { type: 'boolean' },
-                          createdAt: { type: 'string', format: 'date-time' },
-                          updatedAt: { type: 'string', format: 'date-time' },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-        '401': {
-          description: 'Unauthorized',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
-                },
-              },
-            },
-          },
-        },
-        '403': {
-          description: 'Forbidden - Admin access required',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Forbidden - Admin access required' },
-                },
-              },
-            },
-          },
-        },
-        '404': {
-          description: 'Engineer not found',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Engineer not found' },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
+  '/api/admin/engineers/{engineerId}/reject': {
     put: {
-      summary: 'Update engineer',
-      tags: ['Admin - Engineer Management'],
+      summary: 'Reject engineer verification (Admin)',
+      tags: ['Admin - Engineer Verification'],
       security: [{ bearerAuth: [] }],
       parameters: [
         {
-          name: 'id',
+          name: 'engineerId',
           in: 'path',
           required: true,
           schema: { type: 'string' },
+          description: 'Engineer ID',
         },
       ],
       requestBody: {
@@ -357,16 +483,13 @@ export const engineerPaths = {
           'application/json': {
             schema: {
               type: 'object',
+              required: ['note'],
               properties: {
-                name: { type: 'string' },
-                email: { type: 'string', format: 'email' },
-                phone: { type: 'string' },
-                assignedServices: {
-                  type: 'array',
-                  items: { type: 'string' },
+                note: {
+                  type: 'string',
+                  description: 'Required rejection note explaining why the registration was rejected',
+                  example: 'Incomplete documentation. Please resubmit with valid ID proof.'
                 },
-                image: { type: 'string' },
-                isActive: { type: 'boolean' },
               },
             },
           },
@@ -374,34 +497,19 @@ export const engineerPaths = {
       },
       responses: {
         '200': {
-          description: 'Engineer updated successfully',
+          description: 'Engineer rejected successfully',
           content: {
             'application/json': {
               schema: {
                 type: 'object',
                 properties: {
                   success: { type: 'boolean', example: true },
-                  message: { type: 'string', example: 'Engineer updated successfully' },
                   data: {
                     type: 'object',
                     properties: {
-                      engineer: {
-                        type: 'object',
-                        properties: {
-                          id: { type: 'string' },
-                          name: { type: 'string' },
-                          email: { type: 'string' },
-                          phone: { type: 'string' },
-                          assignedServices: {
-                            type: 'array',
-                            items: { type: 'string' },
-                          },
-                          image: { type: 'string' },
-                          isActive: { type: 'boolean' },
-                          createdAt: { type: 'string', format: 'date-time' },
-                          updatedAt: { type: 'string', format: 'date-time' },
-                        },
-                      },
+                      message: { type: 'string', example: 'Engineer registration rejected' },
+                      engineerId: { type: 'string' },
+                      note: { type: 'string' },
                     },
                   },
                 },
@@ -409,138 +517,17 @@ export const engineerPaths = {
             },
           },
         },
-        '404': {
-          description: 'Engineer or service not found',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { 
-                    type: 'string', 
-                    oneOf: [
-                      { example: 'Engineer not found' },
-                      { example: 'One or more assigned services not found' }
-                    ]
-                  },
-                },
-              },
-            },
-          },
-        },
-        '409': {
-          description: 'Engineer with this email already exists',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Engineer with this email already exists' },
-                },
-              },
-            },
-          },
-        },
-        '401': {
-          description: 'Unauthorized',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
-                },
-              },
-            },
-          },
-        },
-        '403': {
-          description: 'Forbidden - Admin access required',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Forbidden - Admin access required' },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-    delete: {
-      summary: 'Soft delete engineer',
-      tags: ['Admin - Engineer Management'],
-      security: [{ bearerAuth: [] }],
-      parameters: [
-        {
-          name: 'id',
-          in: 'path',
-          required: true,
-          schema: { type: 'string' },
-        },
-      ],
-      responses: {
-        '200': {
-          description: 'Engineer deleted successfully (soft delete)',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: true },
-                  message: { type: 'string', example: 'Engineer deleted successfully' },
-                },
-              },
-            },
-          },
+        '400': {
+          description: 'Bad request - Missing note or engineer already processed',
         },
         '404': {
           description: 'Engineer not found',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Engineer not found' },
-                },
-              },
-            },
-          },
         },
         '401': {
           description: 'Unauthorized',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Unauthorized - Please sign in' },
-                },
-              },
-            },
-          },
         },
         '403': {
           description: 'Forbidden - Admin access required',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  success: { type: 'boolean', example: false },
-                  error: { type: 'string', example: 'Forbidden - Admin access required' },
-                },
-              },
-            },
-          },
         },
       },
     },
