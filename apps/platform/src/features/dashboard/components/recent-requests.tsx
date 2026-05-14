@@ -1,6 +1,8 @@
 'use client'
 
 import React from 'react'
+import Link from 'next/link'
+import { HiOutlinePlus } from 'react-icons/hi'
 import { BookingRequestCard } from './booking-request-card'
 import { useUserBookings, useUserProfile } from '@/hooks/api-hooks'
 import { Skeleton } from "@sortednow/ui"
@@ -29,15 +31,21 @@ export const RecentRequests = () => {
       <h3 className="text-slate-900 text-sm font-semibold font-['Inter'] leading-5">Recent Request</h3>
       
       <div className="self-stretch inline-flex justify-center items-center gap-5 flex-wrap content-center">
-        {requests?.length === 0 && (
-          <div className="w-full p-8 text-center text-zinc-500 bg-white rounded-2xl border border-dashed border-zinc-200">
-            No recent requests found.
+        <Link href="/?book=true" className="block group">
+          <div className="w-full md:w-96 h-full min-h-40 p-3 bg-white rounded-2xl border-2 border-dashed border-zinc-200 flex flex-col items-center justify-center gap-3 transition-all hover:border-blue-300 hover:bg-blue-50/30 cursor-pointer">
+            <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
+              <HiOutlinePlus className="w-6 h-6 text-blue-700" />
+            </div>
+            <div className="flex flex-col items-center gap-1 text-center">
+              <span className="text-neutral-700 text-sm font-semibold font-inter">Book a Service</span>
+              <span className="text-zinc-400 text-xs font-normal font-inter">Find and hire a verified professional</span>
+            </div>
           </div>
-        )}
+        </Link>
         {requests?.map((request: any) => (
-          <BookingRequestCard 
-            key={request.id} 
-            booking={request} 
+          <BookingRequestCard
+            key={request.id}
+            booking={request}
             isWorker={isWorker}
           />
         ))}
