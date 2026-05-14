@@ -116,10 +116,16 @@ export class EngineerAdminController {
             }
 
             if (engineer.verificationStatus !== 'pending') {
+                // If already approved but isVerified is false (stale record), fix it
+                if (engineer.verificationStatus === 'approved' && !engineer.isVerified) {
+                    await engineersCollection.updateOne(
+                        { id: engineerId },
+                        { $set: { isVerified: true, isActive: true, updatedAt: new Date() } }
+                    );
+                    return ResponseHelper.ok(c, { message: 'Engineer verification status corrected', engineerId });
+                }
                 return ResponseHelper.badRequest(c, `Engineer is already ${engineer.verificationStatus}`);
             }
-
-            // Check if guarantor has been verified
             if (!engineer.guarantorVerification || !engineer.guarantorVerification.verified) {
                 return ResponseHelper.badRequest(
                     c,
