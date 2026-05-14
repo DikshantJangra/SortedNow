@@ -2,6 +2,7 @@ import { Context } from 'hono';
 import { getAuth } from './auth/better-auth.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
+import { getDB } from '../db/index.js';
 
 export class UserController {
   // Get all users with pagination
@@ -22,11 +23,25 @@ export class UserController {
         },
       });
 
+      // Enrich worker users with their engineer profile
+      const db = await getDB();
+      const engineersCollection = db.collection('engineers');
+
+      const enrichedUsers = await Promise.all(
+        result.users.map(async (user: any) => {
+          if (user.role === 'worker' || user.role === 'engineer') {
+            const engineerProfile = await engineersCollection.findOne({ userId: user.id });
+            return { ...user, engineerProfile: engineerProfile || null };
+          }
+          return user;
+        })
+      );
+
       logger.info({ page, limit }, 'Fetched users via Better Auth admin API');
 
       return ResponseHelper.paginated(
         c,
-        result.users,
+        enrichedUsers,
         {
           page,
           limit,
@@ -44,7 +59,7 @@ export class UserController {
   static async getUserById(c: Context) {
     try {
       const id = c.req.param('id');
-      
+
       if (!id) {
         return ResponseHelper.badRequest(c, 'User ID is required');
       }
@@ -146,7 +161,7 @@ export class UserController {
   static async updatePassword(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -190,7 +205,7 @@ export class UserController {
   static async getProfile(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -213,7 +228,7 @@ export class UserController {
       const { getDB } = await import('../db/index.js');
       const db = await getDB();
       const engineersCollection = db.collection('engineers');
-      
+
       const engineerProfile = await engineersCollection.findOne({ userId: user.id });
 
       logger.info({ userId: user.id, hasEngineerProfile: !!engineerProfile }, 'Fetched user profile');
@@ -232,7 +247,7 @@ export class UserController {
   static async updateProfile(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -287,7 +302,7 @@ export class UserController {
   static async getBioAndAddress(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -307,7 +322,7 @@ export class UserController {
   static async updateBioAndAddress(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
