@@ -1,9 +1,9 @@
 export function getGuarantorVerificationEmailTemplate(
-    engineerName: string,
-    guarantorName: string,
-    verificationLink: string
+  engineerName: string,
+  guarantorName: string,
+  verificationLink: string
 ): string {
-    return `
+  return `
 <!DOCTYPE html>
 <html>
 <head>
@@ -45,10 +45,10 @@ export function getGuarantorVerificationEmailTemplate(
 }
 
 export function getEngineerActivationEmailTemplate(
-    engineerName: string,
-    adminNote: string
+  engineerName: string,
+  adminNote: string
 ): string {
-    return `
+  return `
 <!DOCTYPE html>
 <html>
 <head>
@@ -80,7 +80,7 @@ export function getEngineerActivationEmailTemplate(
     </ul>
     
     <div style="text-align: center; margin: 30px 0;">
-      <a href="${process.env.FRONTEND_URL || 'https://sortednow.com'}/engineer/dashboard" 
+      <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/engineer/dashboard" 
          style="background-color: #28a745; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">
         Go to Dashboard
       </a>

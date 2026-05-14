@@ -30,7 +30,7 @@ export class GuarantorController {
             });
 
             // Send verification email
-            const verificationLink = `${process.env.FRONTEND_URL || 'https://sortednow.com'}/guarantor/verify/${verificationToken}`;
+            const verificationLink = `${process.env.API_URL || 'http://localhost:3000'}/api/guarantor/verify/${verificationToken}`;
             const emailTemplate = getGuarantorVerificationEmailTemplate(engineerName, guarantorName, verificationLink);
 
             await sendEmail({
