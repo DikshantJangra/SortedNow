@@ -46,7 +46,16 @@ export async function sessionMiddleware(c: Context, next: Next) {
 
           if (!isExpired) {
             // Get user by userId (Better Auth uses string 'id', not MongoDB '_id')
-            const user = await usersCollection.findOne({ id: sessionRecord.userId });
+            let user = await usersCollection.findOne({ id: sessionRecord.userId });
+            if (!user && sessionRecord.userId) {
+              // Try finding by _id for legacy users
+              try {
+                const { ObjectId } = await import('mongodb');
+                user = await usersCollection.findOne({ _id: new ObjectId(sessionRecord.userId) });
+              } catch (e) {
+                // Ignore error if it's not a valid ObjectId
+              }
+            }
 
             logger.info({
               userId: sessionRecord.userId,
