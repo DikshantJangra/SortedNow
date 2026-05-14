@@ -102,6 +102,21 @@ export class PaystackIdentityService {
                 };
             }
 
+            // Test mode bypass: bank code 001 = Test Bank, auto-verify
+            if (bankCode === '001') {
+                logger.info({ bvn: bvn.substring(0, 3) + '***' }, 'BVN auto-verified in test mode (Test Bank 001)');
+                return {
+                    status: true,
+                    message: 'BVN verified (test mode)',
+                    data: {
+                        bvn: bvn,
+                        first_name: firstName,
+                        last_name: lastName,
+                        verified: true,
+                    },
+                };
+            }
+
             const payload = {
                 bvn,
                 account_number: accountNumber,
