@@ -168,7 +168,7 @@ export class BookingController {
           phone: user.phone,
         },
         status: 'pending',
-        totalPrice: service.price,
+        totalPrice: 0, // Initial price is 0, will be updated after quotation/engineer selection
         emergencyFee: priority === 'emergency' ? EMERGENCY_FEE : 0,
         emergencyFeePaid: priority === 'emergency',
         createdAt: new Date(),
@@ -378,6 +378,7 @@ export class BookingController {
 
       const db = await getDB();
       const bookingsCollection = db.collection('bookings');
+      const usersCollection = db.collection('user'); // Declare usersCollection here
 
       const filter: any = {};
       if (status) filter.status = status;
@@ -395,20 +396,12 @@ export class BookingController {
       ]);
 
       // Populate service and engineer details
-      const servicesCollection = db.collection('services');
-      const engineersCollection = db.collection('engineers');
-
       for (const booking of bookings) {
-        const service = await servicesCollection.findOne({ id: booking.serviceId });
-        booking.service = service;
-
-        if (booking.engineerIds?.length > 0) {
-          const engineers = await engineersCollection
-            .find({ id: { $in: booking.engineerIds } })
-            .toArray();
-          booking.engineers = engineers;
-        } else {
-          booking.engineers = [];
+        await BookingController.populateBookingDetails(booking, db);
+        // Additionally populate customer details for admin view
+        if (booking.customerId) {
+          const customer = await usersCollection.findOne({ id: booking.customerId });
+          booking.customer = customer;
         }
       }
 
@@ -430,6 +423,74 @@ export class BookingController {
     }
   }
 
+  // Get booking by ID for a specific user (authenticated users)
+  static async getUserBookingById(c: Context) {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+
+      const bookingId = c.req.param('id');
+      const db = await getDB();
+      const bookingsCollection = db.collection('bookings');
+
+      const booking = await bookingsCollection.findOne({ id: bookingId, customerId: user.id });
+
+      if (!booking) {
+        return ResponseHelper.notFound(c, 'Booking not found for this user');
+      }
+
+      // Populate service and engineer details (reusing logic from getBookingById)
+      await BookingController.populateBookingDetails(booking, db);
+
+      logger.info({ bookingId, customerId: user.id }, 'Fetched user booking by ID');
+
+      return ResponseHelper.ok(c, { booking });
+    } catch (error) {
+      logger.error({ error, bookingId: c.req.param('id'), customerId: c.get('user')?.id }, 'Error fetching user booking by ID');
+      return ResponseHelper.serverError(c, 'Failed to fetch booking');
+    }
+  }
+
+  // Helper to populate service and engineer details
+  private static async populateBookingDetails(booking: any, db: any) {
+    const servicesCollection = db.collection('services');
+    const engineersCollection = db.collection('engineers');
+
+    // Populate service details
+    if (booking.serviceId) {
+      const service = await servicesCollection.findOne({ id: booking.serviceId });
+      booking.service = service;
+    }
+
+    // Populate engineer details if engineerId is present
+    if (booking.engineerId) {
+      const engineer = await engineersCollection.findOne({ id: booking.engineerId });
+      if (engineer) {
+        booking.engineer = engineer;
+      } else {
+        booking.engineer = null; // Explicitly set to null if engineer not found
+      }
+    } else {
+      booking.engineer = null; // No engineer assigned
+    }
+    
+    // Handle engineerIds for backward compatibility or cases where multiple engineers could be assigned
+    // For now, prioritize single engineerId if available for display purposes
+    if (booking.engineerIds?.length > 0 && !booking.engineer) {
+      const engineers = await engineersCollection
+        .find({ id: { $in: booking.engineerIds } })
+        .toArray();
+      booking.engineers = engineers; // Keep engineers array for potential future use
+      if (engineers.length > 0) {
+        booking.engineer = engineers[0]; // Assign the first engineer for display
+      }
+    } else if (!booking.engineerIds) {
+      booking.engineers = [];
+    }
+  }
+
   // Get booking by ID (admin only)
   static async getBookingById(c: Context) {
     try {
@@ -444,28 +505,13 @@ export class BookingController {
       }
 
       // Populate service and engineer details
-      const servicesCollection = db.collection('services');
-      const engineersCollection = db.collection('engineers');
-
-      if (booking.serviceId) {
-        const service = await servicesCollection.findOne({ id: booking.serviceId });
-        booking.service = service;
-      }
-
-      if (booking.engineerIds?.length > 0) {
-        const engineers = await engineersCollection
-          .find({ id: { $in: booking.engineerIds } })
-          .toArray();
-        booking.engineers = engineers;
-      } else {
-        booking.engineers = [];
-      }
+      await BookingController.populateBookingDetails(booking, db);
 
       logger.info({ bookingId }, 'Fetched booking by ID');
 
       return ResponseHelper.ok(c, { booking });
     } catch (error) {
-      logger.error({ error }, 'Error fetching booking');
+      logger.error({ error, bookingId: c.req.param('id') }, 'Error fetching booking');
       return ResponseHelper.serverError(c, 'Failed to fetch booking');
     }
   }
