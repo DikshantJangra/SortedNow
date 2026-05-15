@@ -55,8 +55,8 @@ apiRoutes.get('/bookings', authMiddleware, BookingController.getUserBookings);
 apiRoutes.put('/bookings/:id/select-engineer', authMiddleware, BookingController.selectEngineer);
 apiRoutes.put('/bookings/:id/accept', authMiddleware, BookingController.acceptBooking);
 apiRoutes.put('/bookings/:id/reject', authMiddleware, BookingController.rejectBooking);
-apiRoutes.post('/bookings/:id/review', authMiddleware, BookingController.createReview);
-apiRoutes.put('/bookings/:id/cancel', authMiddleware, BookingController.cancelBooking);
+apiRoutes.get('/bookings/:id/cancel', authMiddleware, BookingController.cancelBooking);
+apiRoutes.get('/bookings/:id', authMiddleware, BookingController.getUserBookingById);
 
 // Engineer verification routes (authenticated users only)
 apiRoutes.post('/engineer/complete-profile', authMiddleware, EngineerVerificationController.completeProfile);
