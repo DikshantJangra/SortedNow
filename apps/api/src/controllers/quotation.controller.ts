@@ -183,7 +183,7 @@ export class QuotationController {
       const quotation = await quotationsCollection.findOne({ bookingId });
 
       if (!quotation) {
-        return ResponseHelper.notFound(c, 'Quotation not found');
+        return ResponseHelper.ok(c, { quotation: null }, 'No quotation found for this booking');
       }
 
       logger.info({ quotationId: quotation.id, bookingId, userId: user.id }, 'Fetched quotation');
