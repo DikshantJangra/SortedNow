@@ -73,6 +73,42 @@ export class BookingController {
         return ResponseHelper.notFound(c, 'Service not found or inactive');
       }
 
+      // Check monthly booking limit for standard bookings
+      if (priority === 'standard') {
+        const { SUBSCRIPTION_PLANS } = await import('./subscription.controller.js');
+        const subscriptionsCollection = db.collection('subscriptions');
+        const subscription = await subscriptionsCollection.findOne({
+          userId: user.id,
+          status: { $in: ['active', 'past_due'] },
+        });
+
+        if (!subscription) {
+          return ResponseHelper.badRequest(c, 'Active subscription required for standard bookings');
+        }
+
+        const plan = SUBSCRIPTION_PLANS[subscription.planId as keyof typeof SUBSCRIPTION_PLANS];
+        if (plan && plan.monthlyBookingLimit !== -1) {
+          // Count bookings this month
+          const startOfMonth = new Date();
+          startOfMonth.setDate(1);
+          startOfMonth.setHours(0, 0, 0, 0);
+
+          const monthlyCount = await bookingsCollection.countDocuments({
+            customerId: user.id,
+            priority: 'standard',
+            status: { $nin: ['cancelled'] },
+            createdAt: { $gte: startOfMonth },
+          });
+
+          if (monthlyCount >= plan.monthlyBookingLimit) {
+            return ResponseHelper.badRequest(
+              c,
+              `You have reached your ${plan.name} plan limit of ${plan.monthlyBookingLimit} booking${plan.monthlyBookingLimit > 1 ? 's' : ''} per month. Upgrade your plan for more bookings.`
+            );
+          }
+        }
+      }
+
       // Check for emergency booking fee
       const EMERGENCY_FEE = 10000; // ₦10,000
       // const PLATFORM_FEE_PERCENTAGE = 0.20; // 20%
