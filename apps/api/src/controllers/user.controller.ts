@@ -377,19 +377,28 @@ export class UserController {
       const body = await c.req.json();
       const { bio, homeAddress } = body;
 
-      // Check if at least one field is provided
-      if (bio === undefined && homeAddress === undefined) {
-        return ResponseHelper.badRequest(c, 'At least one field (bio or homeAddress) is required');
+      const updateFields: any = {};
+
+      // Only add fields to updateFields if they are explicitly present in the request body
+      // This allows setting fields to null or empty string to clear them.
+      if ('bio' in body) {
+        updateFields.bio = bio;
+      }
+      if ('homeAddress' in body) {
+        updateFields.homeAddress = homeAddress;
+      }
+
+      // Check if there are any fields to update after processing the body
+      if (Object.keys(updateFields).length === 0) {
+        return ResponseHelper.badRequest(c, 'No valid fields provided for update (bio or homeAddress)');
       }
 
       const auth = await getAuth();
 
       const updateData: any = {
         id: user.id,
+        ...updateFields, // Spread the fields to be updated
       };
-
-      if (bio !== undefined) updateData.bio = bio;
-      if (homeAddress !== undefined) updateData.homeAddress = homeAddress;
 
       // Use Better Auth admin API to update user bio and address
       await auth.api.updateUser({
@@ -397,11 +406,11 @@ export class UserController {
         body: updateData,
       });
 
-      logger.info({ userId: user.id, updates: Object.keys(updateData) }, 'Bio and address updated successfully');
+      logger.info({ userId: user.id, updates: Object.keys(updateFields) }, 'Bio and address updated successfully');
 
       return ResponseHelper.ok(c, {
-        bio: bio !== undefined ? bio : user.bio || '',
-        homeAddress: homeAddress !== undefined ? homeAddress : user.homeAddress || null,
+        bio: 'bio' in body ? bio : user.bio || '',
+        homeAddress: 'homeAddress' in body ? homeAddress : user.homeAddress || null,
       }, 'Bio and address updated successfully');
     } catch (error: any) {
       logger.error({ error }, 'Error updating bio and address');
