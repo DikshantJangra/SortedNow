@@ -447,10 +447,12 @@ export class BookingController {
       const servicesCollection = db.collection('services');
       const engineersCollection = db.collection('engineers');
 
-      const service = await servicesCollection.findOne({ id: booking.serviceId });
-      booking.service = service;
+      if (booking.serviceId) {
+        const service = await servicesCollection.findOne({ id: booking.serviceId });
+        booking.service = service;
+      }
 
-      if (booking.engineerIds.length > 0) {
+      if (booking.engineerIds?.length > 0) {
         const engineers = await engineersCollection
           .find({ id: { $in: booking.engineerIds } })
           .toArray();
