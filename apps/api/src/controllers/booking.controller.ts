@@ -708,40 +708,62 @@ export class BookingController {
         return ResponseHelper.notFound(c, 'Booking not found');
       }
 
-      const userLatitude = booking.location.latitude || 0;
-      const userLongitude = booking.location.longitude || 0;
-
-      if (!userLatitude || !userLongitude) {
-        return ResponseHelper.badRequest(c, 'Booking must have GPS coordinates');
-      }
+      const userLatitude = booking.location?.latitude || 0;
+      const userLongitude = booking.location?.longitude || 0;
+      const hasGPS = !!(userLatitude && userLongitude);
 
       // Find online engineers who have this service assigned
-      const engineers = await engineersCollection
-        .find({
-          isOnline: true,
-          isActive: true,
-          assignedServices: { $in: [booking.serviceId] },
-          'location.latitude': { $ne: null },
-          'location.longitude': { $ne: null },
-        })
-        .toArray();
+      // First get the service to find its categoryId
+      const servicesCollection = db.collection('services');
+      const categoriesCollection = db.collection('categories');
+      const service = await servicesCollection.findOne({ id: booking.serviceId });
+      const categoryId = service?.categoryId;
 
-      // Calculate distance and get reviews for each engineer
+      // Find engineers assigned to this service OR this category
+      const engineerQuery: any = {
+        isOnline: true,
+        isActive: true,
+        verificationStatus: 'approved',
+      };
+
+      if (hasGPS) {
+        engineerQuery['location.latitude'] = { $ne: null };
+        engineerQuery['location.longitude'] = { $ne: null };
+      }
+
+      const allEngineers = await engineersCollection.find(engineerQuery).toArray();
+
+      // Filter by category match
+      const engineers = allEngineers.filter((eng: any) => {
+        const services = eng.assignedServices || []
+        const cats = eng.assignedCategories || []
+        return services.includes(booking.serviceId) || (categoryId && cats.includes(categoryId))
+      })
+
+      const MAX_DISTANCE_KM = 10;
+
+      // Calculate distance, get reviews, resolve category name
       const engineersWithDetails = await Promise.all(
         engineers.map(async (engineer: any) => {
-          const distance = calculateDistance(
-            userLatitude,
-            userLongitude,
-            engineer.location.latitude,
-            engineer.location.longitude
-          );
+          const distance = hasGPS && engineer.location?.latitude && engineer.location?.longitude
+            ? calculateDistance(userLatitude, userLongitude, engineer.location.latitude, engineer.location.longitude)
+            : null;
 
-          // Get reviews for this engineer
+          // Filter by distance
+          if (hasGPS && distance !== null && distance > MAX_DISTANCE_KM) return null;
+
           const reviews = await reviewsCollection
             .find({ engineerId: engineer.id })
             .sort({ createdAt: -1 })
-            .limit(5) // Get last 5 reviews
+            .limit(10)
             .toArray();
+
+          // Resolve category name
+          let categoryName = engineer.categoryName || null;
+          if (!categoryName && engineer.categoryId) {
+            const cat = await categoriesCollection.findOne({ id: engineer.categoryId });
+            categoryName = cat?.name || null;
+          }
 
           return {
             id: engineer.id,
@@ -749,10 +771,12 @@ export class BookingController {
             image: engineer.image,
             rating: engineer.rating || 0,
             completedJobs: engineer.completedJobs || 0,
-            distance: parseFloat(distance.toFixed(2)), // in km
+            categoryName,
+            specialty: engineer.specialty || categoryName,
+            distance: distance !== null ? parseFloat(distance.toFixed(2)) : null,
             location: {
-              latitude: engineer.location.latitude,
-              longitude: engineer.location.longitude,
+              latitude: engineer.location?.latitude,
+              longitude: engineer.location?.longitude,
             },
             reviews: reviews.map((review: any) => ({
               id: review.id,
@@ -766,19 +790,26 @@ export class BookingController {
         })
       );
 
-      // Sort by distance (closest first)
-      engineersWithDetails.sort((a, b) => a.distance - b.distance);
+      // Remove nulls (filtered by distance) and sort closest first
+      const filtered = engineersWithDetails
+        .filter(Boolean)
+        .sort((a: any, b: any) => {
+          if (a.distance === null) return 1;
+          if (b.distance === null) return -1;
+          return a.distance - b.distance;
+        });
 
       logger.info({
         bookingId,
         serviceId: booking.serviceId,
+        categoryId,
         userLocation: { latitude: userLatitude, longitude: userLongitude },
-        engineersFound: engineersWithDetails.length
+        engineersFound: filtered.length
       }, 'Fetched available engineers');
 
       return ResponseHelper.ok(c, {
-        engineers: engineersWithDetails,
-        count: engineersWithDetails.length
+        engineers: filtered,
+        count: filtered.length
       });
     } catch (error) {
       logger.error({ error }, 'Error fetching available engineers');
