@@ -65,7 +65,7 @@ export class ComplaintController {
       await NotificationController.notifyAdmins({
         type: 'disputeEscalation',
         title: 'New Complaint Submitted',
-        message: `A new complaint has been submitted: "${newComplaint.title || 'No title'}".`,
+        message: `A new complaint has been submitted: "${(newComplaint as any).title || (newComplaint as any).subject || 'No title'}".`,
         relatedId: newComplaint.id,
         relatedType: 'complaint',
         actionUrl: `/complaints/${newComplaint.id}`,

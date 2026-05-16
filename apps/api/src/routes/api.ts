@@ -18,6 +18,7 @@ import { SubscriptionController } from '../controllers/subscription.controller.j
 import { authMiddleware } from '../middleware/auth.js';
 import { sendEmail } from '../lib/email/brevo.js';
 import { logger } from '../lib/logger.js';
+import { ResponseHelper } from '../lib/response.js';
 
 type Variables = {
   user: any | null;
