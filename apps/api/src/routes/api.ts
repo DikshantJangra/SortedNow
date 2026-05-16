@@ -87,6 +87,7 @@ apiRoutes.get('/wallet/banks', WalletController.getBanks); // Public - get list 
 apiRoutes.post('/wallet/bank-account', authMiddleware, WalletController.addBankAccount);
 apiRoutes.get('/wallet/bank-account', authMiddleware, WalletController.getBankAccount);
 apiRoutes.put('/wallet/bank-account', authMiddleware, WalletController.updateBankAccount);
+apiRoutes.delete('/wallet/bank-account', authMiddleware, WalletController.removeBankAccount);
 
 // Role-based wallet routes
 apiRoutes.post('/wallet/withdraw', authMiddleware, WalletController.withdrawFunds); // Engineers only

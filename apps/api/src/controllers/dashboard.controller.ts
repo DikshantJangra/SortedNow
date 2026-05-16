@@ -13,11 +13,7 @@ export class DashboardController {
         return ResponseHelper.unauthorized(c);
       }
 
-      // Check if user is an engineer
-      if (user.role !== 'Work as a Professional') {
-        return ResponseHelper.forbidden(c, 'Only engineers can access this dashboard');
-      }
-
+      // Check if user is an engineer - accept any non-admin role that has an engineer profile
       const db = await getDB();
       const engineersCollection = db.collection('engineers');
       const bookingsCollection = db.collection('bookings');

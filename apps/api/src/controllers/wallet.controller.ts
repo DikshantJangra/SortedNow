@@ -618,6 +618,28 @@ export class WalletController {
   }
 
   // Get list of Nigerian banks
+  static async removeBankAccount(c: Context) {
+    try {
+      const user = c.get('user');
+      if (!user) return ResponseHelper.unauthorized(c);
+
+      const db = await getDB();
+      const wallet = await db.collection('wallets').findOne({ userId: user.id });
+      if (!wallet) return ResponseHelper.notFound(c, 'Wallet not found');
+
+      await db.collection('wallets').updateOne(
+        { userId: user.id },
+        { $set: { bankDetails: null, updatedAt: new Date() } }
+      );
+
+      logger.info({ userId: user.id }, 'Bank account removed');
+      return ResponseHelper.ok(c, null, 'Bank account removed successfully');
+    } catch (error) {
+      logger.error({ error }, 'Error removing bank account');
+      return ResponseHelper.serverError(c, 'Failed to remove bank account');
+    }
+  }
+
   static async getBanks(c: Context) {
     try {
 

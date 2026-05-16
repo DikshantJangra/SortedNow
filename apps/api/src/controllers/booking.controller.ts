@@ -2,6 +2,7 @@ import { Context } from 'hono';
 import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
+import { NotificationController } from './notification.controller.js';
 
 export class BookingController {
   // Create booking (authenticated users)
@@ -866,6 +867,17 @@ export class BookingController {
 
       logger.info({ bookingId, engineerId, chatId: newChat.id }, 'Engineer selected, chat created with initial message');
 
+      // Notify engineer of new booking request
+      await NotificationController.createNotification({
+        userId: engineerId,
+        type: 'booking_request',
+        title: 'New Booking Request',
+        message: `You have a new booking request for ${booking.service?.name || 'a service'} in ${booking.location?.city || 'your area'}.`,
+        relatedId: bookingId,
+        relatedType: 'booking',
+        actionUrl: `/bookings/${bookingId}`,
+      });
+
       return ResponseHelper.ok(c, {
         booking: updatedBooking,
         chat: newChat
@@ -994,6 +1006,17 @@ export class BookingController {
 
       logger.info({ bookingId, engineerId: engineer.id, chatId: newChat.id }, 'Booking accepted by engineer, chat created');
 
+      // Notify customer that engineer accepted
+      await NotificationController.createNotification({
+        userId: booking.customerId,
+        type: 'booking_accepted',
+        title: 'Pro Partner Accepted Your Booking',
+        message: `${engineer.name} has accepted your booking and is on the way.`,
+        relatedId: bookingId,
+        relatedType: 'booking',
+        actionUrl: `/bookings/${bookingId}`,
+      });
+
       return ResponseHelper.ok(c, {
         booking: updatedBooking,
         chat: newChat
@@ -1058,6 +1081,17 @@ export class BookingController {
       const updatedBooking = await bookingsCollection.findOne({ id: bookingId });
 
       logger.info({ bookingId, engineerId: engineer.id, reason }, 'Booking rejected by engineer');
+
+      // Notify customer that engineer rejected
+      await NotificationController.createNotification({
+        userId: booking.customerId,
+        type: 'booking_rejected',
+        title: 'Pro Partner Declined Your Booking',
+        message: `Your booking was declined. Please select another Pro Partner.`,
+        relatedId: bookingId,
+        relatedType: 'booking',
+        actionUrl: `/bookings/${bookingId}`,
+      });
 
       return ResponseHelper.ok(c, {
         booking: updatedBooking

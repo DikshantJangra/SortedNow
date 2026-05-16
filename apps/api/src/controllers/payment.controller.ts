@@ -2,6 +2,7 @@ import { Context } from 'hono';
 import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
+import { NotificationController } from './notification.controller.js';
 
 export class PaymentController {
   // Pay for booking from wallet (customer only)
@@ -141,6 +142,29 @@ export class PaymentController {
         'Payment completed - funds held in escrow'
       );
 
+      // Notify customer payment success
+      await NotificationController.createNotification({
+        userId: user.id,
+        type: 'payment',
+        title: 'Payment Successful',
+        message: `Your payment of ₦${totalCost.toLocaleString()} has been received and held in escrow.`,
+        relatedId: bookingId,
+        relatedType: 'booking',
+        actionUrl: `/bookings/${bookingId}`,
+      });
+      // Notify engineer payment is in escrow
+      if (booking.engineerId) {
+        await NotificationController.createNotification({
+          userId: booking.engineerId,
+          type: 'payment',
+          title: 'Payment Received',
+          message: `Payment of ₦${totalCost.toLocaleString()} is held in escrow for your booking.`,
+          relatedId: bookingId,
+          relatedType: 'booking',
+          actionUrl: `/bookings/${bookingId}`,
+        });
+      }
+
       return ResponseHelper.ok(
         c,
         {
@@ -264,6 +288,19 @@ export class PaymentController {
         'Escrow released - payment distributed'
       );
 
+      // Notify engineer of payout
+      if (booking.engineerId) {
+        await NotificationController.createNotification({
+          userId: booking.engineerId,
+          type: 'payment',
+          title: 'Payment Released',
+          message: `₦${engineerPayout.toLocaleString()} has been credited to your wallet for completing the job.`,
+          relatedId: bookingId,
+          relatedType: 'booking',
+          actionUrl: `/bookings/${bookingId}`,
+        });
+      }
+
       return ResponseHelper.ok(
         c,
         {
@@ -382,6 +419,17 @@ export class PaymentController {
         },
         'Escrow refunded to customer'
       );
+
+      // Notify customer of refund
+      await NotificationController.createNotification({
+        userId: booking.customerId,
+        type: 'refund',
+        title: 'Refund Processed',
+        message: `₦${escrow.amount.toLocaleString()} has been refunded to your wallet.`,
+        relatedId: bookingId,
+        relatedType: 'booking',
+        actionUrl: `/wallet`,
+      });
 
       return ResponseHelper.ok(
         c,
