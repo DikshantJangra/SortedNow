@@ -158,8 +158,17 @@ export class NotificationController {
       let settings: any = await settingsCollection.findOne({ userId: user.id });
 
       if (!settings) {
-        // Create default settings (all false by default)
-        settings = {
+        // Create default settings based on role
+        settings = user.role === 'admin' ? {
+          id: crypto.randomUUID(),
+          userId: user.id,
+          securityAlerts: true,
+          merchantVerification: true,
+          disputeEscalation: true,
+          newLogin: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        } : {
           id: crypto.randomUUID(),
           userId: user.id,
           bookingUpdates: false,
@@ -210,22 +219,36 @@ export class NotificationController {
       // Get existing settings
       let settings: any = await settingsCollection.findOne({ userId: user.id });
 
-      const updateData: any = {
-        updatedAt: new Date(),
-      };
+      const updateData: any = { updatedAt: new Date() };
 
-      // Only update provided fields
-      if (typeof bookingUpdates === 'boolean') updateData.bookingUpdates = bookingUpdates;
-      if (typeof messagesFromProfessionals === 'boolean')
-        updateData.messagesFromProfessionals = messagesFromProfessionals;
-      if (typeof pushNotifications === 'boolean') updateData.pushNotifications = pushNotifications;
-      if (typeof smsAlerts === 'boolean') updateData.smsAlerts = smsAlerts;
-      if (typeof weeklyEmailDigest === 'boolean') updateData.weeklyEmailDigest = weeklyEmailDigest;
-      if (typeof promotionsAndOffers === 'boolean') updateData.promotionsAndOffers = promotionsAndOffers;
+      if (user.role === 'admin') {
+        // Admin-specific fields only
+        const { securityAlerts, merchantVerification, disputeEscalation, newLogin } = body;
+        if (typeof securityAlerts === 'boolean') updateData.securityAlerts = securityAlerts;
+        if (typeof merchantVerification === 'boolean') updateData.merchantVerification = merchantVerification;
+        if (typeof disputeEscalation === 'boolean') updateData.disputeEscalation = disputeEscalation;
+        if (typeof newLogin === 'boolean') updateData.newLogin = newLogin;
+      } else {
+        // User-specific fields only
+        if (typeof bookingUpdates === 'boolean') updateData.bookingUpdates = bookingUpdates;
+        if (typeof messagesFromProfessionals === 'boolean') updateData.messagesFromProfessionals = messagesFromProfessionals;
+        if (typeof pushNotifications === 'boolean') updateData.pushNotifications = pushNotifications;
+        if (typeof smsAlerts === 'boolean') updateData.smsAlerts = smsAlerts;
+        if (typeof weeklyEmailDigest === 'boolean') updateData.weeklyEmailDigest = weeklyEmailDigest;
+        if (typeof promotionsAndOffers === 'boolean') updateData.promotionsAndOffers = promotionsAndOffers;
+      }
 
       if (!settings) {
-        // Create new settings with provided values (defaults to false)
-        const newSettings: any = {
+        const newSettings: any = user.role === 'admin' ? {
+          id: crypto.randomUUID(),
+          userId: user.id,
+          securityAlerts: body.securityAlerts ?? true,
+          merchantVerification: body.merchantVerification ?? true,
+          disputeEscalation: body.disputeEscalation ?? true,
+          newLogin: body.newLogin ?? true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        } : {
           id: crypto.randomUUID(),
           userId: user.id,
           bookingUpdates: bookingUpdates ?? false,
@@ -272,11 +295,11 @@ export class NotificationController {
       const notification = {
         id: crypto.randomUUID(),
         userId: data.userId,
-        type: data.type, // booking_update, message, payment, complaint_response, etc.
+        type: data.type,
         title: data.title,
         message: data.message,
         relatedId: data.relatedId || null,
-        relatedType: data.relatedType || null, // booking, chat, payment, complaint, etc.
+        relatedType: data.relatedType || null,
         actionUrl: data.actionUrl || null,
         isRead: false,
         readAt: null,
@@ -285,13 +308,45 @@ export class NotificationController {
       };
 
       await notificationsCollection.insertOne(notification);
-
       logger.info({ notificationId: notification.id, userId: data.userId }, 'Notification created');
-
       return notification;
     } catch (error) {
       logger.error({ error }, 'Error creating notification');
       throw error;
+    }
+  }
+
+  // Notify all admins — checks each admin's notification settings before sending
+  static async notifyAdmins(data: {
+    type: 'securityAlerts' | 'merchantVerification' | 'disputeEscalation' | 'newLogin' | string;
+    title: string;
+    message: string;
+    relatedId?: string;
+    relatedType?: string;
+    actionUrl?: string;
+  }) {
+    try {
+      const db = await getDB();
+      const usersCollection = db.collection('user');
+      const settingsCollection = db.collection('notification_settings');
+
+      const admins = await usersCollection.find({ role: 'admin' }).toArray();
+
+      await Promise.all(admins.map(async (admin: any) => {
+        // Check admin's notification settings
+        const settings = await settingsCollection.findOne({ userId: admin.id });
+        // If settings exist and the specific type is explicitly false, skip
+        if (settings && settings[data.type] === false) return;
+
+        await NotificationController.createNotification({
+          userId: admin.id,
+          ...data,
+        });
+      }));
+
+      logger.info({ type: data.type, adminCount: admins.length }, 'Admins notified');
+    } catch (error) {
+      logger.error({ error }, 'Error notifying admins');
     }
   }
 }

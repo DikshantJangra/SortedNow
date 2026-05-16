@@ -16,6 +16,8 @@ import { ComplaintController } from '../controllers/complaint.controller.js';
 import { NotificationController } from '../controllers/notification.controller.js';
 import { SubscriptionController } from '../controllers/subscription.controller.js';
 import { authMiddleware } from '../middleware/auth.js';
+import { sendEmail } from '../lib/email/brevo.js';
+import { logger } from '../lib/logger.js';
 
 type Variables = {
   user: any | null;
@@ -122,6 +124,43 @@ apiRoutes.put('/subscriptions/change-plan', authMiddleware, SubscriptionControll
 apiRoutes.put('/subscriptions/cancel', authMiddleware, SubscriptionController.cancelSubscription);
 apiRoutes.put('/subscriptions/auto-renew', authMiddleware, SubscriptionController.toggleAutoRenew);
 apiRoutes.get('/admin/subscriptions', authMiddleware, SubscriptionController.adminGetAll);
+
+// Admin invite route
+apiRoutes.post('/admin/invite', authMiddleware, async (c) => {
+  try {
+    const user = c.get('user');
+    if (user?.role !== 'admin') return ResponseHelper.forbidden(c, 'Admin access required');
+
+    const { email, role = 'Hire a professional', redirectUrl } = await c.req.json();
+    if (!email) return ResponseHelper.badRequest(c, 'Email is required');
+
+    const roleLabel = role === 'Work as a Professional' ? 'Pro Partner' : 'Home Owner';
+    const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:3001').replace(/\/$/, '');
+    const inviteUrl = redirectUrl || `${frontendUrl}/register`;
+
+    await sendEmail({
+      to: email,
+      subject: `You've been invited to join SortedNow as a ${roleLabel}`,
+      html: `
+        <div style="font-family: Inter, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px; background: #fff; border-radius: 16px; border: 1px solid #e4e4e7;">
+          <img src="${frontendUrl}/logo.svg" alt="SortedNow" style="height: 40px; margin-bottom: 24px;" />
+          <h2 style="color: #1d1d1f; font-size: 20px; font-weight: 700; margin-bottom: 8px;">You've been invited to SortedNow</h2>
+          <p style="color: #52525b; font-size: 14px; line-height: 1.6; margin-bottom: 24px;">
+            <strong>${user.name || 'The SortedNow team'}</strong> has invited you to join SortedNow as a <strong>${roleLabel}</strong>.
+          </p>
+          <a href="${inviteUrl}" style="display: inline-block; background: #1d4ed8; color: #fff; font-size: 14px; font-weight: 600; padding: 12px 28px; border-radius: 10px; text-decoration: none;">Accept Invitation</a>
+          <p style="color: #a1a1aa; font-size: 12px; margin-top: 24px;">If you didn't expect this invitation, you can ignore this email.</p>
+        </div>
+      `
+    });
+
+    logger.info({ invitedBy: user.id, email, role }, 'Invite sent');
+    return ResponseHelper.ok(c, null, 'Invitation sent successfully');
+  } catch (error) {
+    logger.error({ error }, 'Error sending invite');
+    return ResponseHelper.serverError(c, 'Failed to send invitation');
+  }
+});
 
 // Complaint routes (authenticated users only)
 apiRoutes.post('/complaints', authMiddleware, ComplaintController.createComplaint);

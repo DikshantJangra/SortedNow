@@ -3,6 +3,7 @@ import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
 import { sendEmail } from '../lib/email/brevo.js';
+import { NotificationController } from './notification.controller.js';
 
 export class ComplaintController {
   // Create complaint (Customer only)
@@ -59,6 +60,16 @@ export class ComplaintController {
       await complaintsCollection.insertOne(newComplaint);
 
       logger.info({ complaintId: newComplaint.id, userId: user.id }, 'Complaint created');
+
+      // Notify all admins of new complaint
+      await NotificationController.notifyAdmins({
+        type: 'disputeEscalation',
+        title: 'New Complaint Submitted',
+        message: `A new complaint has been submitted: "${newComplaint.title || 'No title'}".`,
+        relatedId: newComplaint.id,
+        relatedType: 'complaint',
+        actionUrl: `/complaints/${newComplaint.id}`,
+      });
 
       return ResponseHelper.created(c, { complaint: newComplaint }, 'Complaint submitted successfully');
     } catch (error) {

@@ -141,6 +141,17 @@ export class CustomAuthController {
           token: signUpResult.token
         }, 'User created with custom role, wallet, and verification code sent');
 
+        // Notify all admins of new user registration
+        const { NotificationController } = await import('../notification.controller.js');
+        const roleLabel = systemRole === 'worker' ? 'Pro Partner' : 'Home Owner';
+        await NotificationController.notifyAdmins({
+          type: 'merchantVerification',
+          title: `New ${roleLabel} Registered`,
+          message: `${name} (${normalizedEmail}) has signed up as a ${roleLabel}.`,
+          relatedType: 'user',
+          actionUrl: systemRole === 'worker' ? '/verification' : '/homeowners',
+        });
+
         return ResponseHelper.created(c, {
           token: signUpResult.token || null, // Token is directly in signUpResult
         }, 'User created successfully. Verification code sent to your email.');
