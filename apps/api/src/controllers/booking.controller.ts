@@ -544,6 +544,26 @@ export class BookingController {
       // Populate service and engineer details
       await BookingController.populateBookingDetails(booking, db);
 
+      // Populate customer details
+      const usersCollection = db.collection('user');
+      if (booking.customerId) {
+        const customer = await usersCollection.findOne({ id: booking.customerId });
+        booking.customer = customer ? {
+          id: customer.id,
+          name: customer.name,
+          email: customer.email,
+          phone: customer.phone,
+          image: customer.image,
+        } : null;
+      }
+
+      // Populate service category name
+      if (booking.service?.categoryId) {
+        const categoriesCollection = db.collection('categories');
+        const category = await categoriesCollection.findOne({ id: booking.service.categoryId });
+        if (category) booking.service.categoryName = category.name;
+      }
+
       logger.info({ bookingId }, 'Fetched booking by ID');
 
       return ResponseHelper.ok(c, { booking });
