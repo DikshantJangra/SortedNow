@@ -174,8 +174,8 @@ export class QuotationController {
         return ResponseHelper.notFound(c, 'Booking not found');
       }
 
-      // Check if user is customer or assigned engineer
-      if (booking.customerId !== user.id && booking.engineerId !== user.id) {
+      // Check if user is customer, assigned engineer, or admin
+      if (booking.customerId !== user.id && booking.engineerId !== user.id && user.role !== 'admin') {
         return ResponseHelper.forbidden(c, 'You do not have access to this quotation');
       }
 
