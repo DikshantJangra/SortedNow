@@ -252,7 +252,9 @@ export class BookingController {
       const engineers = allEngineers.filter((eng: any) => {
         const services = eng.assignedServices || []
         const cats = eng.assignedCategories || []
-        return services.includes(serviceId) || (categoryId && cats.includes(categoryId))
+        return services.includes(serviceId) ||
+          (categoryId && cats.includes(categoryId)) ||
+          (categoryId && eng.category === categoryId)
       })
 
       logger.info({
@@ -792,11 +794,13 @@ export class BookingController {
 
       const allEngineers = await engineersCollection.find(engineerQuery).toArray();
 
-      // Filter by category match
+      // Filter by category match — engineers use 'category' field (single ID), assignedServices, or assignedCategories
       const engineers = allEngineers.filter((eng: any) => {
         const services = eng.assignedServices || []
         const cats = eng.assignedCategories || []
-        return services.includes(booking.serviceId) || (categoryId && cats.includes(categoryId))
+        return services.includes(booking.serviceId) ||
+          (categoryId && cats.includes(categoryId)) ||
+          (categoryId && eng.category === categoryId)
       })
 
       const MAX_DISTANCE_KM = 10;
