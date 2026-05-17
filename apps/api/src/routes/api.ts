@@ -16,6 +16,7 @@ import { ComplaintController } from '../controllers/complaint.controller.js';
 import { NotificationController } from '../controllers/notification.controller.js';
 import { SubscriptionController } from '../controllers/subscription.controller.js';
 import { authMiddleware } from '../middleware/auth.js';
+import { EngineerProfileController } from '../controllers/engineer/profile.controller.js';
 import { sendEmail } from '../lib/email/brevo.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
@@ -64,6 +65,7 @@ apiRoutes.get('/bookings/:id', authMiddleware, BookingController.getUserBookingB
 
 // Engineer verification routes (authenticated users only)
 apiRoutes.post('/engineer/complete-profile', authMiddleware, EngineerVerificationController.completeProfile);
+apiRoutes.patch('/engineer/profile/services', authMiddleware, EngineerProfileController.updateServices);
 apiRoutes.put('/engineer/location', authMiddleware, EngineerVerificationController.updateLocation);
 apiRoutes.get('/engineer/bookings', authMiddleware, EngineerVerificationController.getMyBookings);
 apiRoutes.get('/engineer/bookings/:id', authMiddleware, EngineerVerificationController.getBookingDetails);

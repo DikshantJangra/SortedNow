@@ -1,8 +1,56 @@
 import { Context } from 'hono';
+import { ObjectId } from 'mongodb';
 import { getAuth } from './auth/better-auth.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
 import { getDB } from '../db/index.js';
+
+// Robust user lookup — handles old accounts (only _id/ObjectId), new accounts (string id field)
+async function findUserInDB(db: any, sessionUser: any) {
+  const col = db.collection('user');
+  logger.info({ sessionUser }, 'findUserInDB called with sessionUser');
+  
+  const sessionUserId = sessionUser?.id || sessionUser?._id?.toString();
+  if (!sessionUserId) {
+    logger.warn('findUserInDB: sessionUser has no id or _id');
+    return null;
+  }
+
+  // 1. Try string `id` field (new Better Auth accounts)
+  let doc = await col.findOne({ id: sessionUserId });
+  if (doc) {
+    logger.info({ userId: sessionUserId }, 'findUserInDB: Matched by id field');
+    return doc;
+  }
+
+  // 2. Try _id as plain string (legacy users with string _id, e.g. "6a05929f4eaad4625a6d40ed")
+  doc = await col.findOne({ _id: sessionUserId });
+  if (doc) {
+    logger.info({ userId: sessionUserId }, 'findUserInDB: Matched by _id string');
+    return doc;
+  }
+
+  // 3. Try MongoDB _id as ObjectId
+  try {
+    doc = await col.findOne({ _id: new ObjectId(sessionUserId) });
+    if (doc) {
+      logger.info({ userId: sessionUserId }, 'findUserInDB: Matched by _id ObjectId');
+      return doc;
+    }
+  } catch (err) { /* sessionUserId is not a valid ObjectId — skip */ }
+
+  // 4. Final fallback: match by email
+  if (sessionUser.email) {
+    doc = await col.findOne({ email: sessionUser.email });
+    if (doc) {
+      logger.info({ email: sessionUser.email }, 'findUserInDB: Matched by email');
+      return doc;
+    }
+  }
+
+  logger.warn({ sessionUser }, 'findUserInDB: No user document found via any strategy');
+  return null;
+}
 
 export class UserController {
   // Get all users with pagination
@@ -30,7 +78,7 @@ export class UserController {
 
       const enrichedUsers = await Promise.all(
         result.users.map(async (user: any) => {
-          if (user.role === 'worker' || user.role === 'engineer') {
+          if (user.role === 'worker' || user.role === 'engineer' || user.role === 'Work as a Professional') {
             const engineerProfile = await engineersCollection.findOne({ userId: user.id });
             if (engineerProfile?.category) {
               const category = await categoriesCollection.findOne({ id: engineerProfile.category });
@@ -87,7 +135,7 @@ export class UserController {
       const db = await getDB();
       let engineerProfile = null;
 
-      if ((user as any).role === 'worker' || (user as any).role === 'engineer') {
+      if ((user as any).role === 'worker' || (user as any).role === 'engineer' || (user as any).role === 'Work as a Professional') {
         const engineersCollection = db.collection('engineers');
         const bookingsCollection = db.collection('bookings');
         const transactionsCollection = db.collection('transactions');
@@ -257,30 +305,33 @@ export class UserController {
         return ResponseHelper.unauthorized(c);
       }
 
-      // Fetch fresh from DB — session user (cookie path) lacks custom fields like bio/homeAddress
+      const sessionUserId = sessionUser.id || sessionUser._id?.toString() || '';
+
       const db = await getDB();
-      const usersCollection = db.collection('user');
-      const user = await usersCollection.findOne({ id: sessionUser.id }) || sessionUser;
+      // Use robust multi-strategy lookup to handle both old and new account formats
+      const dbUser = await findUserInDB(db, sessionUser);
+      const user = dbUser || sessionUser;
+
+      logger.info({ userId: sessionUserId, foundInDB: !!dbUser, homeAddress: !!(user as any).homeAddress }, 'getProfile DB lookup result');
 
       const userProfile = {
-        id: user.id,
+        id: sessionUserId,
         name: user.name,
         email: user.email,
         phone: user.phone || '',
         image: user.image || '',
         bio: user.bio || '',
-        homeAddress: user.homeAddress || null,
-        role: user.role || 'user',
+        homeAddress: (user as any).homeAddress || null,
+        role: user.role || sessionUser.role || 'user',
         emailVerified: user.emailVerified,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
       };
 
       const engineersCollection = db.collection('engineers');
+      const engineerProfile = await engineersCollection.findOne({ userId: sessionUserId });
 
-      const engineerProfile = await engineersCollection.findOne({ userId: user.id });
-
-      logger.info({ userId: user.id, hasEngineerProfile: !!engineerProfile }, 'Fetched user profile');
+      logger.info({ userId: sessionUserId, hasEngineerProfile: !!engineerProfile, userProfile }, 'Fetched user profile - console response');
 
       return ResponseHelper.ok(c, {
         user: userProfile,
@@ -384,21 +435,27 @@ export class UserController {
       }
 
       const db = await getDB();
-      const usersCollection = db.collection('user');
+      // Use robust lookup to get the actual DB document (so we know the real _id)
+      const dbUser = await findUserInDB(db, user);
 
+      if (!dbUser) {
+        logger.warn({ userId: user.id, email: user.email }, 'Could not find user in DB for bio/address update');
+        return ResponseHelper.notFound(c, 'User not found');
+      }
+
+      const usersCollection = db.collection('user');
       const mongoUpdate: any = { updatedAt: new Date() };
       if ('bio' in body) mongoUpdate.bio = bio;
       if ('homeAddress' in body) mongoUpdate.homeAddress = homeAddress;
 
-      // Use _id (MongoDB native) when available, fall back to string id field
-      const filter = (user as any)._id ? { _id: (user as any)._id } : { id: user.id };
-      const result = await usersCollection.updateOne(filter, { $set: mongoUpdate });
+      // Use the DB document's own _id for a guaranteed match
+      const result = await usersCollection.updateOne({ _id: dbUser._id }, { $set: mongoUpdate });
 
-      logger.info({ userId: user.id, filter, matched: result.matchedCount, modified: result.modifiedCount, updates: Object.keys(mongoUpdate) }, 'Bio and address updated successfully');
+      logger.info({ userId: user.id, matched: result.matchedCount, modified: result.modifiedCount }, 'Bio and address updated successfully');
 
       return ResponseHelper.ok(c, {
-        bio: 'bio' in body ? bio : (user as any).bio || '',
-        homeAddress: 'homeAddress' in body ? homeAddress : (user as any).homeAddress || null,
+        bio: 'bio' in body ? bio : dbUser.bio || '',
+        homeAddress: 'homeAddress' in body ? homeAddress : dbUser.homeAddress || null,
       }, 'Bio and address updated successfully');
     } catch (error: any) {
       logger.error({ error }, 'Error updating bio and address');

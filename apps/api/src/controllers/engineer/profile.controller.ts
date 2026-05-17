@@ -392,6 +392,63 @@ export class EngineerProfileController {
             return ResponseHelper.serverError(c, 'Failed to complete profile');
         }
     }
+    // Update engineer services only (lightweight - no full wizard validation)
+    static async updateServices(c: Context) {
+        try {
+            const user = c.get('user');
+
+            if (!user) {
+                return ResponseHelper.unauthorized(c);
+            }
+
+            const body = await c.req.json();
+            const { category, assignedServices } = body;
+
+            if (!category) {
+                return ResponseHelper.badRequest(c, 'category is required');
+            }
+
+            if (!Array.isArray(assignedServices) || assignedServices.length === 0) {
+                return ResponseHelper.badRequest(c, 'assignedServices must be a non-empty array');
+            }
+
+            const db = await getDB();
+            const engineersCollection = db.collection('engineers');
+            const categoriesCollection = db.collection('categories');
+
+            // Verify engineer record exists
+            const engineer = await engineersCollection.findOne({ userId: user.id });
+            if (!engineer) {
+                return ResponseHelper.forbidden(c, 'Engineer profile not found. Please complete the setup wizard first.');
+            }
+
+            // Verify category exists
+            const categoryDoc = await categoriesCollection.findOne({ id: category });
+            if (!categoryDoc) {
+                return ResponseHelper.notFound(c, 'Category not found');
+            }
+
+            await engineersCollection.updateOne(
+                { userId: user.id },
+                {
+                    $set: {
+                        category,
+                        assignedServices,
+                        updatedAt: new Date(),
+                    },
+                }
+            );
+
+            const updated = await engineersCollection.findOne({ userId: user.id });
+
+            logger.info({ userId: user.id, category, serviceCount: assignedServices.length }, 'Engineer services updated');
+
+            return ResponseHelper.ok(c, { engineer: updated }, 'Services updated successfully');
+        } catch (error) {
+            logger.error({ error }, 'Error updating engineer services');
+            return ResponseHelper.serverError(c, 'Failed to update services');
+        }
+    }
 
     // Update engineer location (authenticated engineer)
     static async updateLocation(c: Context) {
