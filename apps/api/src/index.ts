@@ -2,6 +2,7 @@ import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
+import { bodyLimit } from 'hono/body-limit';
 import 'dotenv/config';
 
 import { routes } from './routes/index.js';
@@ -41,6 +42,12 @@ app.use(
 
 // Logger middleware
 app.use('*', logger());
+
+// Increase body size limit to 50MB for file uploads
+app.use('*', bodyLimit({
+  maxSize: 50 * 1024 * 1024, // 50MB
+  onError: (c) => c.json({ success: false, error: 'File too large. Maximum size is 50MB.' }, 413),
+}));
 
 // Session middleware
 app.use('*', sessionMiddleware);

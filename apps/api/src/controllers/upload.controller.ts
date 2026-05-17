@@ -55,9 +55,9 @@ export class UploadController {
       };
 
       const maxFileSizes: Record<string, number> = {
-        image: 5 * 1024 * 1024, // 5MB for images
-        document: 10 * 1024 * 1024, // 10MB for documents
-        any: 10 * 1024 * 1024, // 10MB for any
+        image: 20 * 1024 * 1024, // 20MB for images
+        document: 50 * 1024 * 1024, // 50MB for documents
+        any: 50 * 1024 * 1024, // 50MB for any
       };
 
       const allowed = allowedTypes[uploadType] || allowedTypes.image;
@@ -259,9 +259,9 @@ export class UploadController {
       };
 
       const maxFileSizes: Record<string, number> = {
-        image: 5 * 1024 * 1024, // 5MB for images
-        document: 10 * 1024 * 1024, // 10MB for documents
-        any: 10 * 1024 * 1024, // 10MB for any
+        image: 20 * 1024 * 1024, // 20MB for images
+        document: 50 * 1024 * 1024, // 50MB for documents
+        any: 50 * 1024 * 1024, // 50MB for any
       };
 
       const config = {
