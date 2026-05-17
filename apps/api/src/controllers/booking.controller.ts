@@ -761,6 +761,24 @@ export class BookingController {
       const service = await servicesCollection.findOne({ id: booking.serviceId });
       const categoryId = service?.categoryId;
 
+      // DEBUG: dump all engineers raw
+      const allEngineersRaw = await engineersCollection.find({}).toArray();
+      logger.info({
+        total: allEngineersRaw.length,
+        serviceId: booking.serviceId,
+        categoryId,
+        engineers: allEngineersRaw.map((e: any) => ({
+          id: e.id,
+          name: e.name,
+          isActive: e.isActive,
+          verificationStatus: e.verificationStatus,
+          assignedServices: e.assignedServices,
+          assignedCategories: e.assignedCategories,
+          categoryId: e.categoryId,
+          category: e.category,
+        }))
+      }, '🗄️ getAvailableEngineers — ALL engineers raw dump');
+
       // Find engineers assigned to this service OR this category
       const engineerQuery: any = {
         isActive: true,
