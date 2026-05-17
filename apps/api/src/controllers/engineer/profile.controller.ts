@@ -24,6 +24,7 @@ export class EngineerProfileController {
                 idType,
                 idNumber,
                 idDocument,
+                assignedServices,
                 // Location
                 location,
                 // Payment setup
@@ -291,6 +292,7 @@ export class EngineerProfileController {
                                 verifiedAt: bankVerificationStatus === 'verified' ? new Date() : null,
                             },
                             guarantor: guarantor || null,
+                            assignedServices: Array.isArray(assignedServices) ? assignedServices : (assignedServices ? [assignedServices] : []),
                             isVerified: false, // Admin needs to verify
                             verificationStatus: 'pending',
                             updatedAt: new Date(),
@@ -347,7 +349,7 @@ export class EngineerProfileController {
                         verifiedAt: bankVerificationStatus === 'verified' ? new Date() : null,
                     },
                     guarantor: guarantor || null,
-                    assignedServices: [], // Admin will assign services
+                    assignedServices: Array.isArray(assignedServices) ? assignedServices : (assignedServices ? [assignedServices] : []),
                     rating: 0,
                     completedJobs: 0,
                     isOnline: false,

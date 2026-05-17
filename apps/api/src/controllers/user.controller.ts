@@ -251,11 +251,16 @@ export class UserController {
   // Get user profile (authenticated user) - includes engineer profile if user is an engineer
   static async getProfile(c: Context) {
     try {
-      const user = c.get('user');
+      const sessionUser = c.get('user');
 
-      if (!user) {
+      if (!sessionUser) {
         return ResponseHelper.unauthorized(c);
       }
+
+      // Fetch fresh from DB — session user (cookie path) lacks custom fields like bio/homeAddress
+      const db = await getDB();
+      const usersCollection = db.collection('user');
+      const user = await usersCollection.findOne({ id: sessionUser.id }) || sessionUser;
 
       const userProfile = {
         id: user.id,
