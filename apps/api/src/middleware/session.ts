@@ -91,7 +91,13 @@ export async function sessionMiddleware(c: Context, next: Next) {
     return;
   }
 
-  c.set('user', session.user);
+  // Normalize the user object so it always has a robust string 'id' field (checking both id and _id)
+  const normalizedUser = {
+    ...session.user,
+    id: session.user.id || (session.user as any)._id?.toString() || '',
+  };
+
+  c.set('user', normalizedUser);
   c.set('session', session.session);
   await next();
 }
