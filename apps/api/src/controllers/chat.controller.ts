@@ -88,6 +88,7 @@ export class ChatController {
             otherParticipant: otherParticipant ? {
               id: otherParticipant.id,
               name: otherParticipant.name,
+              email: otherParticipant.email || '',
               image: otherParticipant.image || '',
               role: chat.customerId === user.id ? 'worker' : 'customer'
             } : null,
