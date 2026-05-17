@@ -8,7 +8,7 @@ export class ChatController {
   static async getUserChats(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -25,7 +25,7 @@ export class ChatController {
         .toArray();
 
       // Get user details for each chat
-      const usersCollection = db.collection('users');
+      const usersCollection = db.collection('user');
       const engineersCollection = db.collection('engineers');
       const messagesCollection = db.collection('messages');
       const bookingsCollection = db.collection('bookings');
@@ -34,12 +34,12 @@ export class ChatController {
         chats.map(async (chat: any) => {
           // Get the other participant
           const otherParticipantId = chat.participants.find((id: string) => id !== user.id);
-          
+
           let otherParticipant = null;
           if (otherParticipantId) {
             // Try to find in users collection first
             otherParticipant = await usersCollection.findOne({ id: otherParticipantId });
-            
+
             // If not found, try engineers collection
             if (!otherParticipant) {
               otherParticipant = await engineersCollection.findOne({ id: otherParticipantId });
@@ -103,7 +103,7 @@ export class ChatController {
   static async getChatMessages(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }
@@ -162,9 +162,9 @@ export class ChatController {
         }
       );
 
-      logger.info({ 
-        userId: user.id, 
-        chatId, 
+      logger.info({
+        userId: user.id,
+        chatId,
         totalMessages: messages.length,
         customerMessages: customerMessages.length,
         engineerMessages: engineerMessages.length
@@ -190,7 +190,7 @@ export class ChatController {
   static async markMessagesAsRead(c: Context) {
     try {
       const user = c.get('user');
-      
+
       if (!user) {
         return ResponseHelper.unauthorized(c);
       }

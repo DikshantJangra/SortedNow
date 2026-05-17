@@ -951,45 +951,56 @@ export class BookingController {
         }
       );
 
-      // Create chat between customer and engineer
+      // Create or reuse chat between customer and engineer
       const chatsCollection = db.collection('chats');
       const messagesCollection = db.collection('messages');
 
-      const newChat = {
-        id: crypto.randomUUID(),
-        bookingId: bookingId,
-        customerId: user.id,
-        workerId: engineerId,
-        participants: [user.id, engineerId],
-        createdAt: new Date(),
-        lastMessageAt: new Date(),
-      };
+      // Check if a chat already exists for this booking
+      let chat = await chatsCollection.findOne({ bookingId: bookingId });
 
-      await chatsCollection.insertOne(newChat);
+      if (!chat) {
+        chat = {
+          id: crypto.randomUUID(),
+          bookingId: bookingId,
+          customerId: user.id,
+          workerId: engineerId,
+          participants: [user.id, engineerId],
+          createdAt: new Date(),
+          lastMessageAt: new Date(),
+        };
+        await chatsCollection.insertOne(chat);
 
-      // Calculate distance for initial message
-      let distance = 0;
-      if (engineer.location.latitude && engineer.location.longitude && booking.location.latitude && booking.location.longitude) {
-        distance = calculateDistance(
-          engineer.location.latitude,
-          engineer.location.longitude,
-          booking.location.latitude,
-          booking.location.longitude
+        // Create initial message only for new chats
+        let distance = 0;
+        if (engineer.location?.latitude && engineer.location?.longitude && booking.location?.latitude && booking.location?.longitude) {
+          distance = calculateDistance(
+            engineer.location.latitude,
+            engineer.location.longitude,
+            booking.location.latitude,
+            booking.location.longitude
+          );
+        }
+
+        const initialMessage = {
+          id: crypto.randomUUID(),
+          chatId: chat.id,
+          senderId: user.id,
+          senderName: user.name,
+          message: `${booking.issueDetails}\n\n📍 ${distance > 0 ? `${distance.toFixed(1)} km away · ` : ''}${booking.location.city}, ${booking.location.state}`,
+          mediaType: 'text',
+          isRead: false,
+          createdAt: new Date(),
+        };
+        await messagesCollection.insertOne(initialMessage);
+      } else {
+        // Update workerId in case engineer changed
+        await chatsCollection.updateOne(
+          { id: chat.id },
+          { $set: { workerId: engineerId, participants: [user.id, engineerId], lastMessageAt: new Date() } }
         );
       }
 
-      // Create initial message from customer with booking details
-      const initialMessage = {
-        id: crypto.randomUUID(),
-        chatId: newChat.id,
-        senderId: user.id,
-        senderName: user.name,
-        message: `${booking.issueDetails}\n\n📍 ${distance > 0 ? `${distance.toFixed(1)} km away · ` : ''}${booking.location.city}, ${booking.location.state}`,
-        isRead: false,
-        createdAt: new Date(),
-      };
-
-      await messagesCollection.insertOne(initialMessage);
+      const newChat = chat;
 
       const updatedBooking = await bookingsCollection.findOne({ id: bookingId });
 
