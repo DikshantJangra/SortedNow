@@ -3,6 +3,7 @@ import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
 import { NotificationController } from './notification.controller.js';
+import { sendEmail } from '../lib/email/brevo.js';
 
 export class BookingController {
   // Create booking (authenticated users)
@@ -909,17 +910,20 @@ export class BookingController {
         return ResponseHelper.badRequest(c, 'Can only select engineer for pending bookings');
       }
 
-      // Verify engineer exists and is online
-      const engineer = await engineersCollection.findOne({
-        id: engineerId,
-        isActive: true,
-        isOnline: true,
-        assignedServices: { $in: [booking.serviceId] }
-      });
+      // Verify engineer exists (no online/service restriction — allow selecting any active engineer)
+      const engineer = await engineersCollection.findOne({ id: engineerId, isActive: true });
 
       if (!engineer) {
-        return ResponseHelper.notFound(c, 'Engineer not found, offline, or not assigned to this service');
+        return ResponseHelper.notFound(c, 'Engineer not found');
       }
+
+      // Get engineer's user account for email
+      const usersCollection = db.collection('user');
+      const engineerUser = await usersCollection.findOne({ id: engineer.userId });
+
+      // Get service name for notifications
+      const servicesCollection = db.collection('services');
+      const service = await servicesCollection.findOne({ id: booking.serviceId });
 
       // Update booking with selected engineer - status becomes awaiting_engineer
       await bookingsCollection.updateOne(
@@ -987,6 +991,53 @@ export class BookingController {
         relatedType: 'booking',
         actionUrl: `/bookings/${bookingId}`,
       });
+
+      // Send email to engineer
+      if (engineerUser?.email) {
+        const onlineStatus = engineer.isOnline ? '' : '<p style="color:#f59e0b;font-size:13px;">⚠️ You were offline when selected. Please log in and respond promptly.</p>'
+        await sendEmail({
+          to: engineerUser.email,
+          subject: `New Booking Request — ${service?.name || 'Service'}`,
+          html: `
+            <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px">
+              <h2 style="color:#1d4ed8">New Booking Request</h2>
+              ${onlineStatus}
+              <p>Hi <strong>${engineer.name}</strong>,</p>
+              <p>A customer has selected you for a service booking.</p>
+              <table style="width:100%;border-collapse:collapse;margin:16px 0">
+                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Service</td><td style="padding:8px;font-weight:600">${service?.name || 'N/A'}</td></tr>
+                <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Customer</td><td style="padding:8px;font-weight:600">${user.name}</td></tr>
+                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Location</td><td style="padding:8px;font-weight:600">${booking.location?.city}, ${booking.location?.state}</td></tr>
+                <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Scheduled</td><td style="padding:8px;font-weight:600">${booking.scheduledDate || 'ASAP'} ${booking.scheduledTime || ''}</td></tr>
+                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Issue</td><td style="padding:8px">${booking.issueDetails}</td></tr>
+              </table>
+              <a href="${process.env.FRONTEND_URL}/engineer/jobs" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">View Booking</a>
+            </div>
+          `,
+        });
+      }
+
+      // Send confirmation email to customer
+      if (user.email) {
+        await sendEmail({
+          to: user.email,
+          subject: `Pro Partner Selected — ${service?.name || 'Service'}`,
+          html: `
+            <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px">
+              <h2 style="color:#1d4ed8">Pro Partner Assigned</h2>
+              <p>Hi <strong>${user.name}</strong>,</p>
+              <p>Your booking request has been sent to <strong>${engineer.name}</strong>.</p>
+              <table style="width:100%;border-collapse:collapse;margin:16px 0">
+                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Service</td><td style="padding:8px;font-weight:600">${service?.name || 'N/A'}</td></tr>
+                <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Professional</td><td style="padding:8px;font-weight:600">${engineer.name}</td></tr>
+                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Location</td><td style="padding:8px;font-weight:600">${booking.location?.city}, ${booking.location?.state}</td></tr>
+                <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Scheduled</td><td style="padding:8px;font-weight:600">${booking.scheduledDate || 'ASAP'} ${booking.scheduledTime || ''}</td></tr>
+              </table>
+              <a href="${process.env.FRONTEND_URL}/bookings/${bookingId}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Track Booking</a>
+            </div>
+          `,
+        });
+      }
 
       return ResponseHelper.ok(c, {
         booking: updatedBooking,
