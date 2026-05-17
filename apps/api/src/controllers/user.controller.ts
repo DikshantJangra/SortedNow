@@ -276,9 +276,6 @@ export class UserController {
         updatedAt: user.updatedAt,
       };
 
-      // Check if user is an engineer and fetch engineer profile
-      const { getDB } = await import('../db/index.js');
-      const db = await getDB();
       const engineersCollection = db.collection('engineers');
 
       const engineerProfile = await engineersCollection.findOne({ userId: user.id });
