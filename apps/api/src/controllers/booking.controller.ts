@@ -226,7 +226,6 @@ export class BookingController {
       logger.info({ serviceId, userLatitude, userLongitude }, '🔍 Searching for engineers — query params');
 
       // Find verified active engineers — match by assignedServices OR assignedCategories
-      const service = await servicesCollection.findOne({ id: serviceId });
       const categoryId = service?.categoryId;
 
       const allEngineers = await engineersCollection.find({
