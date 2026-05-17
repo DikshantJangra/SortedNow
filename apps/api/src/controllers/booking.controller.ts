@@ -827,6 +827,7 @@ export class BookingController {
             id: engineer.id,
             name: engineer.name,
             image: engineer.image,
+            isOnline: engineer.isOnline ?? false,
             rating: engineer.rating || 0,
             completedJobs: engineer.completedJobs || 0,
             categoryName,
