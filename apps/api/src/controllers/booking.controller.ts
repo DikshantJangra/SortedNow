@@ -225,25 +225,32 @@ export class BookingController {
 
       logger.info({ serviceId, userLatitude, userLongitude }, '🔍 Searching for engineers — query params');
 
-      // Find online engineers who have this service assigned
-      const engineers = await engineersCollection
-        .find({
-          isOnline: true,
-          isActive: true,
-          assignedServices: { $in: [serviceId] },
-          'location.latitude': { $ne: null },
-          'location.longitude': { $ne: null },
-        })
-        .toArray();
+      // Find verified active engineers — match by assignedServices OR assignedCategories
+      const service = await servicesCollection.findOne({ id: serviceId });
+      const categoryId = service?.categoryId;
+
+      const allEngineers = await engineersCollection.find({
+        isActive: true,
+        verificationStatus: 'approved',
+      }).toArray();
+
+      const engineers = allEngineers.filter((eng: any) => {
+        const services = eng.assignedServices || []
+        const cats = eng.assignedCategories || []
+        return services.includes(serviceId) || (categoryId && cats.includes(categoryId))
+      })
 
       logger.info({
         totalFound: engineers.length,
+        categoryId,
         engineers: engineers.map((e: any) => ({
           id: e.id,
           name: e.name,
           isOnline: e.isOnline,
           isActive: e.isActive,
+          verificationStatus: e.verificationStatus,
           assignedServices: e.assignedServices,
+          assignedCategories: e.assignedCategories,
           lat: e.location?.latitude,
           lng: e.location?.longitude,
         }))
@@ -741,7 +748,6 @@ export class BookingController {
 
       // Find engineers assigned to this service OR this category
       const engineerQuery: any = {
-        isOnline: true,
         isActive: true,
         verificationStatus: 'approved',
       };
