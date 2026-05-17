@@ -905,8 +905,8 @@ export class BookingController {
         return ResponseHelper.notFound(c, 'Booking not found');
       }
 
-      // Check if booking is still pending
-      if (booking.status !== 'pending') {
+      // Check if booking is still pending or awaiting_engineer (allow re-selection)
+      if (!['pending', 'awaiting_engineer'].includes(booking.status)) {
         return ResponseHelper.badRequest(c, 'Can only select engineer for pending bookings');
       }
 
