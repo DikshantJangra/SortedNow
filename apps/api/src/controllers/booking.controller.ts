@@ -11,8 +11,14 @@ export class BookingController {
     try {
       const user = c.get('user');
       const body = await c.req.json();
+      
+      // Support legacy single serviceId payloads as fallback
+      if (!body.serviceIds && body.serviceId) {
+        body.serviceIds = [body.serviceId];
+      }
+
       const {
-        serviceId,
+        serviceIds,
         scheduledDate,
         scheduledTime,
         priority = 'standard',
@@ -22,7 +28,7 @@ export class BookingController {
       } = body;
 
       // Validate required fields based on priority
-      let requiredFields = ['serviceId', 'issueDetails', 'location'];
+      let requiredFields = ['serviceIds', 'issueDetails', 'location'];
       if (priority === 'standard') {
         requiredFields.push('scheduledDate', 'scheduledTime');
       }
@@ -33,6 +39,10 @@ export class BookingController {
       );
       if (validationError) {
         return ResponseHelper.badRequest(c, validationError);
+      }
+
+      if (!Array.isArray(serviceIds) || serviceIds.length === 0) {
+        return ResponseHelper.badRequest(c, 'serviceIds must be a non-empty array');
       }
 
       // Validate priority
@@ -69,11 +79,12 @@ export class BookingController {
       const walletsCollection = db.collection('wallets');
       const transactionsCollection = db.collection('transactions');
 
-      // Verify service exists and is active
-      const service = await servicesCollection.findOne({ id: serviceId, isActive: true });
-      if (!service) {
-        return ResponseHelper.notFound(c, 'Service not found or inactive');
+      // Verify all services exist and are active
+      const servicesDocs = await servicesCollection.find({ id: { $in: serviceIds }, isActive: true }).toArray();
+      if (servicesDocs.length !== serviceIds.length) {
+        return ResponseHelper.notFound(c, 'One or more services not found or inactive');
       }
+      const service = servicesDocs[0]; // use first for categoryId lookup
 
       // Check monthly booking limit for standard bookings
       if (priority === 'standard') {
@@ -148,7 +159,7 @@ export class BookingController {
           status: 'completed',
           description: 'Emergency booking fee',
           metadata: {
-            serviceId,
+            serviceIds,
             priority: 'emergency',
           },
           createdAt: new Date(),
@@ -185,7 +196,7 @@ export class BookingController {
       const newBooking = {
         id: crypto.randomUUID(),
         customerId: user.id,
-        serviceId,
+        serviceIds,
         engineerId: null, // Will be selected by user from available engineers
         scheduledDate: finalScheduledDate,
         scheduledTime: finalScheduledTime,
@@ -215,7 +226,7 @@ export class BookingController {
 
       await bookingsCollection.insertOne(newBooking);
 
-      logger.info({ bookingId: newBooking.id, customerId: user.id, serviceId, priority }, 'Booking created');
+      logger.info({ bookingId: newBooking.id, customerId: user.id, serviceIds, priority }, 'Booking created');
 
       // Get available engineers for this booking
       const engineersCollection = db.collection('engineers');
@@ -224,7 +235,7 @@ export class BookingController {
       const userLatitude = location.latitude || 0;
       const userLongitude = location.longitude || 0;
 
-      logger.info({ serviceId, userLatitude, userLongitude }, '🔍 Searching for engineers — query params');
+      logger.info({ serviceIds, userLatitude, userLongitude }, '🔍 Searching for engineers — query params');
 
       // Find verified active engineers — match by assignedServices OR assignedCategories
       const categoryId = service?.categoryId;
@@ -254,7 +265,7 @@ export class BookingController {
       const engineers = allEngineers.filter((eng: any) => {
         const services = eng.assignedServices || []
         const cats = eng.assignedCategories || []
-        return services.includes(serviceId) ||
+        return serviceIds.some((id: string) => services.includes(id)) ||
           (categoryId && cats.includes(categoryId)) ||
           (categoryId && eng.category === categoryId)
       })
@@ -386,8 +397,9 @@ export class BookingController {
       // Populate service details
       const servicesCollection = db.collection('services');
       for (const booking of bookings) {
-        const service = await servicesCollection.findOne({ id: booking.serviceId });
-        booking.service = service;
+        booking.services = booking.serviceIds?.length
+          ? await servicesCollection.find({ id: { $in: booking.serviceIds } }).toArray()
+          : [];
       }
 
       logger.info({ customerId: user.id, count: bookings.length }, 'Fetched user bookings');
@@ -542,9 +554,9 @@ export class BookingController {
     const engineersCollection = db.collection('engineers');
 
     // Populate service details
-    if (booking.serviceId) {
-      const service = await servicesCollection.findOne({ id: booking.serviceId });
-      booking.service = service;
+    if (booking.serviceIds?.length) {
+      booking.services = await servicesCollection.find({ id: { $in: booking.serviceIds } }).toArray();
+      booking.service = booking.services[0] || null;
     }
 
     // Populate engineer details if engineerId is present
@@ -776,14 +788,17 @@ export class BookingController {
       // First get the service to find its categoryId
       const servicesCollection = db.collection('services');
       const categoriesCollection = db.collection('categories');
-      const service = await servicesCollection.findOne({ id: booking.serviceId });
-      const categoryId = service?.categoryId;
+      const bookingServiceIds: string[] = booking.serviceIds || [];
+      const firstService = bookingServiceIds.length
+        ? await servicesCollection.findOne({ id: bookingServiceIds[0] })
+        : null;
+      const categoryId = firstService?.categoryId;
 
       // DEBUG: dump all engineers raw
       const allEngineersRaw = await engineersCollection.find({}).toArray();
       logger.info({
         total: allEngineersRaw.length,
-        serviceId: booking.serviceId,
+        serviceIds: bookingServiceIds,
         categoryId,
         engineers: allEngineersRaw.map((e: any) => ({
           id: e.id,
@@ -810,7 +825,7 @@ export class BookingController {
       const engineers = allEngineers.filter((eng: any) => {
         const services = eng.assignedServices || []
         const cats = eng.assignedCategories || []
-        return services.includes(booking.serviceId) ||
+        return bookingServiceIds.some((id: string) => services.includes(id)) ||
           (categoryId && cats.includes(categoryId)) ||
           (categoryId && eng.category === categoryId)
       })
@@ -824,8 +839,8 @@ export class BookingController {
             ? calculateDistance(userLatitude, userLongitude, engineer.location.latitude, engineer.location.longitude)
             : null;
 
-          // Only filter by distance if engineer has GPS coords
-          if (hasGPS && distance !== null && distance > MAX_DISTANCE_KM) return null;
+          // Do not strictly filter out engineers further away, so the customer has full choices
+          // They will still be sorted closest first!
 
           const reviews = await reviewsCollection
             .find({ engineerId: engineer.id })
@@ -877,7 +892,7 @@ export class BookingController {
 
       logger.info({
         bookingId,
-        serviceId: booking.serviceId,
+        serviceIds: bookingServiceIds,
         categoryId,
         userLocation: { latitude: userLatitude, longitude: userLongitude },
         engineersFound: filtered.length
@@ -939,7 +954,9 @@ export class BookingController {
 
       // Get service name for notifications
       const servicesCollection = db.collection('services');
-      const service = await servicesCollection.findOne({ id: booking.serviceId });
+      const service = booking.serviceIds?.length
+        ? await servicesCollection.findOne({ id: booking.serviceIds[0] })
+        : null;
 
       // Update booking with selected engineer - status becomes awaiting_engineer
       await bookingsCollection.updateOne(
@@ -958,10 +975,11 @@ export class BookingController {
       const messagesCollection = db.collection('messages');
 
       // Check if a chat already exists for this booking
-      let chat = await chatsCollection.findOne({ bookingId: bookingId });
+      const existingChat = await chatsCollection.findOne({ bookingId: bookingId });
+      let chat: any = existingChat;
 
-      if (!chat) {
-        chat = {
+      if (!existingChat) {
+        const newChatDoc = {
           id: crypto.randomUUID(),
           bookingId: bookingId,
           customerId: user.id,
@@ -970,7 +988,8 @@ export class BookingController {
           createdAt: new Date(),
           lastMessageAt: new Date(),
         };
-        await chatsCollection.insertOne(chat);
+        await chatsCollection.insertOne(newChatDoc);
+        chat = newChatDoc;
 
         // Create initial message only for new chats
         let distance = 0;
@@ -997,7 +1016,7 @@ export class BookingController {
       } else {
         // Update workerId in case engineer changed
         await chatsCollection.updateOne(
-          { id: chat.id },
+          { id: existingChat.id },
           { $set: { workerId: engineerId, participants: [user.id, engineerId], lastMessageAt: new Date() } }
         );
       }
@@ -1332,8 +1351,10 @@ export class BookingController {
       // Populate service details
       const servicesCollection = db.collection('services');
       for (const booking of bookings) {
-        const service = await servicesCollection.findOne({ id: booking.serviceId });
-        booking.service = service;
+        booking.services = booking.serviceIds?.length
+          ? await servicesCollection.find({ id: { $in: booking.serviceIds } }).toArray()
+          : [];
+        booking.service = booking.services[0] || null;
       }
 
       logger.info({ engineerId: engineer.id, count: bookings.length }, 'Fetched engineer bookings');
@@ -1446,6 +1467,42 @@ export class BookingController {
     } catch (error) {
       logger.error({ error }, 'Error creating review');
       return ResponseHelper.serverError(c, 'Failed to create review');
+    }
+  }
+
+  static async getEngineerLocation(c: Context) {
+    try {
+      const user = c.get('user');
+      const bookingId = c.req.param('id');
+      const db = await getDB();
+      const bookingsCollection = db.collection('bookings');
+      const engineersCollection = db.collection('engineers');
+
+      const booking = await bookingsCollection.findOne({ id: bookingId });
+      if (!booking) return ResponseHelper.notFound(c, 'Booking not found');
+
+      // Only the booking's customer or the assigned engineer can poll location
+      if (booking.customerId !== user.id && booking.engineerId !== user.id) {
+        return ResponseHelper.forbidden(c, 'Access denied');
+      }
+
+      if (!booking.engineerId) {
+        return ResponseHelper.notFound(c, 'No engineer assigned yet');
+      }
+
+      const engineer = await engineersCollection.findOne({ id: booking.engineerId });
+      if (!engineer) return ResponseHelper.notFound(c, 'Engineer not found');
+
+      const location = engineer.location || {};
+      return ResponseHelper.ok(c, {
+        engineerId: engineer.id,
+        latitude: location.latitude ?? null,
+        longitude: location.longitude ?? null,
+        lastActiveAt: engineer.lastActiveAt ?? null,
+      }, 'Engineer location fetched');
+    } catch (error) {
+      logger.error({ error }, 'Error fetching engineer location');
+      return ResponseHelper.serverError(c, 'Failed to fetch engineer location');
     }
   }
 }

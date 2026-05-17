@@ -377,40 +377,26 @@ export class UserController {
       const body = await c.req.json();
       const { bio, homeAddress } = body;
 
-      const updateFields: any = {};
-
-      // Only add fields to updateFields if they are explicitly present in the request body
-      // This allows setting fields to null or empty string to clear them.
-      if ('bio' in body) {
-        updateFields.bio = bio;
-      }
-      if ('homeAddress' in body) {
-        updateFields.homeAddress = homeAddress;
-      }
-
-      // Check if there are any fields to update after processing the body
-      if (Object.keys(updateFields).length === 0) {
+      if (!('bio' in body) && !('homeAddress' in body)) {
         return ResponseHelper.badRequest(c, 'No valid fields provided for update (bio or homeAddress)');
       }
 
-      const auth = await getAuth();
+      const db = await getDB();
+      const usersCollection = db.collection('user');
 
-      const updateData: any = {
-        id: user.id,
-        ...updateFields, // Spread the fields to be updated
-      };
+      const mongoUpdate: any = { updatedAt: new Date() };
+      if ('bio' in body) mongoUpdate.bio = bio;
+      if ('homeAddress' in body) mongoUpdate.homeAddress = homeAddress;
 
-      // Use Better Auth admin API to update user bio and address
-      await auth.api.updateUser({
-        headers: c.req.raw.headers,
-        body: updateData,
-      });
+      // Use _id (MongoDB native) when available, fall back to string id field
+      const filter = (user as any)._id ? { _id: (user as any)._id } : { id: user.id };
+      const result = await usersCollection.updateOne(filter, { $set: mongoUpdate });
 
-      logger.info({ userId: user.id, updates: Object.keys(updateFields) }, 'Bio and address updated successfully');
+      logger.info({ userId: user.id, filter, matched: result.matchedCount, modified: result.modifiedCount, updates: Object.keys(mongoUpdate) }, 'Bio and address updated successfully');
 
       return ResponseHelper.ok(c, {
-        bio: 'bio' in body ? bio : user.bio || '',
-        homeAddress: 'homeAddress' in body ? homeAddress : user.homeAddress || null,
+        bio: 'bio' in body ? bio : (user as any).bio || '',
+        homeAddress: 'homeAddress' in body ? homeAddress : (user as any).homeAddress || null,
       }, 'Bio and address updated successfully');
     } catch (error: any) {
       logger.error({ error }, 'Error updating bio and address');

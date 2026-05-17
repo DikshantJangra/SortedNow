@@ -40,7 +40,12 @@ const initAuth = async () => {
         image: {
           type: 'string',
           required: false,
-          input: false, // Users can't set this during sign-up (profile only)
+          input: false,
+        },
+        bio: {
+          type: 'string',
+          required: false,
+          input: true,
         },
       },
     },

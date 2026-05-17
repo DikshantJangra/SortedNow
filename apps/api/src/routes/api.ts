@@ -59,6 +59,7 @@ apiRoutes.put('/bookings/:id/select-engineer', authMiddleware, BookingController
 apiRoutes.put('/bookings/:id/accept', authMiddleware, BookingController.acceptBooking);
 apiRoutes.put('/bookings/:id/reject', authMiddleware, BookingController.rejectBooking);
 apiRoutes.get('/bookings/:id/cancel', authMiddleware, BookingController.cancelBooking);
+apiRoutes.get('/bookings/:id/engineer-location', authMiddleware, BookingController.getEngineerLocation);
 apiRoutes.get('/bookings/:id', authMiddleware, BookingController.getUserBookingById);
 
 // Engineer verification routes (authenticated users only)
