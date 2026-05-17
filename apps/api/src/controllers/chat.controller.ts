@@ -33,7 +33,6 @@ export class ChatController {
 
       // Get user details for each chat
       const usersCollection = db.collection('user');
-      const engineersCollection = db.collection('engineers');
       const messagesCollection = db.collection('messages');
       const bookingsCollection = db.collection('bookings');
 
