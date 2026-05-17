@@ -223,6 +223,8 @@ export class BookingController {
       const userLatitude = location.latitude || 0;
       const userLongitude = location.longitude || 0;
 
+      logger.info({ serviceId, userLatitude, userLongitude }, '🔍 Searching for engineers — query params');
+
       // Find online engineers who have this service assigned
       const engineers = await engineersCollection
         .find({
@@ -233,6 +235,19 @@ export class BookingController {
           'location.longitude': { $ne: null },
         })
         .toArray();
+
+      logger.info({
+        totalFound: engineers.length,
+        engineers: engineers.map((e: any) => ({
+          id: e.id,
+          name: e.name,
+          isOnline: e.isOnline,
+          isActive: e.isActive,
+          assignedServices: e.assignedServices,
+          lat: e.location?.latitude,
+          lng: e.location?.longitude,
+        }))
+      }, '👷 Engineers matching query');
 
       // Calculate distance and get reviews for each engineer
       const engineersWithDetails = await Promise.all(
@@ -276,6 +291,11 @@ export class BookingController {
 
       // Sort by distance (closest first)
       engineersWithDetails.sort((a, b) => a.distance - b.distance);
+
+      logger.info({
+        engineersCount: engineersWithDetails.length,
+        engineers: engineersWithDetails.map(e => ({ id: e.id, name: e.name, distance: e.distance }))
+      }, '✅ Final engineers returned to client');
 
       return ResponseHelper.created(c, {
         booking: newBooking,
@@ -512,7 +532,7 @@ export class BookingController {
     } else {
       booking.engineer = null; // No engineer assigned
     }
-    
+
     // Handle engineerIds for backward compatibility or cases where multiple engineers could be assigned
     // For now, prioritize single engineerId if available for display purposes
     if (booking.engineerIds?.length > 0 && !booking.engineer) {
