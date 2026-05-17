@@ -17,10 +17,17 @@ export class ChatController {
       const chatsCollection = db.collection('chats');
 
       // Find chats where user is a participant
+      // Also check workerId for engineers (workerId stores engineer profile ID, need to match by userId)
+      const engineersCollection = db.collection('engineers');
+      const engineerProfile = await engineersCollection.findOne({ userId: user.id });
+
+      const chatQuery: any = { $or: [{ participants: { $in: [user.id] } }] }
+      if (engineerProfile) {
+        chatQuery.$or.push({ workerId: engineerProfile.id })
+      }
+
       const chats = await chatsCollection
-        .find({
-          participants: { $in: [user.id] }
-        })
+        .find(chatQuery)
         .sort({ lastMessageAt: -1 })
         .toArray();
 
@@ -40,10 +47,19 @@ export class ChatController {
             // Try to find in users collection first
             otherParticipant = await usersCollection.findOne({ id: otherParticipantId });
 
-            // If not found, try engineers collection
+            // If not found, try engineers collection and resolve their user account
             if (!otherParticipant) {
-              otherParticipant = await engineersCollection.findOne({ id: otherParticipantId });
+              const engDoc = await engineersCollection.findOne({ id: otherParticipantId });
+              if (engDoc) {
+                const engUser = await usersCollection.findOne({ id: engDoc.userId });
+                otherParticipant = engUser || engDoc
+              }
             }
+          }
+
+          // For engineer users: the other participant is the customer (customerId)
+          if (!otherParticipant && chat.customerId && chat.customerId !== user.id) {
+            otherParticipant = await usersCollection.findOne({ id: chat.customerId })
           }
 
           // Get last message
@@ -117,10 +133,15 @@ export class ChatController {
       const chatsCollection = db.collection('chats');
       const messagesCollection = db.collection('messages');
 
-      // Verify user is participant in this chat
+      // Verify user is participant in this chat (check both userId and engineerProfile.id)
+      const engineersCol = db.collection('engineers');
+      const engProfile = await engineersCol.findOne({ userId: user.id });
       const chat = await chatsCollection.findOne({
         id: chatId,
-        participants: { $in: [user.id] }
+        $or: [
+          { participants: { $in: [user.id] } },
+          ...(engProfile ? [{ workerId: engProfile.id }] : []),
+        ]
       });
 
       if (!chat) {
@@ -131,54 +152,25 @@ export class ChatController {
       const [messages, total] = await Promise.all([
         messagesCollection
           .find({ chatId })
-          .sort({ createdAt: -1 })
+          .sort({ createdAt: 1 })
           .skip(skip)
           .limit(limit)
           .toArray(),
         messagesCollection.countDocuments({ chatId })
       ]);
 
-      // Separate messages by role (customer vs engineer)
-      const customerMessages: any[] = [];
-      const engineerMessages: any[] = [];
-
-      messages.forEach((message: any) => {
-        if (message.senderId === chat.customerId) {
-          customerMessages.push(message);
-        } else if (message.senderId === chat.workerId) {
-          engineerMessages.push(message);
-        }
-      });
-
       // Mark messages as read
       await messagesCollection.updateMany(
-        {
-          chatId,
-          senderId: { $ne: user.id },
-          isRead: false
-        },
-        {
-          $set: { isRead: true, readAt: new Date() }
-        }
+        { chatId, senderId: { $ne: user.id }, isRead: false },
+        { $set: { isRead: true, readAt: new Date() } }
       );
 
-      logger.info({
-        userId: user.id,
-        chatId,
-        totalMessages: messages.length,
-        customerMessages: customerMessages.length,
-        engineerMessages: engineerMessages.length
-      }, 'Fetched chat messages');
+      logger.info({ userId: user.id, chatId, totalMessages: messages.length }, 'Fetched chat messages');
 
       return ResponseHelper.ok(c, {
-        customerMessages: customerMessages.reverse(), // Oldest first
-        engineerMessages: engineerMessages.reverse(), // Oldest first
-        pagination: {
-          page,
-          limit,
-          total,
-          totalPages: Math.ceil(total / limit),
-        }
+        customerMessages: messages.filter((m: any) => m.senderId === chat.customerId),
+        engineerMessages: messages.filter((m: any) => m.senderId !== chat.customerId),
+        pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }
       });
     } catch (error) {
       logger.error({ error }, 'Error fetching chat messages');
@@ -202,9 +194,14 @@ export class ChatController {
       const messagesCollection = db.collection('messages');
 
       // Verify user is participant in this chat
+      const engCol = db.collection('engineers');
+      const ep = await engCol.findOne({ userId: user.id });
       const chat = await chatsCollection.findOne({
         id: chatId,
-        participants: { $in: [user.id] }
+        $or: [
+          { participants: { $in: [user.id] } },
+          ...(ep ? [{ workerId: ep.id }] : []),
+        ]
       });
 
       if (!chat) {

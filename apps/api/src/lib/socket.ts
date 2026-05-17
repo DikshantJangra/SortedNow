@@ -22,7 +22,7 @@ export function setupSocketIO(server: any) {
       onlineUsers.set(userId, socket.id);
       socket.data.userId = userId;
       logger.info({ userId, socketId: socket.id }, 'User joined');
-      
+
       // Notify others that user is online
       socket.broadcast.emit('user_online', { userId });
     });
@@ -48,7 +48,7 @@ export function setupSocketIO(server: any) {
     }) => {
       try {
         const userId = socket.data.userId;
-        
+
         if (!userId) {
           socket.emit('error', { message: 'User not authenticated' });
           return;
@@ -58,10 +58,15 @@ export function setupSocketIO(server: any) {
         const chatsCollection = db.collection('chats');
         const messagesCollection = db.collection('messages');
 
-        // Verify user is participant in chat
+        // Verify user is participant in chat (also check workerId for engineers)
+        const engineersCollection = db.collection('engineers');
+        const engProfile = await engineersCollection.findOne({ userId });
         const chat = await chatsCollection.findOne({
           id: data.chatId,
-          participants: { $in: [userId] }
+          $or: [
+            { participants: { $in: [userId] } },
+            ...(engProfile ? [{ workerId: engProfile.id }] : []),
+          ]
         });
 
         if (!chat) {
@@ -104,17 +109,17 @@ export function setupSocketIO(server: any) {
         const typingSet = typingUsers.get(data.chatId);
         if (typingSet) {
           typingSet.delete(userId);
-          io.to(data.chatId).emit('user_stopped_typing', { 
-            chatId: data.chatId, 
-            userId 
+          io.to(data.chatId).emit('user_stopped_typing', {
+            chatId: data.chatId,
+            userId
           });
         }
 
-        logger.info({ 
-          userId, 
-          chatId: data.chatId, 
+        logger.info({
+          userId,
+          chatId: data.chatId,
           messageId: newMessage.id,
-          mediaType 
+          mediaType
         }, 'Message sent');
       } catch (error) {
         logger.error({ error }, 'Error sending message');
@@ -125,19 +130,19 @@ export function setupSocketIO(server: any) {
     // Typing indicator
     socket.on('typing', (data: { chatId: string }) => {
       const userId = socket.data.userId;
-      
+
       if (!userId) return;
 
       if (!typingUsers.has(data.chatId)) {
         typingUsers.set(data.chatId, new Set());
       }
-      
+
       typingUsers.get(data.chatId)!.add(userId);
 
       // Broadcast to others in the chat
-      socket.to(data.chatId).emit('user_typing', { 
-        chatId: data.chatId, 
-        userId 
+      socket.to(data.chatId).emit('user_typing', {
+        chatId: data.chatId,
+        userId
       });
 
       logger.debug({ userId, chatId: data.chatId }, 'User typing');
@@ -146,7 +151,7 @@ export function setupSocketIO(server: any) {
     // Stop typing
     socket.on('stop_typing', (data: { chatId: string }) => {
       const userId = socket.data.userId;
-      
+
       if (!userId) return;
 
       const typingSet = typingUsers.get(data.chatId);
@@ -155,9 +160,9 @@ export function setupSocketIO(server: any) {
       }
 
       // Broadcast to others in the chat
-      socket.to(data.chatId).emit('user_stopped_typing', { 
-        chatId: data.chatId, 
-        userId 
+      socket.to(data.chatId).emit('user_stopped_typing', {
+        chatId: data.chatId,
+        userId
       });
 
       logger.debug({ userId, chatId: data.chatId }, 'User stopped typing');
@@ -167,7 +172,7 @@ export function setupSocketIO(server: any) {
     socket.on('mark_read', async (data: { chatId: string }) => {
       try {
         const userId = socket.data.userId;
-        
+
         if (!userId) return;
 
         const db = await getDB();
@@ -186,9 +191,9 @@ export function setupSocketIO(server: any) {
         );
 
         // Notify sender that messages were read
-        socket.to(data.chatId).emit('messages_read', { 
-          chatId: data.chatId, 
-          readBy: userId 
+        socket.to(data.chatId).emit('messages_read', {
+          chatId: data.chatId,
+          readBy: userId
         });
 
         logger.info({ userId, chatId: data.chatId }, 'Messages marked as read');
@@ -200,10 +205,10 @@ export function setupSocketIO(server: any) {
     // Disconnect
     socket.on('disconnect', () => {
       const userId = socket.data.userId;
-      
+
       if (userId) {
         onlineUsers.delete(userId);
-        
+
         // Remove from all typing indicators
         typingUsers.forEach((typingSet, chatId) => {
           if (typingSet.has(userId)) {
@@ -214,7 +219,7 @@ export function setupSocketIO(server: any) {
 
         // Notify others that user is offline
         socket.broadcast.emit('user_offline', { userId });
-        
+
         logger.info({ userId, socketId: socket.id }, 'User disconnected');
       }
     });
