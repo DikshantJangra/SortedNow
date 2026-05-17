@@ -247,6 +247,7 @@ export class BookingController {
 
       const allEngineers = await engineersCollection.find({
         isActive: true,
+        isVerified: true,
         verificationStatus: 'approved',
       }).toArray();
 
@@ -799,6 +800,7 @@ export class BookingController {
       // Find engineers assigned to this service OR this category
       const engineerQuery: any = {
         isActive: true,
+        isVerified: true,
         verificationStatus: 'approved',
       };
 
