@@ -550,12 +550,26 @@ export class BookingController {
     if (booking.engineerId) {
       const engineer = await engineersCollection.findOne({ id: booking.engineerId });
       if (engineer) {
-        booking.engineer = engineer;
+        const reviewsCollection = db.collection('reviews');
+        const reviews = await reviewsCollection
+          .find({ engineerId: engineer.id })
+          .sort({ createdAt: -1 })
+          .limit(10)
+          .toArray();
+        booking.engineer = {
+          ...engineer,
+          reviews: reviews.map((r: any) => ({
+            rating: r.rating,
+            comment: r.comment,
+            customerName: r.customerName,
+            createdAt: r.createdAt,
+          })),
+        };
       } else {
-        booking.engineer = null; // Explicitly set to null if engineer not found
+        booking.engineer = null;
       }
     } else {
-      booking.engineer = null; // No engineer assigned
+      booking.engineer = null;
     }
 
     // Handle engineerIds for backward compatibility or cases where multiple engineers could be assigned
