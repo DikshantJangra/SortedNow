@@ -175,7 +175,10 @@ export class QuotationController {
       }
 
       // Check if user is customer, assigned engineer, or admin
-      if (booking.customerId !== user.id && booking.engineerId !== user.id && user.role !== 'admin') {
+      const engineersCollection = db.collection('engineers');
+      const engineerProfile = await engineersCollection.findOne({ userId: user.id });
+      const isEngineer = engineerProfile && booking.engineerId === engineerProfile.id;
+      if (booking.customerId !== user.id && !isEngineer && user.role !== 'admin') {
         return ResponseHelper.forbidden(c, 'You do not have access to this quotation');
       }
 

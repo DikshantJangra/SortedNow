@@ -55,10 +55,10 @@ export class DashboardController {
         status: 'completed',
       });
 
-      // 3. Active Requests - Count of awaiting_engineer bookings
+      // 3. Active Requests - Count of awaiting_engineer bookings assigned to this engineer
       const activeRequests = await bookingsCollection.countDocuments({
         engineerId: engineer.id,
-        status: 'awaiting_engineer',
+        status: { $in: ['awaiting_engineer', 'confirmed', 'in-progress'] },
       });
 
       // 4. Average Rating - From reviews
@@ -82,11 +82,11 @@ export class DashboardController {
       const avgRating = ratingResult.length > 0 ? parseFloat(ratingResult[0].avgRating.toFixed(1)) : 0;
       const totalReviews = ratingResult.length > 0 ? ratingResult[0].totalReviews : 0;
 
-      // 5. Recent Requests - List of awaiting_engineer bookings (last 10)
+      // 5. Recent Requests - bookings assigned to this engineer (any active status)
       const recentRequests = await bookingsCollection
         .find({
           engineerId: engineer.id,
-          status: 'awaiting_engineer',
+          status: { $in: ['awaiting_engineer', 'confirmed', 'in-progress', 'pending'] },
         })
         .sort({ createdAt: -1 })
         .limit(10)

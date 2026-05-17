@@ -1,4 +1,5 @@
 import { Context } from 'hono';
+import { ObjectId } from 'mongodb';
 import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
@@ -38,27 +39,40 @@ export class ChatController {
 
       const chatsWithDetails = await Promise.all(
         chats.map(async (chat: any) => {
-          // Get the other participant
-          const otherParticipantId = chat.participants.find((id: string) => id !== user.id);
-
+          // Get the other participant — use customerId/workerId directly for reliability
           let otherParticipant = null;
-          if (otherParticipantId) {
-            // Try to find in users collection first
-            otherParticipant = await usersCollection.findOne({ id: otherParticipantId });
+          const isCustomer = chat.customerId === user.id;
 
-            // If not found, try engineers collection and resolve their user account
-            if (!otherParticipant) {
-              const engDoc = await engineersCollection.findOne({ id: otherParticipantId });
+          if (isCustomer) {
+            // User is customer — other is the engineer (workerId → engineer profile → user account)
+            if (chat.workerId) {
+              const engDoc = await engineersCollection.findOne({ id: chat.workerId });
               if (engDoc) {
-                const engUser = await usersCollection.findOne({ id: engDoc.userId });
-                otherParticipant = engUser || engDoc
+                otherParticipant = await usersCollection.findOne({ id: engDoc.userId }) || engDoc;
               }
             }
-          }
-
-          // For engineer users: the other participant is the customer (customerId)
-          if (!otherParticipant && chat.customerId && chat.customerId !== user.id) {
-            otherParticipant = await usersCollection.findOne({ id: chat.customerId })
+          } else {
+            // User is engineer — other is the customer
+            // customerId may be a Better Auth string id OR a MongoDB ObjectId string (_id)
+            if (chat.customerId) {
+              const cid = chat.customerId.toString();
+              otherParticipant = await usersCollection.findOne({ id: cid });
+              if (!otherParticipant && ObjectId.isValid(cid)) {
+                otherParticipant = await usersCollection.findOne({ _id: new ObjectId(cid) });
+              }
+            }
+            // Fallback: search participants array
+            if (!otherParticipant && chat.participants?.length) {
+              for (const pid of chat.participants) {
+                const pidStr = pid?.toString();
+                if (pidStr === engineerProfile?.id) continue;
+                let candidate = await usersCollection.findOne({ id: pidStr });
+                if (!candidate && ObjectId.isValid(pidStr)) {
+                  candidate = await usersCollection.findOne({ _id: new ObjectId(pidStr) });
+                }
+                if (candidate) { otherParticipant = candidate; break; }
+              }
+            }
           }
 
           // Get last message
