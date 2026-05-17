@@ -787,11 +787,6 @@ export class BookingController {
         verificationStatus: 'approved',
       };
 
-      if (hasGPS) {
-        engineerQuery['location.latitude'] = { $ne: null };
-        engineerQuery['location.longitude'] = { $ne: null };
-      }
-
       const allEngineers = await engineersCollection.find(engineerQuery).toArray();
 
       // Filter by category match — engineers use 'category' field (single ID), assignedServices, or assignedCategories
@@ -812,7 +807,7 @@ export class BookingController {
             ? calculateDistance(userLatitude, userLongitude, engineer.location.latitude, engineer.location.longitude)
             : null;
 
-          // Filter by distance
+          // Only filter by distance if engineer has GPS coords
           if (hasGPS && distance !== null && distance > MAX_DISTANCE_KM) return null;
 
           const reviews = await reviewsCollection
