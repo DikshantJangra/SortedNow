@@ -61,6 +61,7 @@ apiRoutes.put('/bookings/:id/accept', authMiddleware, BookingController.acceptBo
 apiRoutes.put('/bookings/:id/reject', authMiddleware, BookingController.rejectBooking);
 apiRoutes.get('/bookings/:id/cancel', authMiddleware, BookingController.cancelBooking);
 apiRoutes.get('/bookings/:id/engineer-location', authMiddleware, BookingController.getEngineerLocation);
+apiRoutes.post('/bookings/:id/review', authMiddleware, BookingController.createReview);
 apiRoutes.get('/bookings/:id', authMiddleware, BookingController.getUserBookingById);
 
 // Engineer verification routes (authenticated users only)
@@ -69,6 +70,7 @@ apiRoutes.patch('/engineer/profile/services', authMiddleware, EngineerProfileCon
 apiRoutes.put('/engineer/location', authMiddleware, EngineerVerificationController.updateLocation);
 apiRoutes.get('/engineer/bookings', authMiddleware, EngineerVerificationController.getMyBookings);
 apiRoutes.get('/engineer/bookings/:id', authMiddleware, EngineerVerificationController.getBookingDetails);
+apiRoutes.put('/engineer/bookings/:id/status', authMiddleware, EngineerVerificationController.updateBookingStatus);
 
 // Guarantor routes
 apiRoutes.get('/guarantor/verify/:token', EngineerVerificationController.verifyGuarantor); // Public - no auth

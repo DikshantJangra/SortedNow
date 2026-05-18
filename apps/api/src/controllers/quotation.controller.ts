@@ -2,6 +2,7 @@ import { Context } from 'hono';
 import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
+import { NotificationController } from './notification.controller.js';
 
 export class QuotationController {
   // Create quotation (worker/engineer only)
@@ -14,7 +15,8 @@ export class QuotationController {
       }
 
       // Check if user is a worker
-      if (user.role !== 'Work as a Professional') {
+      const isProfessional = ['Work as a Professional', 'worker', 'engineer', 'Pro Partner'].includes(user.role);
+      if (!isProfessional) {
         return ResponseHelper.forbidden(c, 'Only workers can create quotations');
       }
 
@@ -58,6 +60,8 @@ export class QuotationController {
       const bookingsCollection = db.collection('bookings');
       const quotationsCollection = db.collection('quotations');
 
+      const engineersCollection = db.collection('engineers');
+
       // Get booking
       const booking = await bookingsCollection.findOne({ id: bookingId });
 
@@ -65,24 +69,17 @@ export class QuotationController {
         return ResponseHelper.notFound(c, 'Booking not found');
       }
 
+      // Fetch current user's engineer profile
+      const engineer = await engineersCollection.findOne({ userId: user.id });
+
       // Check if user is the assigned engineer
-      if (booking.engineerId !== user.id) {
+      if (booking.engineerId !== user.id && (!engineer || booking.engineerId !== engineer.id)) {
         return ResponseHelper.forbidden(c, 'You are not assigned to this booking');
       }
 
-      // Check if booking is confirmed
-      if (booking.status !== 'confirmed') {
-        return ResponseHelper.badRequest(c, 'Can only create quotation for confirmed bookings');
-      }
-
-      // Check if quotation already exists for this booking
-      const existingQuotation = await quotationsCollection.findOne({
-        bookingId,
-        status: { $in: ['pending', 'approved'] },
-      });
-
-      if (existingQuotation) {
-        return ResponseHelper.conflict(c, 'Active quotation already exists for this booking');
+      // Check if booking is confirmed or arrived
+      if (!['confirmed', 'arrived', 'awaiting_quotation_approval'].includes(booking.status)) {
+        return ResponseHelper.badRequest(c, 'Can only create quotation for confirmed or arrived bookings');
       }
 
       // Calculate totals
@@ -91,6 +88,135 @@ export class QuotationController {
       const platformFee = (laborFee + materialCost) * 0.2; // 20% platform fee
       const engineerPayout = callOutFee + laborFee * 0.8; // Call-out + 80% of labor
       const materialVendorPayout = materialCost * 0.8; // 80% of material cost
+
+      // Check if quotation already exists for this booking (including rejected ones for revision)
+      const existingQuotation = await quotationsCollection.findOne({
+        bookingId,
+        status: { $in: ['pending', 'approved', 'rejected'] },
+      });
+
+      if (existingQuotation) {
+        await quotationsCollection.updateOne(
+          { id: existingQuotation.id },
+          {
+            $set: {
+              laborFee,
+              materialCost,
+              totalCost,
+              platformFee,
+              engineerPayout,
+              materialVendorPayout,
+              materials: materials.map((item: any) => ({
+                name: item.name,
+                price: item.price,
+                quantity: item.quantity,
+                total: item.price * item.quantity,
+              })),
+              status: 'pending',
+              rejectionReason: null,
+              updatedAt: new Date(),
+            }
+          }
+        );
+
+        // Update booking totals and ensure status is awaiting_quotation_approval
+        await bookingsCollection.updateOne(
+          { id: bookingId },
+          {
+            $set: {
+              status: 'awaiting_quotation_approval',
+              callOutFee,
+              laborFee,
+              materialCost,
+              totalPrice: totalCost,
+              platformFee,
+              updatedAt: new Date(),
+            }
+          }
+        );
+
+        // Also update or insert the message in the chat room to the new quotation details
+        const chatsCollection = db.collection('chats');
+        const messagesCollection = db.collection('messages');
+        const chat = await chatsCollection.findOne({ bookingId });
+        if (chat) {
+          const formattedMats = materials.map((item: any) => ({
+            name: item.name,
+            price: item.price,
+            quantity: item.quantity,
+            total: item.price * item.quantity,
+          }));
+
+          const updatedQuoteObj = {
+            id: existingQuotation.id,
+            laborFee,
+            callOutFee,
+            materialCost,
+            totalCost,
+            materials: formattedMats,
+            status: existingQuotation.status
+          };
+
+          const existingQuoteMsg = await messagesCollection.findOne({
+            chatId: chat.id,
+            mediaType: 'quotation',
+            'quotation.id': existingQuotation.id
+          });
+
+          if (existingQuoteMsg) {
+            await messagesCollection.updateOne(
+              { _id: existingQuoteMsg._id },
+              {
+                $set: {
+                  quotation: updatedQuoteObj,
+                  updatedAt: new Date(),
+                }
+              }
+            );
+          } else {
+            const newMessageDoc = {
+              id: crypto.randomUUID(),
+              chatId: chat.id,
+              senderId: user.id,
+              message: 'Job Quotation Details',
+              mediaType: 'quotation',
+              quotation: updatedQuoteObj,
+              isRead: false,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            };
+            await messagesCollection.insertOne(newMessageDoc);
+          }
+
+          await chatsCollection.updateOne(
+            { id: chat.id },
+            {
+              $set: {
+                lastMessageAt: new Date(),
+                updatedAt: new Date(),
+              }
+            }
+          );
+        }
+
+        logger.info({ quotationId: existingQuotation.id, bookingId }, 'Quotation updated successfully');
+        return ResponseHelper.ok(c, {
+          quotation: {
+            ...existingQuotation,
+            laborFee,
+            materialCost,
+            totalCost,
+            materials: materials.map((item: any) => ({
+              name: item.name,
+              price: item.price,
+              quantity: item.quantity,
+              total: item.price * item.quantity,
+            })),
+            status: 'pending',
+            rejectionReason: null,
+          }
+        }, 'Quotation updated successfully');
+      }
 
       // Create quotation
       const newQuotation = {
@@ -134,6 +260,53 @@ export class QuotationController {
           },
         }
       );
+
+      // Create a message in the chat room between the engineer and customer
+      const chatsCollection = db.collection('chats');
+      const messagesCollection = db.collection('messages');
+      const chat = await chatsCollection.findOne({ bookingId });
+
+      if (chat) {
+        const existingQuoteMsg = await messagesCollection.findOne({
+          chatId: chat.id,
+          mediaType: 'quotation',
+          'quotation.id': newQuotation.id
+        });
+
+        if (!existingQuoteMsg) {
+          const newMessageDoc = {
+            id: crypto.randomUUID(),
+            chatId: chat.id,
+            senderId: user.id,
+            message: 'Job Quotation Details',
+            mediaType: 'quotation',
+            quotation: {
+              id: newQuotation.id,
+              laborFee: newQuotation.laborFee,
+              callOutFee: newQuotation.callOutFee,
+              materialCost: newQuotation.materialCost,
+              totalCost: newQuotation.totalCost,
+              materials: newQuotation.materials,
+              status: newQuotation.status
+            },
+            isRead: false,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          };
+
+          await messagesCollection.insertOne(newMessageDoc);
+
+          await chatsCollection.updateOne(
+            { id: chat.id },
+            {
+              $set: {
+                lastMessageAt: new Date(),
+                updatedAt: new Date(),
+              }
+            }
+          );
+        }
+      }
 
       logger.info(
         {
@@ -231,19 +404,8 @@ export class QuotationController {
         return ResponseHelper.badRequest(c, 'Only pending quotations can be approved');
       }
 
-      // Check wallet balance
+      // Get customer wallet
       const wallet = await walletsCollection.findOne({ userId: user.id });
-
-      if (!wallet) {
-        return ResponseHelper.notFound(c, 'Wallet not found. Please contact support.');
-      }
-
-      if (wallet.balance < quotation.totalCost) {
-        return ResponseHelper.badRequest(
-          c,
-          `Insufficient wallet balance. Required: ₦${quotation.totalCost.toLocaleString()}, Available: ₦${wallet.balance.toLocaleString()}`
-        );
-      }
 
       // Update quotation status
       await quotationsCollection.updateOne(
@@ -281,16 +443,16 @@ export class QuotationController {
           bookingId: quotation.bookingId,
           customerId: user.id,
           totalCost: quotation.totalCost,
-          walletBalance: wallet.balance,
+          walletBalance: wallet?.balance ?? 0,
         },
-        'Quotation approved - wallet balance verified'
+        'Quotation approved'
       );
 
       return ResponseHelper.ok(
         c,
         {
           quotation: updatedQuotation,
-          walletBalance: wallet.balance,
+          walletBalance: wallet?.balance ?? 0,
           message: 'Quotation approved. Please proceed to payment.',
         },
         'Quotation approved successfully'
@@ -347,16 +509,31 @@ export class QuotationController {
         }
       );
 
-      // Update booking status back to confirmed
+      // Update booking status back to arrived
       await bookingsCollection.updateOne(
         { id: quotation.bookingId },
         {
           $set: {
-            status: 'confirmed',
+            status: 'arrived',
             updatedAt: new Date(),
           },
         }
       );
+
+      const booking = await bookingsCollection.findOne({ id: quotation.bookingId });
+
+      // Notify engineer of quotation rejection
+      if (quotation.engineerId) {
+        await NotificationController.createNotification({
+          userId: quotation.engineerId,
+          type: 'bookingUpdates',
+          title: 'Quotation Rejected',
+          message: `Your quotation for booking #${quotation.bookingId.slice(-6).toUpperCase()} (${booking?.service?.name || 'Service'}) has been rejected by the customer. Reason: ${reason || 'No reason provided'}.`,
+          relatedId: quotation.bookingId,
+          relatedType: 'booking',
+          actionUrl: `/bookings/${quotation.bookingId}`,
+        });
+      }
 
       const updatedQuotation = await quotationsCollection.findOne({ id: quotationId });
 
@@ -387,7 +564,8 @@ export class QuotationController {
       }
 
       // Check if user is a worker
-      if (user.role !== 'Work as a Professional') {
+      const isProfessional = ['Work as a Professional', 'worker', 'engineer', 'Pro Partner'].includes(user.role);
+      if (!isProfessional) {
         return ResponseHelper.forbidden(c, 'Only workers can revise quotations');
       }
 

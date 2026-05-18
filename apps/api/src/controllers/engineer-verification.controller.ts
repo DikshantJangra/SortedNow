@@ -27,6 +27,10 @@ export class EngineerVerificationController {
     return EngineerBookingController.getBookingDetails(c);
   }
 
+  static async updateBookingStatus(c: Context) {
+    return EngineerBookingController.updateBookingStatus(c);
+  }
+
   // Admin methods
   static async getPendingVerifications(c: Context) {
     return EngineerAdminController.getPendingVerifications(c);

@@ -2,6 +2,7 @@ import { Context } from 'hono';
 import { getDB } from '../../db/index.js';
 import { logger } from '../../lib/logger.js';
 import { ResponseHelper } from '../../lib/response.js';
+import { NotificationController } from '../notification.controller.js';
 
 // Helper function to calculate distance between two GPS coordinates (Haversine formula)
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -227,6 +228,88 @@ export class EngineerBookingController {
         } catch (error) {
             logger.error({ error }, 'Error fetching booking details');
             return ResponseHelper.serverError(c, 'Failed to fetch booking details');
+        }
+    }
+
+    // Update booking status (authenticated engineer)
+    static async updateBookingStatus(c: Context) {
+        try {
+            const user = c.get('user');
+
+            if (!user) {
+                return ResponseHelper.unauthorized(c);
+            }
+
+            const bookingId = c.req.param('id');
+            const body = await c.req.json();
+            const { status } = body;
+
+            const validStatuses = ['confirmed', 'on_the_way', 'arrived', 'in-progress', 'completed', 'cancelled'];
+            if (!status || !validStatuses.includes(status)) {
+                return ResponseHelper.badRequest(c, `Status must be one of: ${validStatuses.join(', ')}`);
+            }
+
+            const db = await getDB();
+            const engineersCollection = db.collection('engineers');
+            const bookingsCollection = db.collection('bookings');
+
+            // Verify user is an engineer
+            const engineer = await engineersCollection.findOne({ userId: user.id, isActive: true });
+            if (!engineer) {
+                return ResponseHelper.forbidden(c, 'Only engineers can update booking status');
+            }
+
+            // Get booking
+            const booking = await bookingsCollection.findOne({
+                id: bookingId,
+                engineerId: engineer.id,
+            });
+
+            if (!booking) {
+                return ResponseHelper.notFound(c, 'Booking not found or not assigned to you');
+            }
+
+            // Update booking status
+            await bookingsCollection.updateOne(
+                { id: bookingId },
+                {
+                    $set: {
+                        status: status,
+                        updatedAt: new Date(),
+                    },
+                }
+            );
+
+            const updatedBooking = await bookingsCollection.findOne({ id: bookingId });
+
+            logger.info({ bookingId, oldStatus: booking.status, newStatus: status }, 'Booking status updated by engineer');
+
+            // Notify customer that engineer updated the status
+            let title = 'Booking Status Updated';
+            let message = `Your booking status has been updated to ${status}.`;
+
+            if (status === 'on_the_way') {
+                title = 'Pro Partner is on the way';
+                message = `${engineer.name} is on the way to your location.`;
+            } else if (status === 'arrived') {
+                title = 'Pro Partner arrived';
+                message = `${engineer.name} has arrived at your location.`;
+            }
+
+            await NotificationController.createNotification({
+                userId: booking.customerId,
+                type: 'booking_status_update',
+                title: title,
+                message: message,
+                relatedId: bookingId,
+                relatedType: 'booking',
+                actionUrl: `/bookings/${bookingId}`,
+            });
+
+            return ResponseHelper.ok(c, { booking: updatedBooking }, 'Status updated successfully');
+        } catch (error) {
+            logger.error({ error }, 'Error updating booking status by engineer');
+            return ResponseHelper.serverError(c, 'Failed to update booking status');
         }
     }
 }

@@ -123,7 +123,7 @@ export class PaymentController {
         { id: bookingId },
         {
           $set: {
-            status: 'payment_completed',
+            status: 'in-progress',
             paymentStatus: 'paid',
             paidAt: new Date(),
             updatedAt: new Date(),
@@ -154,15 +154,19 @@ export class PaymentController {
       });
       // Notify engineer payment is in escrow
       if (booking.engineerId) {
-        await NotificationController.createNotification({
-          userId: booking.engineerId,
-          type: 'payment',
-          title: 'Payment Received',
-          message: `Payment of ₦${totalCost.toLocaleString()} is held in escrow for your booking.`,
-          relatedId: bookingId,
-          relatedType: 'booking',
-          actionUrl: `/bookings/${bookingId}`,
-        });
+        const engineersCollection = db.collection('engineers');
+        const engineer = await engineersCollection.findOne({ id: booking.engineerId });
+        if (engineer) {
+          await NotificationController.createNotification({
+            userId: engineer.userId,
+            type: 'payment',
+            title: 'Payment Received',
+            message: `Payment of ₦${totalCost.toLocaleString()} is held in escrow for your booking.`,
+            relatedId: bookingId,
+            relatedType: 'booking',
+            actionUrl: `/bookings/${bookingId}`,
+          });
+        }
       }
 
       return ResponseHelper.ok(
@@ -199,6 +203,15 @@ export class PaymentController {
         return ResponseHelper.notFound(c, 'Booking not found');
       }
 
+      // Check if user is the customer
+      const user = c.get('user');
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
+      if (booking.customerId !== user.id) {
+        return ResponseHelper.forbidden(c, 'Only the customer can release funds from escrow');
+      }
+
       // Check if booking is completed
       if (booking.status !== 'completed') {
         return ResponseHelper.badRequest(c, 'Can only release escrow for completed bookings');
@@ -211,8 +224,15 @@ export class PaymentController {
         return ResponseHelper.notFound(c, 'Escrow not found or already released');
       }
 
-      // Get engineer wallet
-      const engineerWallet = await walletsCollection.findOne({ userId: booking.engineerId });
+      // Get engineer
+      const engineersCollection = db.collection('engineers');
+      const engineer = await engineersCollection.findOne({ id: booking.engineerId });
+      if (!engineer) {
+        return ResponseHelper.notFound(c, 'Engineer not found');
+      }
+
+      // Get engineer wallet using engineer userId
+      const engineerWallet = await walletsCollection.findOne({ userId: engineer.userId });
 
       if (!engineerWallet) {
         return ResponseHelper.notFound(c, 'Engineer wallet not found');
@@ -228,7 +248,7 @@ export class PaymentController {
       const engineerBalanceAfter = engineerBalanceBefore + engineerPayout;
 
       await walletsCollection.updateOne(
-        { userId: booking.engineerId },
+        { userId: engineer.userId },
         {
           $set: {
             balance: engineerBalanceAfter,
@@ -241,7 +261,7 @@ export class PaymentController {
       const engineerTransaction = {
         id: crypto.randomUUID(),
         walletId: engineerWallet.id,
-        userId: booking.engineerId,
+        userId: engineer.userId,
         type: 'escrow_release',
         amount: engineerPayout,
         balanceBefore: engineerBalanceBefore,
@@ -277,6 +297,17 @@ export class PaymentController {
         }
       );
 
+      // Update booking paymentStatus to released
+      await bookingsCollection.updateOne(
+        { id: bookingId },
+        {
+          $set: {
+            paymentStatus: 'released',
+            updatedAt: new Date(),
+          },
+        }
+      );
+
       logger.info(
         {
           bookingId,
@@ -291,7 +322,7 @@ export class PaymentController {
       // Notify engineer of payout
       if (booking.engineerId) {
         await NotificationController.createNotification({
-          userId: booking.engineerId,
+          userId: engineer.userId,
           type: 'payment',
           title: 'Payment Released',
           message: `₦${engineerPayout.toLocaleString()} has been credited to your wallet for completing the job.`,

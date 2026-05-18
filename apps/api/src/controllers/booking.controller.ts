@@ -552,6 +552,10 @@ export class BookingController {
   private static async populateBookingDetails(booking: any, db: any) {
     const servicesCollection = db.collection('services');
     const engineersCollection = db.collection('engineers');
+    const reviewsCollection = db.collection('reviews');
+
+    // Populate review details for this booking
+    booking.review = await reviewsCollection.findOne({ bookingId: booking.id });
 
     // Populate service details
     if (booking.serviceIds?.length) {
