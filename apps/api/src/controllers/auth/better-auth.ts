@@ -21,6 +21,7 @@ const initAuth = async () => {
       'http://localhost:3003',
       'http://localhost:3001',
       'http://localhost:3001',
+      'http://localhost:3001',
       ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS?.split(',').filter(Boolean) || []),
     ],
     database: mongodbAdapter(db, { client }),
