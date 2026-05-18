@@ -1,4 +1,5 @@
 import { Context } from 'hono';
+import { ObjectId } from 'mongodb';
 import { getDB } from '../db/index.js';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
@@ -11,7 +12,7 @@ export class BookingController {
     try {
       const user = c.get('user');
       const body = await c.req.json();
-      
+
       // Support legacy single serviceId payloads as fallback
       if (!body.serviceIds && body.serviceId) {
         body.serviceIds = [body.serviceId];
@@ -394,12 +395,9 @@ export class BookingController {
         bookingsCollection.countDocuments(query),
       ]);
 
-      // Populate service details
-      const servicesCollection = db.collection('services');
+      // Populate service and engineer details
       for (const booking of bookings) {
-        booking.services = booking.serviceIds?.length
-          ? await servicesCollection.find({ id: { $in: booking.serviceIds } }).toArray()
-          : [];
+        await BookingController.populateBookingDetails(booking, db);
       }
 
       logger.info({ customerId: user.id, count: bookings.length }, 'Fetched user bookings');
@@ -530,10 +528,36 @@ export class BookingController {
       const db = await getDB();
       const bookingsCollection = db.collection('bookings');
 
-      const booking = await bookingsCollection.findOne({ id: bookingId, customerId: user.id });
+      let booking = null;
+      if (user.role === 'worker') {
+        const engineersCollection = db.collection('engineers');
+        let engineer = await engineersCollection.findOne({ userId: user.id });
+        if (!engineer) {
+          engineer = await engineersCollection.findOne({ _id: user.id });
+        }
+        if (!engineer) {
+          try {
+            const { ObjectId } = await import('mongodb');
+            engineer = await engineersCollection.findOne({ _id: new ObjectId(user.id) });
+          } catch (e) {}
+        }
+        if (engineer) {
+          booking = await bookingsCollection.findOne({
+            id: bookingId,
+            $or: [
+              { engineerId: engineer.id },
+              { engineerIds: engineer.id }
+            ]
+          });
+        }
+      }
 
       if (!booking) {
-        return ResponseHelper.notFound(c, 'Booking not found for this user');
+        booking = await bookingsCollection.findOne({ id: bookingId, customerId: user.id });
+      }
+
+      if (!booking) {
+        return ResponseHelper.notFound(c, 'Booking not found');
       }
 
       // Populate service and engineer details (reusing logic from getBookingById)
@@ -567,6 +591,18 @@ export class BookingController {
     if (booking.engineerId) {
       const engineer = await engineersCollection.findOne({ id: booking.engineerId });
       if (engineer) {
+        // Fetch the actual profile image from the user collection using robust lookup
+        const usersCollection = db.collection('user');
+        let engineerUser = await usersCollection.findOne({ id: engineer.userId });
+        if (!engineerUser) {
+          engineerUser = await usersCollection.findOne({ _id: engineer.userId });
+        }
+        if (!engineerUser) {
+          try {
+            engineerUser = await usersCollection.findOne({ _id: new ObjectId(engineer.userId) });
+          } catch (e) { }
+        }
+
         const reviewsCollection = db.collection('reviews');
         const reviews = await reviewsCollection
           .find({ engineerId: engineer.id })
@@ -575,6 +611,7 @@ export class BookingController {
           .toArray();
         booking.engineer = {
           ...engineer,
+          image: engineerUser?.image || engineer.image || engineer.idDocument || '',
           reviews: reviews.map((r: any) => ({
             rating: r.rating,
             comment: r.comment,
@@ -1198,24 +1235,29 @@ export class BookingController {
         );
       }
 
-      // Create chat between customer and engineer
+      // Create or reuse chat between customer and engineer
       const chatsCollection = db.collection('chats');
 
-      const newChat = {
-        id: crypto.randomUUID(),
-        bookingId: bookingId,
-        customerId: booking.customerId,
-        workerId: engineer.id,
-        participants: [booking.customerId, engineer.id],
-        createdAt: new Date(),
-        lastMessageAt: new Date(),
-      };
+      let chat = await chatsCollection.findOne({ bookingId: bookingId });
 
-      await chatsCollection.insertOne(newChat);
+      if (!chat) {
+        const newChat = {
+          id: crypto.randomUUID(),
+          bookingId: bookingId,
+          customerId: booking.customerId,
+          workerId: engineer.id,
+          participants: [booking.customerId, engineer.id],
+          createdAt: new Date(),
+          lastMessageAt: new Date(),
+        };
+
+        await chatsCollection.insertOne(newChat);
+        chat = newChat;
+      }
 
       const updatedBooking = await bookingsCollection.findOne({ id: bookingId });
 
-      logger.info({ bookingId, engineerId: engineer.id, chatId: newChat.id }, 'Booking accepted by engineer, chat created');
+      logger.info({ bookingId, engineerId: engineer.id, chatId: chat.id }, 'Booking accepted by engineer, chat retrieved/created');
 
       // Notify customer that engineer accepted
       await NotificationController.createNotification({
@@ -1230,7 +1272,7 @@ export class BookingController {
 
       return ResponseHelper.ok(c, {
         booking: updatedBooking,
-        chat: newChat
+        chat: chat
       }, 'Booking accepted successfully');
     } catch (error) {
       logger.error({ error }, 'Error accepting booking');

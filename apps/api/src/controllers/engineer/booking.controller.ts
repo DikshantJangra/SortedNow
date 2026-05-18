@@ -92,11 +92,18 @@ export class EngineerBookingController {
                 bookingsCollection.countDocuments(query),
             ]);
 
-            // Populate service details
+            // Populate service, review, and customer details
             const servicesCollection = db.collection('services');
+            const reviewsCollection = db.collection('reviews');
+            const usersCollection = db.collection('user');
             for (const booking of bookings) {
-                const service = await servicesCollection.findOne({ id: booking.serviceId });
+                const service = await servicesCollection.findOne({ id: booking.serviceId || booking.serviceIds?.[0] });
                 booking.service = service;
+                booking.review = await reviewsCollection.findOne({ bookingId: booking.id });
+                if (booking.customerId) {
+                    const customer = await usersCollection.findOne({ id: booking.customerId });
+                    booking.customer = customer;
+                }
             }
 
             logger.info(

@@ -154,7 +154,7 @@ export class QuotationController {
             materialCost,
             totalCost,
             materials: formattedMats,
-            status: existingQuotation.status
+            status: 'pending'
           };
 
           const existingQuoteMsg = await messagesCollection.findOne({

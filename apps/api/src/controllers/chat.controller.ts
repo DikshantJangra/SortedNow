@@ -41,14 +41,24 @@ export class ChatController {
         chats.map(async (chat: any) => {
           // Get the other participant — use customerId/workerId directly for reliability
           let otherParticipant = null;
+          let engDoc = null;
           const isCustomer = chat.customerId === user.id;
-
+ 
           if (isCustomer) {
             // User is customer — other is the engineer (workerId → engineer profile → user account)
             if (chat.workerId) {
-              const engDoc = await engineersCollection.findOne({ id: chat.workerId });
+              engDoc = await engineersCollection.findOne({ id: chat.workerId });
               if (engDoc) {
-                otherParticipant = await usersCollection.findOne({ id: engDoc.userId }) || engDoc;
+                let engUser = await usersCollection.findOne({ id: engDoc.userId });
+                if (!engUser) {
+                  engUser = await usersCollection.findOne({ _id: engDoc.userId });
+                }
+                if (!engUser) {
+                  try {
+                    engUser = await usersCollection.findOne({ _id: new ObjectId(engDoc.userId) });
+                  } catch (e) {}
+                }
+                otherParticipant = engUser || engDoc;
               }
             }
           } else {
@@ -100,10 +110,10 @@ export class ChatController {
               isAccepted: booking.status !== 'awaiting_engineer', // Show if engineer has accepted
             } : null,
             otherParticipant: otherParticipant ? {
-              id: otherParticipant.id,
+              id: otherParticipant.id || otherParticipant._id?.toString(),
               name: otherParticipant.name,
               email: otherParticipant.email || '',
-              image: otherParticipant.image || '',
+              image: otherParticipant.image || (otherParticipant as any).idDocument || engDoc?.idDocument || '',
               role: chat.customerId === user.id ? 'worker' : 'customer'
             } : null,
             lastMessage: lastMessage ? {
