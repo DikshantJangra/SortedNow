@@ -11,60 +11,65 @@ export function getResetPasswordEmailTemplate(resetUrl: string, userName: string
   <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f4; padding: 20px;">
     <tr>
       <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+
           <!-- Header -->
           <tr>
-            <td style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); padding: 40px 20px; text-align: center;">
-              <h1 style="color: #ffffff; margin: 0; font-size: 28px;">Reset Your Password</h1>
+            <td style="background-color: #1d4ed8; padding: 36px 20px; text-align: center;">
+              <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.3px;">SortedNow</h1>
             </td>
           </tr>
-          
+
           <!-- Content -->
           <tr>
-            <td style="padding: 40px 30px;">
-              <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
-                Hi ${userName},
+            <td style="padding: 40px 36px 32px;">
+              <p style="color: #111827; font-size: 22px; font-weight: 700; margin: 0 0 8px;">Reset your password</p>
+              <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 28px;">
+                Hi ${userName}, we received a request to reset the password for your account.
+                Click the button below to choose a new password.
               </p>
-              <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
-                We received a request to reset your password. Click the button below to create a new password.
-              </p>
-              
+
               <!-- Button -->
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin: 30px 0;">
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 28px;">
                 <tr>
                   <td align="center">
-                    <a href="${resetUrl}" style="display: inline-block; padding: 14px 40px; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: #ffffff; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold;">
+                    <a href="${resetUrl}"
+                      style="display: inline-block; padding: 14px 40px; background-color: #1d4ed8; color: #ffffff; text-decoration: none; border-radius: 8px; font-size: 15px; font-weight: 600;">
                       Reset Password
                     </a>
                   </td>
                 </tr>
               </table>
-              
-              <p style="color: #666666; font-size: 14px; line-height: 1.6; margin: 20px 0 0;">
-                Or copy and paste this link into your browser:
+
+              <!-- Divider -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 20px;">
+                <tr>
+                  <td style="border-top: 1px solid #e5e7eb;"></td>
+                </tr>
+              </table>
+
+              <p style="color: #9ca3af; font-size: 13px; line-height: 1.6; margin: 0 0 8px;">
+                If the button doesn't work, copy and paste this link into your browser:
               </p>
-              <p style="color: #f5576c; font-size: 14px; word-break: break-all; margin: 10px 0 0;">
-                ${resetUrl}
+              <p style="margin: 0;">
+                <a href="${resetUrl}" style="color: #1d4ed8; font-size: 13px; word-break: break-all;">${resetUrl}</a>
               </p>
-              
-              <p style="color: #999999; font-size: 13px; line-height: 1.6; margin: 30px 0 0; padding-top: 20px; border-top: 1px solid #eeeeee;">
-                If you didn't request a password reset, you can safely ignore this email. Your password will remain unchanged.
-              </p>
-              
-              <p style="color: #999999; font-size: 13px; line-height: 1.6; margin: 10px 0 0;">
-                This link will expire in 1 hour for security reasons.
+
+              <p style="color: #9ca3af; font-size: 13px; line-height: 1.6; margin: 24px 0 0;">
+                This link expires in <strong>1 hour</strong>. If you didn't request a password reset, you can safely ignore this email.
               </p>
             </td>
           </tr>
-          
+
           <!-- Footer -->
           <tr>
-            <td style="background-color: #f8f8f8; padding: 20px 30px; text-align: center;">
-              <p style="color: #999999; font-size: 12px; margin: 0;">
-                © ${new Date().getFullYear()} Electrical and Plumbing Services. All rights reserved.
+            <td style="background-color: #f9fafb; padding: 20px 36px; text-align: center; border-top: 1px solid #e5e7eb;">
+              <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+                © ${new Date().getFullYear()} SortedNow. All rights reserved.
               </p>
             </td>
           </tr>
+
         </table>
       </td>
     </tr>
