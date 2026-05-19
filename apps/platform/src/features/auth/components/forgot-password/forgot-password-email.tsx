@@ -6,13 +6,13 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Button } from "@sortednow/ui"
 import { Input } from "@sortednow/ui"
-import { useForgotPasswordStore } from "@/store/use-forgot-password-store"
 import { toast } from "sonner"
 import { cn } from "@sortednow/ui"
 import { apiClient } from "@sortednow/api"
 import { ENDPOINTS } from "@sortednow/api"
 import Link from "next/link"
 import { IoArrowBack } from "react-icons/io5"
+import { HiOutlineMail } from "react-icons/hi"
 
 const emailSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -21,39 +21,60 @@ const emailSchema = z.object({
 type EmailValues = z.infer<typeof emailSchema>
 
 export function ForgotPasswordEmail() {
-  const { setEmail, nextStep } = useForgotPasswordStore()
-  
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<EmailValues>({
+  const [email, setEmail] = React.useState("")
+  const [isLoading, setIsLoading] = React.useState(false)
+  const [sent, setSent] = React.useState(false)
+
+  const { register, handleSubmit, formState: { errors } } = useForm<EmailValues>({
     resolver: zodResolver(emailSchema),
   })
-
-  const [isLoading, setIsLoading] = React.useState(false)
 
   const onSubmit = async (data: EmailValues) => {
     setIsLoading(true)
     try {
-      const response = await apiClient.post(ENDPOINTS.AUTH.FORGET_PASSWORD, {
+      await apiClient.post(ENDPOINTS.AUTH.FORGET_PASSWORD, {
         email: data.email,
         redirectTo: window.location.origin + "/reset-password",
       })
-
-      if (response.data.success === false) {
-        toast.error(response.data.error || "Failed to send reset email")
-      } else {
-        setEmail(data.email)
-        toast.success("Reset email sent! Please check your inbox.")
-        nextStep()
-      }
+      setEmail(data.email)
+      setSent(true)
     } catch (err: any) {
-      console.error("Forgot password error:", err)
-      toast.error(err.response?.data?.error || "An unexpected error occurred")
+      toast.error(err.response?.data?.error || "Failed to send reset email")
     } finally {
       setIsLoading(false)
     }
+  }
+
+  if (sent) {
+    return (
+      <div className="flex w-full flex-col items-center gap-10 py-8 text-center">
+        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-blue-50">
+          <HiOutlineMail className="h-10 w-10 text-blue-700" />
+        </div>
+        <div className="flex flex-col gap-2">
+          <h2 className="text-2xl font-bold font-heading text-neutral-700">Check your email</h2>
+          <p className="text-base font-normal font-inter text-zinc-600 max-w-[320px]">
+            We sent a password reset link to <span className="font-bold">{email}</span>. Click the link in the email to set a new password.
+          </p>
+        </div>
+        <p className="text-sm text-zinc-500">
+          Didn't receive it?{" "}
+          <button
+            onClick={() => setSent(false)}
+            className="text-blue-700 font-semibold hover:underline"
+          >
+            Try again
+          </button>
+        </p>
+        <Link
+          href="/login"
+          className="flex items-center justify-center gap-2 text-sm font-medium text-zinc-500 hover:text-zinc-800 transition-colors"
+        >
+          <IoArrowBack className="h-4 w-4" />
+          Back to login
+        </Link>
+      </div>
+    )
   }
 
   return (
@@ -63,7 +84,7 @@ export function ForgotPasswordEmail() {
           Reset your password
         </h1>
         <p className="text-base font-normal font-inter leading-6 text-zinc-600">
-          Enter your email below and we'll send you an OTP, ensure that you entered the correct email address.
+          Enter your email and we'll send you a link to reset your password.
         </p>
       </div>
 
@@ -75,7 +96,7 @@ export function ForgotPasswordEmail() {
           <Input
             {...register("email")}
             type="email"
-            placeholder="opeyemi@gmail.com"
+            placeholder="you@example.com"
             className="h-12 border-stone-300 focus-visible:ring-blue-600"
           />
           {errors.email && (
@@ -92,9 +113,8 @@ export function ForgotPasswordEmail() {
               isLoading && "opacity-50 cursor-not-allowed"
             )}
           >
-            {isLoading ? "Sending..." : "Verify & continue"}
+            {isLoading ? "Sending..." : "Send reset link"}
           </Button>
-
           <Link
             href="/login"
             className="flex items-center justify-center gap-2 text-sm font-medium text-zinc-500 hover:text-zinc-800 transition-colors py-2"
@@ -104,10 +124,6 @@ export function ForgotPasswordEmail() {
           </Link>
         </div>
       </form>
-
-      <p className="text-center text-xs font-normal font-inter leading-4 text-zinc-600 mt-auto">
-        By continuing you agree to our <span className="underline cursor-pointer">Terms & Privacy Policy</span>.
-      </p>
     </div>
   )
 }
