@@ -53,6 +53,21 @@ const initAuth = async () => {
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: false,
+      sendResetPassword: async ({ user, url, token }) => {
+        try {
+          const { sendEmail } = await import('../../lib/email/brevo.js');
+          const { getResetPasswordEmailTemplate } = await import('../../lib/email/templates/reset-password.js');
+          const html = getResetPasswordEmailTemplate(url, user.name);
+          await sendEmail({
+            to: user.email,
+            subject: 'Reset Your Password',
+            html,
+          });
+          logger.info({ email: user.email }, '🔑 Password reset email sent successfully via Better Auth');
+        } catch (error) {
+          logger.error({ error, email: user.email }, '❌ Failed to send password reset email via Better Auth');
+        }
+      },
     },
     socialProviders: {
       google: {

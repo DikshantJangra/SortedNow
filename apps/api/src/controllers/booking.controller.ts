@@ -896,6 +896,13 @@ export class BookingController {
             categoryName = cat?.name || null;
           }
 
+          // Resolve assigned services details
+          let assignedServicesDetail: any[] = [];
+          if (engineer.assignedServices?.length) {
+            const services = await servicesCollection.find({ id: { $in: engineer.assignedServices } }).toArray();
+            assignedServicesDetail = services.map((s: any) => ({ id: s.id, name: s.name }));
+          }
+
           return {
             id: engineer.id,
             name: engineer.name,
@@ -905,6 +912,9 @@ export class BookingController {
             completedJobs: engineer.completedJobs || 0,
             categoryName,
             specialty: engineer.specialty || categoryName,
+            aboutMe: engineer.aboutMe || null,
+            assignedServices: engineer.assignedServices || [],
+            assignedServicesDetail,
             distance: distance !== null ? parseFloat(distance.toFixed(2)) : null,
             location: {
               latitude: engineer.location?.latitude,
@@ -1015,8 +1025,13 @@ export class BookingController {
       const chatsCollection = db.collection('chats');
       const messagesCollection = db.collection('messages');
 
-      // Check if a chat already exists for this booking
-      const existingChat = await chatsCollection.findOne({ bookingId: bookingId });
+      // Check if a chat already exists for this booking or between this customer and engineer
+      const existingChat = await chatsCollection.findOne({
+        $or: [
+          { bookingId: bookingId },
+          { customerId: user.id, workerId: engineerId }
+        ]
+      });
       let chat: any = existingChat;
 
       if (!existingChat) {
@@ -1055,11 +1070,25 @@ export class BookingController {
         };
         await messagesCollection.insertOne(initialMessage);
       } else {
-        // Update workerId in case engineer changed
+        // Update bookingId and workerId in case engineer or booking changed
         await chatsCollection.updateOne(
           { id: existingChat.id },
-          { $set: { workerId: engineerId, participants: [user.id, engineerId], lastMessageAt: new Date() } }
+          { 
+            $set: { 
+              bookingId: bookingId,
+              workerId: engineerId, 
+              participants: [user.id, engineerId], 
+              lastMessageAt: new Date() 
+            } 
+          }
         );
+        chat = {
+          ...existingChat,
+          bookingId: bookingId,
+          workerId: engineerId,
+          participants: [user.id, engineerId],
+          lastMessageAt: new Date()
+        };
       }
 
       const newChat = chat;
@@ -1070,7 +1099,7 @@ export class BookingController {
 
       // Notify engineer of new booking request
       await NotificationController.createNotification({
-        userId: engineerId,
+        userId: engineer.userId,
         type: 'booking_request',
         title: 'New Booking Request',
         message: `You have a new booking request for ${booking.service?.name || 'a service'} in ${booking.location?.city || 'your area'}.`,
@@ -1238,7 +1267,12 @@ export class BookingController {
       // Create or reuse chat between customer and engineer
       const chatsCollection = db.collection('chats');
 
-      let chat = await chatsCollection.findOne({ bookingId: bookingId });
+      let chat: any = await chatsCollection.findOne({
+        $or: [
+          { bookingId: bookingId },
+          { customerId: booking.customerId, workerId: engineer.id }
+        ]
+      });
 
       if (!chat) {
         const newChat = {
@@ -1253,6 +1287,16 @@ export class BookingController {
 
         await chatsCollection.insertOne(newChat);
         chat = newChat;
+      } else {
+        // Update bookingId if it changed to link with this accepted booking
+        if (chat.bookingId !== bookingId) {
+          await chatsCollection.updateOne(
+            { id: chat.id },
+            { $set: { bookingId: bookingId, lastMessageAt: new Date() } }
+          );
+          chat.bookingId = bookingId;
+          chat.lastMessageAt = new Date();
+        }
       }
 
       const updatedBooking = await bookingsCollection.findOne({ id: bookingId });

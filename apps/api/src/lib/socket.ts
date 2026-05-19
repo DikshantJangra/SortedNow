@@ -2,8 +2,21 @@ import { Server as SocketIOServer } from 'socket.io';
 import { getDB } from '../db/index.js';
 import { logger } from './logger.js';
 
-const onlineUsers = new Map<string, string>(); // userId -> socketId
+const onlineUsers = new Map<string, Set<string>>(); // userId -> Set of socketIds
 const typingUsers = new Map<string, Set<string>>(); // chatId -> Set of userIds
+let ioInstance: SocketIOServer | null = null;
+
+export function sendToUser(userId: string, event: string, data: any) {
+  if (!ioInstance) return false;
+  const sockets = onlineUsers.get(userId);
+  if (sockets && sockets.size > 0) {
+    for (const socketId of sockets) {
+      ioInstance.to(socketId).emit(event, data);
+    }
+    return true;
+  }
+  return false;
+}
 
 export function setupSocketIO(server: any) {
   const io = new SocketIOServer(server, {
@@ -13,13 +26,17 @@ export function setupSocketIO(server: any) {
       credentials: true,
     },
   });
+  ioInstance = io;
 
   io.on('connection', (socket) => {
     logger.info({ socketId: socket.id }, 'Client connected');
 
     // User joins with their userId
     socket.on('join', (userId: string) => {
-      onlineUsers.set(userId, socket.id);
+      if (!onlineUsers.has(userId)) {
+        onlineUsers.set(userId, new Set());
+      }
+      onlineUsers.get(userId)!.add(socket.id);
       socket.data.userId = userId;
       logger.info({ userId, socketId: socket.id }, 'User joined');
 
@@ -104,6 +121,62 @@ export function setupSocketIO(server: any) {
 
         // Emit to all users in the chat room
         io.to(data.chatId).emit('receive_message', newMessage);
+
+        // Notify recipient of new message in-app & via email
+        try {
+          let recipientUserId = '';
+          const usersCollection = db.collection('user');
+          const senderUser = await usersCollection.findOne({ id: userId });
+          const senderName = senderUser?.name || 'Someone';
+
+          if (userId === chat.customerId) {
+            // Recipient is the engineer
+            const engineerDoc = await engineersCollection.findOne({ id: chat.workerId });
+            if (engineerDoc) {
+              recipientUserId = engineerDoc.userId;
+            }
+          } else {
+            // Recipient is the customer
+            recipientUserId = chat.customerId;
+          }
+
+          if (recipientUserId) {
+            const recipientUser = await usersCollection.findOne({ id: recipientUserId });
+            if (recipientUser && recipientUser.email) {
+              // Send in-app notification
+              const { NotificationController } = await import('../controllers/notification.controller.js');
+              await NotificationController.createNotification({
+                userId: recipientUserId,
+                type: 'new_message',
+                title: `New Message from ${senderName}`,
+                message: data.message || 'Sent an attachment',
+                relatedId: data.chatId,
+                relatedType: 'chat',
+                actionUrl: '/messages',
+              });
+
+              // Send email
+              const { sendEmail } = await import('./email/brevo.js');
+              await sendEmail({
+                to: recipientUser.email,
+                subject: `New Message from ${senderName} on SortedNow`,
+                html: `
+                  <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px">
+                    <h2 style="color:#1d4ed8">New Message</h2>
+                    <p>Hi <strong>${recipientUser.name || 'there'}</strong>,</p>
+                    <p>You have received a new message from <strong>${senderName}</strong>:</p>
+                    <blockquote style="background:#f3f4f6;padding:16px;border-left:4px solid #1d4ed8;margin:16px 0;border-radius:4px">
+                      ${data.message || '<i>Sent an attachment</i>'}
+                    </blockquote>
+                    <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/messages" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Reply Now</a>
+                  </div>
+                `,
+              });
+            }
+          }
+        } catch (notifErr) {
+          logger.error({ err: notifErr }, 'Error sending message notification');
+        }
 
         // Stop typing indicator for this user
         const typingSet = typingUsers.get(data.chatId);
@@ -207,18 +280,24 @@ export function setupSocketIO(server: any) {
       const userId = socket.data.userId;
 
       if (userId) {
-        onlineUsers.delete(userId);
+        const sockets = onlineUsers.get(userId);
+        if (sockets) {
+          sockets.delete(socket.id);
+          if (sockets.size === 0) {
+            onlineUsers.delete(userId);
 
-        // Remove from all typing indicators
-        typingUsers.forEach((typingSet, chatId) => {
-          if (typingSet.has(userId)) {
-            typingSet.delete(userId);
-            io.to(chatId).emit('user_stopped_typing', { chatId, userId });
+            // Remove from all typing indicators
+            typingUsers.forEach((typingSet, chatId) => {
+              if (typingSet.has(userId)) {
+                typingSet.delete(userId);
+                io.to(chatId).emit('user_stopped_typing', { chatId, userId });
+              }
+            });
+
+            // Notify others that user is offline
+            socket.broadcast.emit('user_offline', { userId });
           }
-        });
-
-        // Notify others that user is offline
-        socket.broadcast.emit('user_offline', { userId });
+        }
 
         logger.info({ userId, socketId: socket.id }, 'User disconnected');
       }

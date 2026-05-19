@@ -309,6 +309,15 @@ export class NotificationController {
 
       await notificationsCollection.insertOne(notification);
       logger.info({ notificationId: notification.id, userId: data.userId }, 'Notification created');
+
+      // Send live notification over Socket.IO if user is connected
+      try {
+        const { sendToUser } = await import('../lib/socket.js');
+        sendToUser(data.userId, 'new_notification', notification);
+      } catch (wsErr) {
+        logger.error({ err: wsErr }, 'Error broadcasting notification via Socket.IO');
+      }
+
       return notification;
     } catch (error) {
       logger.error({ error }, 'Error creating notification');

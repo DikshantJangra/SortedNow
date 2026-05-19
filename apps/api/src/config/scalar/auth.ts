@@ -407,7 +407,7 @@ export const authPaths = {
       },
     },
   },
-  '/api/auth/forget-password': {
+  '/api/auth/request-password-reset': {
     post: {
       summary: 'Request password reset',
       tags: [' Authentication'],
