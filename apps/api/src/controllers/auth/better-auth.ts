@@ -58,12 +58,15 @@ const initAuth = async () => {
           const { sendEmail } = await import('../../lib/email/brevo.js');
           const { getResetPasswordEmailTemplate } = await import('../../lib/email/templates/reset-password.js');
 
-          // Replace callbackURL in the generated link with the configured FRONTEND_URL
-          // so the email always points to the correct deployment, not localhost
+          // Extract the token from the Better Auth URL and build a clean frontend URL.
+          // Better Auth URL format: <baseURL>/api/auth/reset-password/<token>?callbackURL=...
+          // We want the email to show: <frontendURL>/reset-password?token=<token>
           const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:3001').replace(/\/$/, '');
-          const resetUrl = new URL(url);
-          resetUrl.searchParams.set('callbackURL', `${frontendUrl}/reset-password`);
-          const finalUrl = resetUrl.toString();
+          const tokenMatch = url.match(/\/reset-password\/([^?]+)/);
+          const token = tokenMatch?.[1];
+          const finalUrl = token
+            ? `${frontendUrl}/reset-password?token=${token}`
+            : url; // fallback to raw url if parsing fails
 
           const html = getResetPasswordEmailTemplate(finalUrl, user.name);
           await sendEmail({
