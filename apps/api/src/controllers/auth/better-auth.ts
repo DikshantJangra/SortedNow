@@ -53,11 +53,19 @@ const initAuth = async () => {
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: false,
-      sendResetPassword: async ({ user, url, token }) => {
+      sendResetPassword: async ({ user, url }) => {
         try {
           const { sendEmail } = await import('../../lib/email/brevo.js');
           const { getResetPasswordEmailTemplate } = await import('../../lib/email/templates/reset-password.js');
-          const html = getResetPasswordEmailTemplate(url, user.name);
+
+          // Replace callbackURL in the generated link with the configured FRONTEND_URL
+          // so the email always points to the correct deployment, not localhost
+          const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:3001').replace(/\/$/, '');
+          const resetUrl = new URL(url);
+          resetUrl.searchParams.set('callbackURL', `${frontendUrl}/reset-password`);
+          const finalUrl = resetUrl.toString();
+
+          const html = getResetPasswordEmailTemplate(finalUrl, user.name);
           await sendEmail({
             to: user.email,
             subject: 'Reset Your Password',
