@@ -1012,6 +1012,32 @@ export class BookingController {
         ? await servicesCollection.findOne({ id: booking.serviceIds[0] })
         : null;
 
+      // If re-selecting (booking already had an engineer), clean up old chat, messages and notifications
+      if (booking.engineerId && booking.engineerId !== engineerId) {
+        const chatsCollection = db.collection('chats');
+        const messagesCollection = db.collection('messages');
+        const notificationsCollection = db.collection('notifications');
+
+        // Delete old chat and its messages for this booking
+        const oldChat = await chatsCollection.findOne({ bookingId });
+        if (oldChat) {
+          await messagesCollection.deleteMany({ chatId: oldChat.id });
+          await chatsCollection.deleteOne({ id: oldChat.id });
+          logger.info({ bookingId, oldEngineerId: booking.engineerId }, 'Cleaned up old chat on re-selection');
+        }
+
+        // Delete booking_request notifications sent to the old engineer
+        const oldEngineer = await engineersCollection.findOne({ id: booking.engineerId });
+        if (oldEngineer) {
+          await notificationsCollection.deleteMany({
+            userId: oldEngineer.userId,
+            relatedId: bookingId,
+            type: 'booking_request',
+          });
+          logger.info({ bookingId, oldEngineerId: booking.engineerId }, 'Cleaned up old notifications on re-selection');
+        }
+      }
+
       // Update booking with selected engineer - status becomes awaiting_engineer
       await bookingsCollection.updateOne(
         { id: bookingId },
