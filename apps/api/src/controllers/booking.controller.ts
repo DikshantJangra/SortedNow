@@ -588,6 +588,16 @@ export class BookingController {
       booking.service = booking.services[0] || null;
     }
 
+    // Populate category name on the service object
+    if (booking.service?.categoryId) {
+      const categoriesCollection = db.collection('categories');
+      const category = await categoriesCollection.findOne({ id: booking.service.categoryId });
+      if (category) {
+        booking.service.category = { id: category.id, name: category.name };
+        booking.service.categoryName = category.name;
+      }
+    }
+
     // Populate engineer details if engineerId is present
     if (booking.engineerId) {
       const engineer = await engineersCollection.findOne({ id: booking.engineerId });
