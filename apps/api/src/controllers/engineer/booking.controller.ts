@@ -192,7 +192,31 @@ export class EngineerBookingController {
             }
 
             // Populate service details
-            const service = await servicesCollection.findOne({ id: booking.serviceId });
+            const service = await servicesCollection.findOne({ id: booking.serviceId || booking.serviceIds?.[0] });
+
+            // Populate category on service
+            let serviceWithCategory = service;
+            if (service?.categoryId) {
+                const categoriesCollection = db.collection('categories');
+                const category = await categoriesCollection.findOne({ id: service.categoryId });
+                if (category) {
+                    serviceWithCategory = { ...service, category: { id: category.id, name: category.name }, categoryName: category.name };
+                }
+            }
+
+            // Populate customer (user) details with robust ObjectId lookup
+            let customerUser = null;
+            if (booking.customerId) {
+                const usersCollection = db.collection('user');
+                customerUser = await usersCollection.findOne({ id: booking.customerId });
+                if (!customerUser) customerUser = await usersCollection.findOne({ _id: booking.customerId as any });
+                if (!customerUser) {
+                    try {
+                        const { ObjectId } = await import('mongodb');
+                        customerUser = await usersCollection.findOne({ _id: new ObjectId(booking.customerId) });
+                    } catch (e) { }
+                }
+            }
 
             // Get quotation if exists
             const quotation = await quotationsCollection.findOne({ bookingId });
@@ -244,11 +268,18 @@ export class EngineerBookingController {
 
             const bookingDetails = {
                 ...booking,
-                service,
+                service: serviceWithCategory,
                 quotation,
                 review,
                 eta,
                 timeline,
+                user: customerUser ? {
+                    id: customerUser.id || customerUser._id?.toString(),
+                    name: customerUser.name,
+                    email: customerUser.email,
+                    image: customerUser.image || null,
+                    phone: customerUser.phone || null,
+                } : null,
                 engineer: {
                     id: engineer.id,
                     name: engineer.name,
