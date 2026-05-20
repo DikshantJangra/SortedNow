@@ -94,15 +94,45 @@ export class EngineerBookingController {
 
             // Populate service, review, and customer details
             const servicesCollection = db.collection('services');
+            const categoriesCollection = db.collection('categories');
             const reviewsCollection = db.collection('reviews');
             const usersCollection = db.collection('user');
             for (const booking of bookings) {
                 const service = await servicesCollection.findOne({ id: booking.serviceId || booking.serviceIds?.[0] });
-                booking.service = service;
+                booking.service = service || null;
+
+                // Populate category on service
+                if (booking.service?.categoryId) {
+                    const category = await categoriesCollection.findOne({ id: booking.service.categoryId });
+                    if (category) {
+                        booking.service.category = { id: category.id, name: category.name };
+                        booking.service.categoryName = category.name;
+                    }
+                }
+
                 booking.review = await reviewsCollection.findOne({ bookingId: booking.id });
+
+                // Robust customer lookup (handles ObjectId _id)
                 if (booking.customerId) {
-                    const customer = await usersCollection.findOne({ id: booking.customerId });
-                    booking.customer = customer;
+                    let customer = await usersCollection.findOne({ id: booking.customerId });
+                    if (!customer) customer = await usersCollection.findOne({ _id: booking.customerId as any });
+                    if (!customer) {
+                        try {
+                            const { ObjectId } = await import('mongodb');
+                            customer = await usersCollection.findOne({ _id: new ObjectId(booking.customerId) });
+                        } catch (e) { }
+                    }
+                    if (customer) {
+                        const userObj = {
+                            id: customer.id || customer._id?.toString(),
+                            name: customer.name,
+                            email: customer.email,
+                            image: customer.image || null,
+                            phone: customer.phone || null,
+                        };
+                        booking.customer = userObj;
+                        booking.user = userObj; // also set as .user for frontend compatibility
+                    }
                 }
             }
 
