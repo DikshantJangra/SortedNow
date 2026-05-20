@@ -920,6 +920,8 @@ export class BookingController {
             location: {
               latitude: engineer.location?.latitude,
               longitude: engineer.location?.longitude,
+              city: engineer.location?.city || null,
+              state: engineer.location?.state || null,
             },
             reviews: reviews.map((review: any) => ({
               id: review.id,
