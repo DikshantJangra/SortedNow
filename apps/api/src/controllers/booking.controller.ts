@@ -437,7 +437,7 @@ export class BookingController {
         return ResponseHelper.notFound(c, 'Booking not found');
       }
 
-      if (!['pending', 'confirmed'].includes(booking.status)) {
+      if (!['pending', 'awaiting_engineer', 'confirmed'].includes(booking.status)) {
         return ResponseHelper.badRequest(c, 'Only pending or confirmed bookings can be cancelled');
       }
 
