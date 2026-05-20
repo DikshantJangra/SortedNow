@@ -1169,7 +1169,7 @@ export class BookingController {
                 <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Scheduled</td><td style="padding:8px;font-weight:600">${booking.scheduledDate || 'ASAP'} ${booking.scheduledTime || ''}</td></tr>
                 <tr><td style="padding:8px;color:#6b7280;font-size:13px">Issue</td><td style="padding:8px">${booking.issueDetails}</td></tr>
               </table>
-              <a href="${process.env.FRONTEND_URL}/engineer/jobs" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">View Booking</a>
+              <a href="${process.env.FRONTEND_URL}/messages?tab=Request" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">View Booking Request</a>
             </div>
           `,
         });
