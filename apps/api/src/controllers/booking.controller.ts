@@ -598,6 +598,27 @@ export class BookingController {
       }
     }
 
+    // Populate customer (user) details
+    if (booking.customerId && !booking.user) {
+      const usersCollection = db.collection('user');
+      let customerUser = await usersCollection.findOne({ id: booking.customerId });
+      if (!customerUser) customerUser = await usersCollection.findOne({ _id: booking.customerId as any });
+      if (!customerUser) {
+        try {
+          customerUser = await usersCollection.findOne({ _id: new ObjectId(booking.customerId) });
+        } catch (e) { }
+      }
+      if (customerUser) {
+        booking.user = {
+          id: customerUser.id || customerUser._id?.toString(),
+          name: customerUser.name,
+          email: customerUser.email,
+          image: customerUser.image || null,
+          phone: customerUser.phone || null,
+        };
+      }
+    }
+
     // Populate engineer details if engineerId is present
     if (booking.engineerId) {
       const engineer = await engineersCollection.findOne({ id: booking.engineerId });
