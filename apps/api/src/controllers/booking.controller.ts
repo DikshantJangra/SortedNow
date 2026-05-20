@@ -799,158 +799,164 @@ export class BookingController {
   static async getAvailableEngineers(c: Context) {
     try {
       const user = c.get('user');
-      if (!user) return ResponseHelper.unauthorized(c);
+
+      if (!user) {
+        return ResponseHelper.unauthorized(c);
+      }
 
       const bookingId = c.req.query('bookingId');
-      if (!bookingId) return ResponseHelper.badRequest(c, 'Booking ID is required');
+
+      if (!bookingId) {
+        return ResponseHelper.badRequest(c, 'Booking ID is required');
+      }
 
       const db = await getDB();
       const bookingsCollection = db.collection('bookings');
       const engineersCollection = db.collection('engineers');
       const reviewsCollection = db.collection('reviews');
-      const servicesCollection = db.collection('services');
-      const categoriesCollection = db.collection('categories');
 
-      // Allow both customer and worker to fetch available engineers for a booking
-      const booking = await bookingsCollection.findOne({
-        id: bookingId,
-        $or: [{ customerId: user.id }, { engineerId: user.id }],
-      }) || await bookingsCollection.findOne({ id: bookingId });
+      // Get booking details
+      const booking = await bookingsCollection.findOne({ id: bookingId, customerId: user.id });
 
-      if (!booking) return ResponseHelper.notFound(c, 'Booking not found');
+      if (!booking) {
+        return ResponseHelper.notFound(c, 'Booking not found');
+      }
 
       const userLatitude = booking.location?.latitude || 0;
       const userLongitude = booking.location?.longitude || 0;
       const hasGPS = !!(userLatitude && userLongitude);
 
+      // Find online engineers who have this service assigned
+      // First get the service to find its categoryId
+      const servicesCollection = db.collection('services');
+      const categoriesCollection = db.collection('categories');
       const bookingServiceIds: string[] = booking.serviceIds || [];
-
-      // Resolve category from the booked service
       const firstService = bookingServiceIds.length
         ? await servicesCollection.findOne({ id: bookingServiceIds[0] })
         : null;
-      const categoryId = firstService?.categoryId || null;
+      const categoryId = firstService?.categoryId;
 
-      // Fetch all approved active engineers in one query
-      const allEngineers = await engineersCollection.find({
+      // DEBUG: dump all engineers raw
+      const allEngineersRaw = await engineersCollection.find({}).toArray();
+      logger.info({
+        total: allEngineersRaw.length,
+        serviceIds: bookingServiceIds,
+        categoryId,
+        engineers: allEngineersRaw.map((e: any) => ({
+          id: e.id,
+          name: e.name,
+          isActive: e.isActive,
+          verificationStatus: e.verificationStatus,
+          assignedServices: e.assignedServices,
+          assignedCategories: e.assignedCategories,
+          categoryId: e.categoryId,
+          category: e.category,
+        }))
+      }, '🗄️ getAvailableEngineers — ALL engineers raw dump');
+
+      // Find engineers assigned to this service OR this category
+      const engineerQuery: any = {
         isActive: true,
         isVerified: true,
         verificationStatus: 'approved',
-      }).toArray();
+      };
 
-      // --- Matching strategy (most specific → least specific) ---
-      // Tier 1: engineer has at least one of the booked service IDs
-      // Tier 2: engineer's category matches the booking's category
-      // Tier 3: fallback — show all approved engineers so homeowners always see someone
-      let matched = allEngineers.filter((eng: any) => {
-        const services = eng.assignedServices || [];
-        return bookingServiceIds.some((id: string) => services.includes(id));
-      });
+      const allEngineers = await engineersCollection.find(engineerQuery).toArray();
 
-      if (matched.length === 0 && categoryId) {
-        matched = allEngineers.filter((eng: any) => {
-          const cats = eng.assignedCategories || [];
-          return cats.includes(categoryId) || eng.category === categoryId;
+      // Filter by category match — engineers use 'category' field (single ID), assignedServices, or assignedCategories
+      const engineers = allEngineers.filter((eng: any) => {
+        const services = eng.assignedServices || []
+        const cats = eng.assignedCategories || []
+        return bookingServiceIds.some((id: string) => services.includes(id)) ||
+          (categoryId && cats.includes(categoryId)) ||
+          (categoryId && eng.category === categoryId)
+      })
+
+      const MAX_DISTANCE_KM = 10;
+
+      // Calculate distance, get reviews, resolve category name
+      const engineersWithDetails = await Promise.all(
+        engineers.map(async (engineer: any) => {
+          const distance = hasGPS && engineer.location?.latitude && engineer.location?.longitude
+            ? calculateDistance(userLatitude, userLongitude, engineer.location.latitude, engineer.location.longitude)
+            : null;
+
+          // Do not strictly filter out engineers further away, so the customer has full choices
+          // They will still be sorted closest first!
+
+          const reviews = await reviewsCollection
+            .find({ engineerId: engineer.id })
+            .sort({ createdAt: -1 })
+            .limit(10)
+            .toArray();
+
+          // Resolve category name
+          let categoryName = engineer.categoryName || null;
+          if (!categoryName && engineer.categoryId) {
+            const cat = await categoriesCollection.findOne({ id: engineer.categoryId });
+            categoryName = cat?.name || null;
+          }
+
+          // Resolve assigned services details
+          let assignedServicesDetail: any[] = [];
+          if (engineer.assignedServices?.length) {
+            const services = await servicesCollection.find({ id: { $in: engineer.assignedServices } }).toArray();
+            assignedServicesDetail = services.map((s: any) => ({ id: s.id, name: s.name }));
+          }
+
+          return {
+            id: engineer.id,
+            name: engineer.name,
+            image: engineer.image,
+            isOnline: engineer.isOnline ?? false,
+            rating: engineer.rating || 0,
+            completedJobs: engineer.completedJobs || 0,
+            categoryName,
+            specialty: engineer.specialty || categoryName,
+            aboutMe: engineer.aboutMe || null,
+            assignedServices: engineer.assignedServices || [],
+            assignedServicesDetail,
+            distance: distance !== null ? parseFloat(distance.toFixed(2)) : null,
+            location: {
+              latitude: engineer.location?.latitude,
+              longitude: engineer.location?.longitude,
+              city: engineer.location?.city || null,
+              state: engineer.location?.state || null,
+              streetAddress: engineer.location?.streetAddress || null,
+              nearestLandmark: engineer.location?.nearestLandmark || null,
+            },
+            reviews: reviews.map((review: any) => ({
+              id: review.id,
+              customerId: review.customerId,
+              customerName: review.customerName,
+              rating: review.rating,
+              comment: review.comment,
+              createdAt: review.createdAt,
+            })),
+          };
+        })
+      );
+
+      // Remove nulls (filtered by distance) and sort closest first
+      const filtered = engineersWithDetails
+        .filter(Boolean)
+        .sort((a: any, b: any) => {
+          if (a.distance === null) return 1;
+          if (b.distance === null) return -1;
+          return a.distance - b.distance;
         });
-      }
-
-      // Fallback: show all approved engineers — never leave homeowner with empty list
-      if (matched.length === 0) {
-        matched = allEngineers;
-      }
-
-      // Batch-fetch all reviews for matched engineers in one query
-      const engineerIds = matched.map((e: any) => e.id);
-      const allReviews = await reviewsCollection
-        .find({ engineerId: { $in: engineerIds } })
-        .sort({ createdAt: -1 })
-        .toArray();
-      const reviewsByEngineerId = allReviews.reduce((acc: any, r: any) => {
-        if (!acc[r.engineerId]) acc[r.engineerId] = [];
-        if (acc[r.engineerId].length < 10) acc[r.engineerId].push(r);
-        return acc;
-      }, {});
-
-      // Batch-fetch all service details needed
-      const allServiceIds = [...new Set(matched.flatMap((e: any) => e.assignedServices || []))] as string[];
-      const allServices = allServiceIds.length
-        ? await servicesCollection.find({ id: { $in: allServiceIds } }).toArray()
-        : [];
-      const serviceMap = Object.fromEntries(allServices.map((s: any) => [s.id, s]));
-
-      // Batch-fetch category names
-      const allCategoryIds = [...new Set(matched.map((e: any) => e.categoryId || e.category).filter(Boolean))] as string[];
-      const allCategories = allCategoryIds.length
-        ? await categoriesCollection.find({ id: { $in: allCategoryIds } }).toArray()
-        : [];
-      const categoryMap = Object.fromEntries(allCategories.map((c: any) => [c.id, c]));
-
-      const engineersWithDetails = matched.map((engineer: any) => {
-        const distance = hasGPS && engineer.location?.latitude && engineer.location?.longitude
-          ? parseFloat(calculateDistance(userLatitude, userLongitude, engineer.location.latitude, engineer.location.longitude).toFixed(2))
-          : null;
-
-        const catId = engineer.categoryId || engineer.category;
-        const categoryName = engineer.categoryName || categoryMap[catId]?.name || null;
-
-        const assignedServicesDetail = (engineer.assignedServices || [])
-          .map((sid: string) => serviceMap[sid])
-          .filter(Boolean)
-          .map((s: any) => ({ id: s.id, name: s.name }));
-
-        const reviews = (reviewsByEngineerId[engineer.id] || []).map((r: any) => ({
-          id: r.id,
-          customerId: r.customerId,
-          customerName: r.customerName,
-          rating: r.rating,
-          comment: r.comment,
-          createdAt: r.createdAt,
-        }));
-
-        return {
-          id: engineer.id,
-          name: engineer.name,
-          image: engineer.image,
-          isOnline: engineer.isOnline ?? false,
-          rating: engineer.rating || 0,
-          completedJobs: engineer.completedJobs || 0,
-          categoryName,
-          specialty: engineer.specialty || categoryName,
-          aboutMe: engineer.aboutMe || null,
-          assignedServices: engineer.assignedServices || [],
-          assignedServicesDetail,
-          distance,
-          location: {
-            latitude: engineer.location?.latitude,
-            longitude: engineer.location?.longitude,
-            city: engineer.location?.city || null,
-            state: engineer.location?.state || null,
-            streetAddress: engineer.location?.streetAddress || null,
-            nearestLandmark: engineer.location?.nearestLandmark || null,
-          },
-          reviews,
-        };
-      });
-
-      // Sort: closest first, engineers without GPS last
-      engineersWithDetails.sort((a: any, b: any) => {
-        if (a.distance === null && b.distance === null) return 0;
-        if (a.distance === null) return 1;
-        if (b.distance === null) return -1;
-        return a.distance - b.distance;
-      });
 
       logger.info({
         bookingId,
         serviceIds: bookingServiceIds,
         categoryId,
-        totalApproved: allEngineers.length,
-        engineersFound: engineersWithDetails.length,
+        userLocation: { latitude: userLatitude, longitude: userLongitude },
+        engineersFound: filtered.length
       }, 'Fetched available engineers');
 
       return ResponseHelper.ok(c, {
-        engineers: engineersWithDetails,
-        count: engineersWithDetails.length,
+        engineers: filtered,
+        count: filtered.length
       });
     } catch (error) {
       logger.error({ error }, 'Error fetching available engineers');
