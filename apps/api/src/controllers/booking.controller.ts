@@ -102,16 +102,17 @@ export class BookingController {
 
         const plan = SUBSCRIPTION_PLANS[subscription.planId as keyof typeof SUBSCRIPTION_PLANS];
         if (plan && plan.monthlyBookingLimit !== -1) {
-          // Count bookings this month
-          const startOfMonth = new Date();
-          startOfMonth.setDate(1);
-          startOfMonth.setHours(0, 0, 0, 0);
+          // Count bookings since the current subscription started (not calendar month)
+          // so that renewing/upgrading resets the counter
+          const countFrom = subscription.startDate ? new Date(subscription.startDate) : (() => {
+            const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d;
+          })();
 
           const monthlyCount = await bookingsCollection.countDocuments({
             customerId: user.id,
             priority: 'standard',
             status: { $nin: ['cancelled'] },
-            createdAt: { $gte: startOfMonth },
+            createdAt: { $gte: countFrom },
           });
 
           if (monthlyCount >= plan.monthlyBookingLimit) {
@@ -539,7 +540,7 @@ export class BookingController {
           try {
             const { ObjectId } = await import('mongodb');
             engineer = await engineersCollection.findOne({ _id: new ObjectId(user.id) });
-          } catch (e) {}
+          } catch (e) { }
         }
         if (engineer) {
           booking = await bookingsCollection.findOne({
@@ -1073,13 +1074,13 @@ export class BookingController {
         // Update bookingId and workerId in case engineer or booking changed
         await chatsCollection.updateOne(
           { id: existingChat.id },
-          { 
-            $set: { 
+          {
+            $set: {
               bookingId: bookingId,
-              workerId: engineerId, 
-              participants: [user.id, engineerId], 
-              lastMessageAt: new Date() 
-            } 
+              workerId: engineerId,
+              participants: [user.id, engineerId],
+              lastMessageAt: new Date()
+            }
           }
         );
         chat = {
