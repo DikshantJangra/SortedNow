@@ -1004,9 +1004,20 @@ export class BookingController {
         return ResponseHelper.notFound(c, 'Engineer not found');
       }
 
-      // Get engineer's user account for email
+      // Get engineer's user account for email — use robust lookup (id field, _id string, or ObjectId)
       const usersCollection = db.collection('user');
-      const engineerUser = await usersCollection.findOne({ id: engineer.userId });
+      let engineerUser = await usersCollection.findOne({ id: engineer.userId });
+      if (!engineerUser) {
+        engineerUser = await usersCollection.findOne({ _id: engineer.userId as any });
+      }
+      if (!engineerUser) {
+        try {
+          const { ObjectId } = await import('mongodb');
+          engineerUser = await usersCollection.findOne({ _id: new ObjectId(engineer.userId) });
+        } catch (e) { /* not a valid ObjectId */ }
+      }
+
+      logger.info({ engineerId, userId: engineer.userId, foundUser: !!engineerUser, email: engineerUser?.email }, 'Engineer user lookup for email notification');
 
       // Get service name for notifications
       const servicesCollection = db.collection('services');
