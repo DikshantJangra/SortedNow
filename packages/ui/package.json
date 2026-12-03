@@ -15,15 +15,21 @@
     "clsx": "^2.1.1",
     "lucide-react": "^0.454.0",
     "next-themes": "^0.3.0",
-    "tailwind-merge": "^2.5.4"
+    "tailwind-merge": "^2.5.4",
+    "sonner": "^2.0.7",
+    "@sortednow/api": "workspace:*"
   },
   "devDependencies": {
     "react": "^19",
     "react-dom": "^19",
-    "typescript": "^5"
+    "typescript": "^5",
+    "next": "^16.2.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19"
   },
   "peerDependencies": {
     "react": "^19",
-    "react-dom": "^19"
+    "react-dom": "^19",
+    "next": "^16"
   }
 }

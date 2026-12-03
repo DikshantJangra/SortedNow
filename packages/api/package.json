@@ -6,11 +6,14 @@
   "types": "./src/index.ts",
   "dependencies": {
     "axios": "^1.16.0",
-    "js-cookie": "^3.0.5"
+    "js-cookie": "^3.0.5",
+    "sonner": "^2.0.7"
   },
   "devDependencies": {
     "typescript": "^5",
-    "openapi-typescript": "^7.13.0"
+    "openapi-typescript": "^7.13.0",
+    "@types/js-cookie": "^3.0.6",
+    "@types/node": "^20"
   },
   "scripts": {
     "generate-api": "openapi-typescript ../../apps/platform/openapi.json -o ./src/api.d.ts"
