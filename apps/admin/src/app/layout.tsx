@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   title: "SortedNow Admin",
   description: "SortedNow platform command center",
   icons: {
-    icon: "/logo.svg",
+    icon: "/icon.svg",
   },
 };
 
