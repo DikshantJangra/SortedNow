@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { Context } from 'hono';
 import { getDB } from '../../db/index.js';
 import { logger } from '../../lib/logger.js';
@@ -6,7 +7,7 @@ import { ResponseHelper } from '../../lib/response.js';
 export class EmailVerificationController {
     // Generate 6-digit code
     private static generateCode(): string {
-        return Math.floor(100000 + Math.random() * 900000).toString();
+        return randomInt(100000, 1000000).toString();
     }
 
     // Verify email with 6-digit code using userId from session
@@ -64,6 +65,17 @@ export class EmailVerificationController {
                 return ResponseHelper.badRequest(c, 'Email already verified');
             }
 
+            // At most 5 guesses per issued code
+            const attempt = await verificationCodesCollection.findOneAndUpdate(
+                { userId: userId },
+                { $inc: { attempts: 1 } },
+                { returnDocument: 'after' }
+            );
+            if (attempt && attempt.attempts > 5) {
+                await verificationCodesCollection.deleteMany({ userId: userId });
+                return ResponseHelper.badRequest(c, 'Too many attempts. Please request a new code.');
+            }
+
             // Find verification code by userId
             const verificationRecord = await verificationCodesCollection.findOne({
                 userId: userId,
@@ -95,7 +107,7 @@ export class EmailVerificationController {
             // Delete verification code
             await verificationCodesCollection.deleteOne({ userId: userId });
 
-            logger.info({ userId, code: normalizedCode }, 'Email verified successfully with code');
+            logger.info({ userId }, 'Email verified successfully with code');
 
             return ResponseHelper.ok(c, null, 'Email verified successfully');
         } catch (error: any) {
@@ -172,7 +184,7 @@ export class EmailVerificationController {
                 html,
             });
 
-            logger.info({ userId, code }, 'Verification code resent');
+            logger.info({ userId }, 'Verification code resent');
 
             return ResponseHelper.ok(c, null, 'Verification code sent to your email');
         } catch (error: any) {

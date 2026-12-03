@@ -15,7 +15,7 @@ export async function sessionMiddleware(c: Context, next: Next) {
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.substring(7).trim(); // Remove 'Bearer ' prefix
 
-      logger.info({ token, path: c.req.path }, 'Attempting to authenticate with Bearer token');
+      logger.info({ path: c.req.path }, 'Attempting to authenticate with Bearer token');
 
       try {
         // Query session directly from database
@@ -27,7 +27,6 @@ export async function sessionMiddleware(c: Context, next: Next) {
         const sessionRecord = await sessionCollection.findOne({ token });
 
         logger.info({
-          token,
           sessionFound: !!sessionRecord,
           sessionData: sessionRecord ? { userId: sessionRecord.userId, expiresAt: sessionRecord.expiresAt } : null
         }, 'Session lookup result');
@@ -73,13 +72,13 @@ export async function sessionMiddleware(c: Context, next: Next) {
               logger.info({ userId: user.id, email: user.email }, 'Bearer token authentication successful');
             }
           } else {
-            logger.warn({ token }, 'Session expired');
+            logger.warn('Session expired');
           }
         } else {
-          logger.warn({ token }, 'Session not found in database');
+          logger.warn('Session not found in database');
         }
       } catch (error) {
-        logger.error({ error, token }, 'Error fetching session from Bearer token');
+        logger.error({ error }, 'Error fetching session from Bearer token');
       }
     }
   }

@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { Context } from 'hono';
 import { getAuth } from './better-auth.js';
 import { getDB } from '../../db/index.js';
@@ -61,8 +62,7 @@ export class CustomAuthController {
           hasUser: !!signUpResult?.user,
           hasSession: !!signUpResult?.session,
           hasToken: !!signUpResult?.token,
-          sessionKeys: signUpResult?.session ? Object.keys(signUpResult.session) : [],
-          fullSignUpResult: signUpResult
+          sessionKeys: signUpResult?.session ? Object.keys(signUpResult.session) : []
         }
       }, 'Better Auth signUpEmail result');
 
@@ -109,7 +109,7 @@ export class CustomAuthController {
 
         // Generate and store verification code
         const verificationCodesCollection = db.collection('verification_codes');
-        const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const verificationCode = randomInt(100000, 1000000).toString();
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
         await verificationCodesCollection.insertOne({
@@ -136,9 +136,7 @@ export class CustomAuthController {
           userRole: role,
           systemRole,
           userId,
-          walletId: newWallet.id,
-          verificationCode,
-          token: signUpResult.token
+          walletId: newWallet.id
         }, 'User created with custom role, wallet, and verification code sent');
 
         // Notify all admins of new user registration
