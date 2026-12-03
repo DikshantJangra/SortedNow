@@ -1,7 +1,7 @@
 # SortedNow — Backend API Reference
 
-> **Source of truth** — fetched from `http://localhost:3000/openapi.json`  
-> **Base URL (prod):** `http://localhost:3000`  
+> **Source of truth** — served by a running API at `/openapi.json`  
+> **Base URL (prod):** your deployment URL (no public instance is listed)  
 > **Base URL (dev):** `http://localhost:3000`  
 > **Auth:** Bearer token (JWT) — stored in `localStorage` as `auth_token`
 

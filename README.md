@@ -22,11 +22,11 @@ cp apps/admin/.env.example apps/admin/.env.local
 pnpm dev
 ```
 
-The API needs a TLS MongoDB (for example Atlas). Without `NEXT_PUBLIC_API_URL`, the web apps use the production API.
+The API needs MongoDB (a local server or Atlas). Without `NEXT_PUBLIC_API_URL`, the web apps use `http://localhost:3000`.
 
 ## Commands
 
-`pnpm build`, `pnpm typecheck`, `pnpm start`, `pnpm --filter platform dev`
+`pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm start`, `pnpm --filter platform dev`
 
 ## Deploy
 
