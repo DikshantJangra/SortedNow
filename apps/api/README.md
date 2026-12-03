@@ -1,4 +1,4 @@
-# Electrical and Plumbing Services API
+# SortedNow API
 
 Backend API built with Hono, Better Auth, MongoDB, and Scalar documentation.
 

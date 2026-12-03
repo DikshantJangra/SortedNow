@@ -40,7 +40,7 @@ export function setupScalar(app: any) {
     return c.json({
       openapi: '3.1.0',
       info: {
-        title: 'Electrical and Plumbing Services API',
+        title: 'SortedNow API',
         version: '1.0.0',
         description: `API for managing electrical and plumbing services with Better Auth and Admin features.`,
       },
