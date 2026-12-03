@@ -8,7 +8,10 @@ let db: Db;
 
 async function connectDB() {
   if (!client) {
+    // TLS everywhere except a database on this machine
+    const isLocal = /^mongodb:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|\?|$)/.test(uri);
     client = new MongoClient(uri, {
+      tls: !isLocal,
       serverSelectionTimeoutMS: 5000,
       connectTimeoutMS: 10000,
     });
