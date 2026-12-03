@@ -1,26 +1,47 @@
 services:
   - type: web
     name: sortednow-api
-    env: docker
+    runtime: docker
     plan: free
     region: oregon
     dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: 3000
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: DB_NAME
         sync: false
-      - key: BETTER_AUTH_SECRET
-        sync: false
       - key: BETTER_AUTH_URL
         sync: false
-      - key: RESEND_API_KEY
+      - key: BETTER_AUTH_TRUSTED_ORIGINS
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: API_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: BREVO_API_KEY
         sync: false
       - key: EMAIL_FROM
         sync: false
-      - key: CORS_ORIGIN
+      - key: EMAIL_FROM_NAME
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: PAYSTACK_PUBLIC_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
         sync: false
