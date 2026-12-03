@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+
+# one React across apps and @sortednow/ui
+overrides:
+  react: 19.2.4
+  react-dom: 19.2.4

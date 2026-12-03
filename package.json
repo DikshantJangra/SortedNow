@@ -2,19 +2,19 @@
   "name": "sortednow",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "npm@10.2.4",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
+  "packageManager": "pnpm@12.16.1",
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
     "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
     "start": "turbo start",
-    "generate-api": "turbo generate-api"
+    "generate-api": "pnpm --filter @sortednow/api generate-api"
   },
   "devDependencies": {
     "turbo": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
