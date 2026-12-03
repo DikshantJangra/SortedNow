@@ -1,3 +1,4 @@
+import { adminMiddleware } from '../middleware/admin.js';
 import { Hono } from 'hono';
 import { UserController } from '../controllers/user.controller.js';
 import { ServiceController } from '../controllers/service.controller.js';
@@ -114,7 +115,7 @@ apiRoutes.put('/quotations/:id/revise', authMiddleware, QuotationController.revi
 // Payment routes (authenticated users only)
 apiRoutes.post('/payments/booking/:bookingId/pay', authMiddleware, PaymentController.payFromWallet);
 apiRoutes.post('/payments/booking/:bookingId/release-escrow', authMiddleware, PaymentController.releaseEscrow);
-apiRoutes.post('/payments/booking/:bookingId/refund-escrow', authMiddleware, PaymentController.refundEscrow);
+apiRoutes.post('/payments/booking/:bookingId/refund-escrow', adminMiddleware, PaymentController.refundEscrow);
 
 // Dashboard routes (authenticated users only)
 apiRoutes.get('/engineer/dashboard', authMiddleware, DashboardController.getEngineerDashboard);

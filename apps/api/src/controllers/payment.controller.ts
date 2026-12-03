@@ -390,6 +390,12 @@ export class PaymentController {
         return ResponseHelper.notFound(c, 'Customer wallet not found');
       }
 
+      // Claim the escrow first so it cannot be refunded twice
+      const claim = await escrowCollection.updateOne({ id: escrow.id, status: 'held' }, { $set: { status: 'refunded' } });
+      if (!claim.modifiedCount) {
+        return ResponseHelper.notFound(c, 'Escrow not found or already processed');
+      }
+
       // Refund to customer wallet
       const balanceBefore = customerWallet.balance;
       const balanceAfter = balanceBefore + escrow.amount;
