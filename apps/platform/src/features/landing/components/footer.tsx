@@ -23,10 +23,10 @@ export const Footer = () => {
             <Link href="/" className="flex items-center transition-opacity hover:opacity-90">
               <div className="relative h-12 w-[136px]">
                 <Image
-                  src="/logo.svg"
+                  src="/logo-white.svg"
                   alt="SortedNow"
                   fill
-                  className="object-contain brightness-0 invert"
+                  className="object-contain"
                   priority
                   sizes="136px"
                 />

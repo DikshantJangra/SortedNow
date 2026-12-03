@@ -27,10 +27,10 @@ export const metadata: Metadata = {
   description: "Book professional engineers for your home services with SortedNow.",
   icons: {
     icon: [
-      { url: "/logo.svg", type: "image/svg+xml" },
+      { url: "/icon.svg", type: "image/svg+xml" },
     ],
-    shortcut: "/logo.svg",
-    apple: "/logo.svg",
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
   },
 };
 
