@@ -72,3 +72,6 @@ logs/
 
 # holds a hardcoded database password
 apps/api/check-user.js
+
+# netlify cli
+.netlify/

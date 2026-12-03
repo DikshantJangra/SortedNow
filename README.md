@@ -30,7 +30,17 @@ The API needs MongoDB (a local server or Atlas). Without `NEXT_PUBLIC_API_URL`, 
 
 ## Deploy
 
-- Web: one Vercel project each, root directory `apps/platform` or `apps/admin`.
+- Web: one Netlify site per app. Each has its own `netlify.toml`; leave the base directory as the repo root and set the package directory to `apps/platform` or `apps/admin`.
+
+```bash
+netlify sites:create --name <site-name>      # once per app
+netlify link --filter platform               # or admin
+netlify env:set NEXT_PUBLIC_API_URL https://<api-host> --filter platform
+netlify env:set NEXT_PUBLIC_APP_URL https://<platform-site> --filter platform
+netlify deploy --build --prod --filter platform
+```
+
+- The API cannot run on Netlify (Socket.IO, cron jobs, local uploads). On its host set `CORS_ORIGIN`, `BETTER_AUTH_TRUSTED_ORIGINS` and `FRONTEND_URL` to the Netlify URLs.
 - API: `Dockerfile` and `render.yaml` at the repo root.
 
 API reference: [API.md](API.md), live docs at `/docs`.

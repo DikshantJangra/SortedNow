@@ -1,0 +1,12 @@
+# Netlify site settings: base directory = repo root, package directory = apps/platform
+[build]
+  command = 'test -n "$NEXT_PUBLIC_API_URL" || { echo "Set NEXT_PUBLIC_API_URL"; exit 1; }; pnpm --filter platform build'
+  publish = "apps/platform/.next"
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- apps/platform packages pnpm-lock.yaml"
+
+[build.environment]
+  NODE_VERSION = "22"
+  PNPM_VERSION = "12.16.1"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
