@@ -25,11 +25,16 @@
     "typescript": "^5",
     "next": "^16.2.6",
     "@types/react": "^19",
-    "@types/react-dom": "^19"
+    "@types/react-dom": "^19",
+    "tsx": "^4.21.0",
+    "@types/node": "^20"
   },
   "peerDependencies": {
     "react": "^19",
     "react-dom": "^19",
     "next": "^16"
+  },
+  "scripts": {
+    "test": "tsx --test src/*.test.ts"
   }
 }
