@@ -34,18 +34,16 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     if (!user?.user?.id && !user?.id) return
 
-    const userId = user?.user?.id || user?.id
     const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null
 
     const socketInstance = io(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000', {
       transports: ['websocket'],
       auth: { token },
+      withCredentials: true,
     })
 
     socketInstance.on('connect', () => {
       setIsConnected(true)
-      // Identify this user to the server
-      socketInstance.emit('join', userId)
     })
 
     socketInstance.on('disconnect', () => {
@@ -62,7 +60,7 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
       if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
         new Notification(notification.title || 'New Notification', {
           body: notification.message,
-          icon: '/logo.svg',
+          icon: '/icon.svg',
         })
       }
 

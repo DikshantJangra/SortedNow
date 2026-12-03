@@ -1,5 +1,7 @@
 import { Server as SocketIOServer } from 'socket.io';
 import { getDB } from '../db/index.js';
+import { getAuth } from '../controllers/auth/better-auth.js';
+import { escapeHtml } from './security.js';
 import { logger } from './logger.js';
 
 const onlineUsers = new Map<string, Set<string>>(); // userId -> Set of socketIds
@@ -18,34 +20,70 @@ export function sendToUser(userId: string, event: string, data: any) {
   return false;
 }
 
+async function authenticate(handshake: { headers: Record<string, any>; auth: Record<string, any> }) {
+  const headers = new Headers();
+  if (handshake.headers.cookie) headers.set('cookie', handshake.headers.cookie);
+  const auth = await getAuth();
+  const cookieSession = await auth.api.getSession({ headers });
+  if (cookieSession) return cookieSession.user.id;
+
+  const token = handshake.auth?.token;
+  if (typeof token !== 'string' || !token) return null;
+  const db = await getDB();
+  const session = await db.collection('session').findOne({ token });
+  if (!session || new Date(session.expiresAt) <= new Date()) return null;
+  return String(session.userId);
+}
+
+async function canAccessChat(userId: string, chatId: unknown) {
+  if (typeof chatId !== 'string') return false;
+  const db = await getDB();
+  const engineer = await db.collection('engineers').findOne({ userId });
+  const chat = await db.collection('chats').findOne({
+    id: chatId,
+    $or: [{ participants: userId }, { customerId: userId }, ...(engineer ? [{ workerId: engineer.id }] : [])],
+  });
+  return !!chat;
+}
+
 export function setupSocketIO(server: any) {
   const io = new SocketIOServer(server, {
     cors: {
-      origin: process.env.CORS_ORIGIN || 'http://localhost:3001',
+      origin: (process.env.CORS_ORIGIN || 'http://localhost:3001').split(','),
       methods: ['GET', 'POST'],
       credentials: true,
     },
   });
   ioInstance = io;
 
-  io.on('connection', (socket) => {
-    logger.info({ socketId: socket.id }, 'Client connected');
-
-    // User joins with their userId
-    socket.on('join', (userId: string) => {
-      if (!onlineUsers.has(userId)) {
-        onlineUsers.set(userId, new Set());
-      }
-      onlineUsers.get(userId)!.add(socket.id);
+  // Identity comes from the session, never from anything the client claims
+  io.use(async (socket, next) => {
+    try {
+      const userId = await authenticate(socket.handshake);
+      if (!userId) return next(new Error('Unauthorized'));
       socket.data.userId = userId;
-      logger.info({ userId, socketId: socket.id }, 'User joined');
+      next();
+    } catch (error) {
+      logger.error({ error }, 'Socket authentication failed');
+      next(new Error('Unauthorized'));
+    }
+  });
 
-      // Notify others that user is online
-      socket.broadcast.emit('user_online', { userId });
-    });
+  io.on('connection', (socket) => {
+    const userId: string = socket.data.userId;
+    if (!onlineUsers.has(userId)) {
+      onlineUsers.set(userId, new Set());
+    }
+    onlineUsers.get(userId)!.add(socket.id);
+    socket.broadcast.emit('user_online', { userId });
+    logger.info({ userId, socketId: socket.id }, 'Client connected');
 
     // Join a specific chat room
-    socket.on('join_chat', (chatId: string) => {
+    socket.on('join_chat', async (chatId: string) => {
+      if (!(await canAccessChat(userId, chatId).catch(() => false))) {
+        socket.emit('error', { message: 'Chat not found' });
+        return;
+      }
       socket.join(chatId);
       logger.info({ userId: socket.data.userId, chatId }, 'User joined chat');
     });
@@ -163,10 +201,10 @@ export function setupSocketIO(server: any) {
                 html: `
                   <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px">
                     <h2 style="color:#1d4ed8">New Message</h2>
-                    <p>Hi <strong>${recipientUser.name || 'there'}</strong>,</p>
-                    <p>You have received a new message from <strong>${senderName}</strong>:</p>
+                    <p>Hi <strong>${escapeHtml(recipientUser.name || 'there')}</strong>,</p>
+                    <p>You have received a new message from <strong>${escapeHtml(senderName)}</strong>:</p>
                     <blockquote style="background:#f3f4f6;padding:16px;border-left:4px solid #1d4ed8;margin:16px 0;border-radius:4px">
-                      ${data.message || '<i>Sent an attachment</i>'}
+                      ${data.message ? escapeHtml(data.message) : '<i>Sent an attachment</i>'}
                     </blockquote>
                     <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/messages" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Reply Now</a>
                   </div>
@@ -204,7 +242,7 @@ export function setupSocketIO(server: any) {
     socket.on('typing', (data: { chatId: string }) => {
       const userId = socket.data.userId;
 
-      if (!userId) return;
+      if (!socket.rooms.has(data.chatId)) return;
 
       if (!typingUsers.has(data.chatId)) {
         typingUsers.set(data.chatId, new Set());
@@ -225,7 +263,7 @@ export function setupSocketIO(server: any) {
     socket.on('stop_typing', (data: { chatId: string }) => {
       const userId = socket.data.userId;
 
-      if (!userId) return;
+      if (!socket.rooms.has(data.chatId)) return;
 
       const typingSet = typingUsers.get(data.chatId);
       if (typingSet) {
@@ -246,7 +284,7 @@ export function setupSocketIO(server: any) {
       try {
         const userId = socket.data.userId;
 
-        if (!userId) return;
+        if (!(await canAccessChat(userId, data.chatId))) return;
 
         const db = await getDB();
         const messagesCollection = db.collection('messages');
