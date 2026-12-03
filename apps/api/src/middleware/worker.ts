@@ -1,3 +1,4 @@
+import { isProfessional } from '../lib/roles.js';
 import type { Context, Next } from 'hono';
 import { logger } from '../lib/logger.js';
 import { getDB } from '../db/index.js';
@@ -10,7 +11,7 @@ export async function workerMiddleware(c: Context, next: Next) {
     return c.json({ error: 'Unauthorized' }, 401);
   }
   
-  if (!['worker'].includes(user.role)) {
+  if (!isProfessional(user.role)) {
     logger.warn({ userId: user.id, role: user.role }, 'Forbidden access attempt - worker');
     return c.json({ error: 'Forbidden - Worker access required' }, 403);
   }
