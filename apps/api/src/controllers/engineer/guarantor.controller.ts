@@ -2,6 +2,7 @@ import { Context } from 'hono';
 import { getDB } from '../../db/index.js';
 import { logger } from '../../lib/logger.js';
 import { ResponseHelper } from '../../lib/response.js';
+import { escapeHtml } from '../../lib/security.js';
 import { sendEmail } from '../../lib/email/brevo.js';
 import { getGuarantorVerificationEmailTemplate } from '../../lib/email/templates/guarantor-verification.js';
 
@@ -204,7 +205,7 @@ export class GuarantorController {
     <p class="subtitle">
       You have successfully verified as a guarantor for:
     </p>
-    <div class="name-badge">👤 ${verification.engineerName}</div>
+    <div class="name-badge">👤 ${escapeHtml(verification.engineerName)}</div>
     <p class="subtitle">
       Their registration is now one step closer to being approved by our admin team.
     </p>
@@ -459,7 +460,7 @@ function alreadyVerifiedPage(engineerName: string): string {
         '✅', '#2e7d32', '✓ Already Verified',
         'Already Verified',
         `<p class="subtitle">You have already verified as a guarantor for:</p>
-         <div class="name-badge">👤 ${engineerName}</div>
+         <div class="name-badge">👤 ${escapeHtml(engineerName)}</div>
          <p class="subtitle">No further action is needed.</p>`
     );
 }
