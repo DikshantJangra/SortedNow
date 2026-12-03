@@ -4,7 +4,7 @@ import React from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
-import { Button, Input, Checkbox, Label, cn, LoadingSpinner } from "@sortednow/ui"
+import { Button, Input, Checkbox, Label, cn, LoadingSpinner, safeRedirect } from "@sortednow/ui"
 import { authClient } from "@/lib/auth-client"
 import { toast } from "sonner"
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -25,7 +25,7 @@ type LoginFormValues = z.infer<typeof loginSchema>
 function LoginContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const callbackUrl = searchParams.get('callbackUrl') || '/'
+  const callbackUrl = safeRedirect(searchParams.get("callbackUrl"), "/")
   const { data: session } = useAuthSession()
   const [showPassword, setShowPassword] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(false)

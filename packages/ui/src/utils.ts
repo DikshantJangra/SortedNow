@@ -19,3 +19,8 @@ export function formatImageUrl(url: string | null | undefined): string {
   return url
 }
 
+
+/** Same-origin paths only; anything else falls back (blocks open redirects and javascript: URLs). */
+export function safeRedirect(url: string | null | undefined, fallback = "/") {
+  return url && /^\/(?![\/\\])[^\\\x00-\x1f]*$/.test(url) ? url : fallback
+}

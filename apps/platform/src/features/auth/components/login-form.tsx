@@ -13,7 +13,7 @@ import { ENDPOINTS } from "@sortednow/api"
 import { apiClient } from "@sortednow/api"
 import { authClient } from "@/lib/auth-client"
 import Cookies from "js-cookie"
-import { Button } from "@sortednow/ui"
+import { Button, safeRedirect } from "@sortednow/ui"
 import { Input } from "@sortednow/ui"
 import { Label } from "@sortednow/ui"
 import { cn } from "@sortednow/ui"
@@ -31,7 +31,7 @@ type LoginValues = z.infer<typeof loginSchema>
 export function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard"
+  const callbackUrl = safeRedirect(searchParams.get("callbackUrl"), "/dashboard")
   const { data: session } = useAuthSession()
   const [showPassword, setShowPassword] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(false)

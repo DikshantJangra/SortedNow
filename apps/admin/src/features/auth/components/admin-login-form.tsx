@@ -8,7 +8,7 @@ import { z } from "zod"
 import { HiEye, HiEyeOff } from "react-icons/hi"
 import { authClient } from "@/lib/auth-client"
 import Cookies from "js-cookie"
-import { Button, Input, Label, cn } from "@sortednow/ui"
+import { Button, Input, Label, cn, safeRedirect } from "@sortednow/ui"
 import { toast } from "sonner"
 import { useAuthSession } from "@/hooks/api-hooks"
 import Link from 'next/link'
@@ -23,7 +23,7 @@ type LoginValues = z.infer<typeof loginSchema>
 export function AdminLoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const callbackUrl = searchParams.get("callbackUrl") || "/"
+  const callbackUrl = safeRedirect(searchParams.get("callbackUrl"), "/")
   const { data: session } = useAuthSession()
   const [showPassword, setShowPassword] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(false)
