@@ -60,3 +60,15 @@ logs
 
 # local backend clone (not to be pushed)
 backend/
+uploads/
+logs/
+!.env.example
+
+# secrets and local files
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+
+# holds a hardcoded database password
+apps/api/check-user.js
