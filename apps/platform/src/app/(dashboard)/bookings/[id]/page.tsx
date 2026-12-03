@@ -124,9 +124,9 @@ export default function BookingDetailsPage() {
   const mapMarkers = React.useMemo<MapMarker[]>(() => {
     const markers: MapMarker[] = []
     if (engineerLocation?.latitude && engineerLocation?.longitude) {
-      markers.push({ lngLat: [engineerLocation.longitude, engineerLocation.latitude], color: '#1d4ed8', label: 'Pro Partner' })
+      markers.push({ lngLat: [engineerLocation.longitude, engineerLocation.latitude], color: '#E8470E', label: 'Pro Partner' })
     } else if (engineerStoredLocation?.latitude && engineerStoredLocation?.longitude) {
-      markers.push({ lngLat: [engineerStoredLocation.longitude, engineerStoredLocation.latitude], color: '#1d4ed8', label: 'Pro Partner' })
+      markers.push({ lngLat: [engineerStoredLocation.longitude, engineerStoredLocation.latitude], color: '#E8470E', label: 'Pro Partner' })
     } else if (booking?.location?.latitude && booking?.location?.longitude) {
       markers.push({ lngLat: [booking.location.longitude, booking.location.latitude], color: '#ef4444', label: 'Your location' })
     }

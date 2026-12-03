@@ -126,9 +126,9 @@ export default function ForgotPasswordPage() {
             <Input 
               {...register('email')}
               type="email"
-              placeholder="e.g samwood@resolve.com"
+              placeholder="e.g name@example.com"
               className={cn(
-                "h-12 bg-white border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-300 focus-visible:ring-blue-700",
+                "h-12 bg-white border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-400 focus-visible:ring-blue-700",
                 errors.email && "border-red-500 ring-1 ring-red-500"
               )}
             />

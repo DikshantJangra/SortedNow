@@ -10,7 +10,7 @@ const ServiceCard = ({
   title,
   description,
   tag,
-  tagColor = "bg-[#3B3B3B]",
+  tagColor = "bg-[#2A2522]",
   children
 }: {
   title: string;
@@ -29,8 +29,8 @@ const ServiceCard = ({
       <div className={cn("px-3 py-1.5 rounded-full w-fit", tagColor)}>
         <span className="text-white text-xs font-semibold tracking-wider uppercase">{tag}</span>
       </div>
-      <h3 className="font-heading text-2xl font-bold text-[#3B3B3B]">{title}</h3>
-      <p className="text-[#636363] text-base leading-relaxed">{description}</p>
+      <h3 className="font-heading text-2xl font-bold text-[#2A2522]">{title}</h3>
+      <p className="text-[#756D67] text-base leading-relaxed">{description}</p>
     </div>
     <div className="flex items-center justify-center bg-[#F9F9F9] rounded-2xl p-6 min-h-[220px]">
       {children}
@@ -50,13 +50,13 @@ const PlumbingMockup = () => (
           fallbackInitial="JA"
         />
         <div>
-          <div className="font-bold text-[#3B3B3B] text-lg">James A.</div>
-          <div className="text-[#636363] text-sm">Certified Plumber · Lagos</div>
+          <div className="font-bold text-[#2A2522] text-lg">James A.</div>
+          <div className="text-[#756D67] text-sm">Certified Plumber · Lagos</div>
         </div>
       </div>
       <div className="flex items-center gap-1">
         <HiStar className="text-amber-400 w-4 h-4" />
-        <span className="font-bold text-[#3B3B3B]">4.9</span>
+        <span className="font-bold text-[#2A2522]">4.9</span>
       </div>
     </div>
     <div className="flex items-center justify-between">
@@ -64,12 +64,12 @@ const PlumbingMockup = () => (
         <div className="w-2.5 h-2.5 bg-[#10B981] rounded-full animate-pulse" />
         <span className="text-[#10B981] text-xs font-semibold">Available now</span>
       </div>
-      <div className="flex items-center gap-1.5 text-[#64748B]">
+      <div className="flex items-center gap-1.5 text-[#756D67]">
         <HiClock className="w-4 h-4" />
         <span className="text-xs">45 min ETA</span>
       </div>
     </div>
-    <div className="bg-slate-50 px-4 py-2 rounded-full flex items-center gap-2 text-[#64748B]">
+    <div className="bg-slate-50 px-4 py-2 rounded-full flex items-center gap-2 text-[#756D67]">
       <HiMapPin className="w-4 h-4" />
       <span className="text-sm font-medium">3.2 km away · Lagos Island</span>
     </div>
@@ -79,8 +79,8 @@ const PlumbingMockup = () => (
 const ElectricalMockup = () => (
   <div className="w-full max-w-[340px] bg-white rounded-2xl p-4 shadow-lg border border-slate-100 flex flex-col gap-4">
     <div className="flex items-center justify-between">
-      <span className="font-bold text-[#1E293B]">Today's Job Checklist</span>
-      <span className="text-sm text-[#64748B]">2/4 done</span>
+      <span className="font-bold text-[#2A2522]">Today's Job Checklist</span>
+      <span className="text-sm text-[#756D67]">2/4 done</span>
     </div>
     <div className="flex flex-col gap-3">
       {[
@@ -114,7 +114,7 @@ const HVACMockup = () => (
   <div className="w-full max-w-[280px] bg-white rounded-2xl p-6 shadow-lg border border-slate-100 flex flex-col items-center gap-4">
     <div className="flex flex-col items-center text-center">
       <span className="text-xs font-medium text-slate-500 uppercase tracking-tight">Room Temperature</span>
-      <span className="text-5xl font-black text-[#3B3B3B] tracking-tighter">27°C</span>
+      <span className="text-5xl font-black text-[#2A2522] tracking-tighter">27°C</span>
       <span className="text-xs font-bold text-rose-600 mt-1">Target: 21°C</span>
     </div>
     <div className="w-full h-1.5 bg-rose-100 rounded-full overflow-hidden relative">
@@ -138,7 +138,7 @@ const EmergencyMockup = () => (
         <div className="w-2 h-2 bg-rose-600 rounded-full animate-pulse" />
         <span className="text-rose-600 text-[11px] font-black uppercase tracking-widest">Live</span>
       </div>
-      <span className="font-bold text-[#1E293B] text-sm">Engineer Dispatched</span>
+      <span className="font-bold text-[#2A2522] text-sm">Engineer Dispatched</span>
     </div>
     <div className="h-px bg-slate-100" />
     <div className="flex items-center justify-between">
@@ -151,20 +151,20 @@ const EmergencyMockup = () => (
           fallbackInitial="KB"
         />
         <div>
-          <div className="font-bold text-[#1E293B] text-sm">Kunle B.</div>
-          <div className="text-[#64748B] text-xs">2.1 km away · Plumber</div>
+          <div className="font-bold text-[#2A2522] text-sm">Kunle B.</div>
+          <div className="text-[#756D67] text-xs">2.1 km away · Plumber</div>
         </div>
       </div>
       <div className="text-right">
-        <div className="font-black text-[#1E293B] text-lg leading-none">18 min</div>
-        <div className="text-[#94A3B8] text-[10px] font-bold uppercase">ETA</div>
+        <div className="font-black text-[#2A2522] text-lg leading-none">18 min</div>
+        <div className="text-[#A8A099] text-[10px] font-bold uppercase">ETA</div>
       </div>
     </div>
     <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden relative">
       <motion.div
         initial={{ width: 0 }}
         whileInView={{ width: '60%' }}
-        className="absolute inset-y-0 left-0 bg-[#1E293B]"
+        className="absolute inset-y-0 left-0 bg-[#2A2522]"
       />
     </div>
   </div>

@@ -42,7 +42,7 @@ export const AboutNetwork = () => {
   }, []);
 
   return (
-    <section className="bg-[#0B245B] py-24 text-white lg:py-32 overflow-hidden relative">
+    <section className="bg-zinc-900 py-24 text-white lg:py-32 overflow-hidden relative">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-blue-600/15 blur-[120px] rounded-full pointer-events-none" />
 
       <div className="mx-auto max-w-[1440px] px-6 lg:px-16 relative z-10">
@@ -98,7 +98,7 @@ export const AboutNetwork = () => {
               scale: [1, 1.1, 1],
               boxShadow: [
                 "0 0 40px rgba(255,255,255,0.2)",
-                "0 0 80px rgba(59,130,246,0.5)",
+                "0 0 80px rgba(255,106,51,0.5)",
                 "0 0 40px rgba(255,255,255,0.2)"
               ]
             }}
@@ -136,7 +136,7 @@ export const AboutNetwork = () => {
                 )}
               </div>
               <div 
-                className="relative group-hover:scale-110 transition-transform duration-200 cursor-pointer rounded-full border-[4px] shadow-2xl overflow-hidden bg-[#1E293B]"
+                className="relative group-hover:scale-110 transition-transform duration-200 cursor-pointer rounded-full border-[4px] shadow-2xl overflow-hidden bg-[#2A2522]"
                 style={{ borderColor: node.border }}
               >
                 <FigmaImage 

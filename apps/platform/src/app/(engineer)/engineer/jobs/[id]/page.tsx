@@ -818,7 +818,7 @@ function JobLocationMap({ job, engineerCoords }: { job: any; engineerCoords: [nu
     markers.push({ lngLat: [customerLng, customerLat], color: '#dc2626', label: 'Homeowner Location' })
   }
   if (engineerCoords) {
-    markers.push({ lngLat: engineerCoords, color: '#1d4ed8', label: 'Your Location' })
+    markers.push({ lngLat: engineerCoords, color: '#E8470E', label: 'Your Location' })
   }
 
   if (!hasCustomerLocation && !engineerCoords) {

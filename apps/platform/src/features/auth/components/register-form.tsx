@@ -113,7 +113,7 @@ export function RegisterForm() {
                 {...form.register("firstName")}
                 placeholder="Enter your first name"
                 className={cn(
-                  "h-12 border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-300 focus-visible:ring-blue-700",
+                  "h-12 border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-400 focus-visible:ring-blue-700",
                   form.formState.errors.firstName && "border-red-500 ring-1 ring-red-500"
                 )}
               />
@@ -129,7 +129,7 @@ export function RegisterForm() {
                 {...form.register("lastName")}
                 placeholder="Enter your last name"
                 className={cn(
-                  "h-12 border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-300 focus-visible:ring-blue-700",
+                  "h-12 border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-400 focus-visible:ring-blue-700",
                   form.formState.errors.lastName && "border-red-500 ring-1 ring-red-500"
                 )}
               />
@@ -150,7 +150,7 @@ export function RegisterForm() {
                 type="email"
                 placeholder="Enter your email"
                 className={cn(
-                  "h-12 border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-300 focus-visible:ring-blue-700",
+                  "h-12 border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-400 focus-visible:ring-blue-700",
                   form.formState.errors.email && "border-red-500 ring-1 ring-red-500"
                 )}
               />
@@ -177,7 +177,7 @@ export function RegisterForm() {
                       limitMaxLength
                       placeholder="Enter phone number"
                       className={cn(
-                        "flex h-12 w-full border border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-300 focus-within:ring-1 focus-within:ring-blue-700 focus-within:border-blue-700 bg-white transition-all",
+                        "flex h-12 w-full border border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-400 focus-within:ring-1 focus-within:ring-blue-700 focus-within:border-blue-700 bg-white transition-all",
                         form.formState.errors.phone && "border-red-500 ring-1 ring-red-500"
                       )}
                     />
@@ -202,7 +202,7 @@ export function RegisterForm() {
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter desired password"
                   className={cn(
-                    "h-12 border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-300 focus-visible:ring-blue-700 pr-11",
+                    "h-12 border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-400 focus-visible:ring-blue-700 pr-11",
                     form.formState.errors.password && "border-red-500 ring-1 ring-red-500"
                   )}
                 />

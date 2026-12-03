@@ -177,7 +177,7 @@ export const Membership = () => {
               className={cn(
                 "pricing-card relative flex flex-col min-w-[280px] sm:min-w-[300px] md:min-w-0 p-5 sm:p-8 rounded-xl border transition-all duration-300 hover:shadow-xl snap-center",
                 plan.dark
-                  ? "bg-[radial-gradient(ellipse_115.97%_115.97%_at_82.00%_18.00%,_#4A2208_0%,_#1E1220_45%,_#111318_100%)] border-transparent"
+                  ? "bg-[radial-gradient(ellipse_115.97%_115.97%_at_82.00%_18.00%,_#4A2208_0%,_#231A15_45%,_#14100E_100%)] border-transparent"
                   : "bg-stone-50 border-zinc-300"
               )}
             >

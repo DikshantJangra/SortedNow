@@ -43,7 +43,7 @@ const StepMock = ({ type }: { type: string }) => {
           <div className="w-2 h-2 bg-[#27BA88] rounded-full animate-pulse" />
           <span className="text-[12px] font-semibold text-[#27BA88]">Engineer matched!</span>
         </div>
-        <div className="mt-4 rounded-[16px] bg-[#F5F7FB] p-3">
+        <div className="mt-4 rounded-[16px] bg-[#FAF9F7] p-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <FigmaImage 
@@ -54,21 +54,21 @@ const StepMock = ({ type }: { type: string }) => {
                 fallbackInitial="JA"
               />
               <div className="text-left">
-                <div className="text-[14px] font-bold text-[#374151]">James A.</div>
-                <div className="text-[11px] text-[#8D95A3]">Plumber · Lagos</div>
+                <div className="text-[14px] font-bold text-[#433D39]">James A.</div>
+                <div className="text-[11px] text-[#8C847E]">Plumber · Lagos</div>
               </div>
             </div>
             <div className="text-right text-[11px]">
-              <div className="font-bold text-[#374151]">45 min</div>
-              <div className="text-[#8D95A3]">ETA</div>
+              <div className="font-bold text-[#433D39]">45 min</div>
+              <div className="text-[#8C847E]">ETA</div>
             </div>
           </div>
         </div>
         <div className="mt-5 flex items-center justify-between text-[11px]">
-          <span className="text-[#8D95A3]">Engineer en route...</span>
-          <span className="font-bold text-[#374151]">58%</span>
+          <span className="text-[#8C847E]">Engineer en route...</span>
+          <span className="font-bold text-[#433D39]">58%</span>
         </div>
-        <div className="mt-2 h-1.5 rounded-full bg-[#E3E8F0] overflow-hidden">
+        <div className="mt-2 h-1.5 rounded-full bg-[#E8E4E0] overflow-hidden">
           <motion.div 
             initial={{ width: 0 }}
             whileInView={{ width: '58%' }}
@@ -88,17 +88,17 @@ const StepMock = ({ type }: { type: string }) => {
           </div>
           <span className="text-[14px] font-bold">Job Complete</span>
         </div>
-        <div className="mt-5 space-y-2 text-[13px] text-[#8D95A3]">
+        <div className="mt-5 space-y-2 text-[13px] text-[#8C847E]">
           <div className="flex items-center justify-between">
             <span>Labour</span>
-            <span className="font-bold text-[#374151]">₦4,500</span>
+            <span className="font-bold text-[#433D39]">₦4,500</span>
           </div>
           <div className="flex items-center justify-between">
             <span>Parts</span>
-            <span className="font-bold text-[#374151]">₦1,200</span>
+            <span className="font-bold text-[#433D39]">₦1,200</span>
           </div>
-          <div className="mt-3 border-t border-dashed border-[#E8EBF1] pt-3 flex items-center justify-between">
-            <span className="font-bold text-[#374151]">Total Paid</span>
+          <div className="mt-3 border-t border-dashed border-[#E8E4E0] pt-3 flex items-center justify-between">
+            <span className="font-bold text-[#433D39]">Total Paid</span>
             <span className="font-black text-blue-700 text-lg">₦5,700</span>
           </div>
         </div>
@@ -147,7 +147,7 @@ export const HowItWorks = () => {
         >
           <div className="max-w-[651px] flex flex-col justify-start items-start gap-1">
             <div className="self-stretch justify-start text-blue-700 text-xl font-bold font-['Plus_Jakarta_Sans'] leading-8">How it works</div>
-            <div className="self-stretch justify-start text-slate-800 text-3xl md:text-4xl font-bold font-['Plus_Jakarta_Sans'] leading-9">How Resolv Works</div>
+            <div className="self-stretch justify-start text-slate-800 text-3xl md:text-4xl font-bold font-['Plus_Jakarta_Sans'] leading-9">How SortedNow Works</div>
           </div>
           <div className="max-w-[558px] justify-start text-zinc-600 text-base font-normal font-['Inter'] leading-6">From burst pipes to faulty wiring book a vetted, certified engineer in under 60 seconds and track their arrival in real time.</div>
         </motion.div>
@@ -169,10 +169,10 @@ export const HowItWorks = () => {
                 <StepMock type={step.mock} />
               </div>
               <div className="px-10 pb-12 pt-10 flex-1 flex flex-col text-center">
-                <h3 className="text-2xl font-bold text-[#3B3B3B]">
+                <h3 className="text-2xl font-bold text-[#2A2522]">
                   {step.title}
                 </h3>
-                <p className="mt-4 text-base leading-relaxed text-[#636363]">
+                <p className="mt-4 text-base leading-relaxed text-[#756D67]">
                   {step.description}
                 </p>
               </div>

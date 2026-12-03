@@ -42,17 +42,17 @@ export const Hero = () => {
   };
 
   return (
-    <section id="hero" className="relative bg-gradient-to-b from-white via-[#ECFDF5] to-[#F8FAFC] pt-[148px] pb-20">
+    <section id="hero" className="relative bg-gradient-to-b from-white via-[#FFF4EF] to-[#FAF9F7] pt-[148px] pb-20">
       <div className="mx-auto w-full max-w-[1440px] px-6 lg:px-16">
         <div className="relative mx-auto max-w-[680px] text-center">
           <motion.h1 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="text-[36px] leading-[44px] sm:text-[46px] sm:leading-[54px] lg:text-[52px] lg:leading-[60px] font-extrabold tracking-[-2px] text-[#1E293B]"
+            className="text-[36px] leading-[44px] sm:text-[46px] sm:leading-[54px] lg:text-[52px] lg:leading-[60px] font-extrabold tracking-[-2px] text-[#2A2522]"
           >
             Quality home repairs,
-            <span className="text-[#6366F1]"> guaranteed.</span>
+            <span className="text-[#FF5A1F]"> guaranteed.</span>
           </motion.h1>
           <motion.p 
             initial={{ opacity: 0, y: 20 }}
@@ -73,18 +73,18 @@ export const Hero = () => {
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="h-11 w-full appearance-none rounded-lg border border-[#525252] bg-white/90 px-4 pr-11 text-sm text-[#3F3F46] outline-none transition-all focus:ring-2 focus:ring-blue-500/20"
+                className="h-11 w-full appearance-none rounded-lg border border-[#525252] bg-white/90 px-4 pr-11 text-sm text-[#433D39] outline-none transition-all focus:ring-2 focus:ring-blue-500/20"
               >
                 <option value="">What do you need help with?</option>
                 {!isLoading && Array.isArray(categories) && categories.map((cat: any) => (
                   <option key={cat.id} value={cat.id}>{cat.name}</option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#52525B]" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#57504B]" />
             </div>
             <button 
               onClick={handleFindPro}
-              className="h-11 w-full sm:w-auto sm:min-w-40 rounded-xl bg-[#1D4ED8] px-6 text-sm font-medium text-white transition-all hover:bg-blue-800 hover:scale-[1.02] active:scale-[0.98]"
+              className="h-11 w-full sm:w-auto sm:min-w-40 rounded-xl bg-[#E8470E] px-6 text-sm font-medium text-white transition-all hover:bg-blue-800 hover:scale-[1.02] active:scale-[0.98]"
             >
               Find a pro
             </button>
@@ -103,7 +103,7 @@ export const Hero = () => {
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 1, delay: 0.3 }}
-        className="pointer-events-none absolute right-[-120px] top-[220px] h-72 w-72 rotate-[-12deg] rounded-[210px] bg-[radial-gradient(ellipse_70%_70%_at_50%_50%,rgba(16,185,129,0.12)_0%,rgba(0,0,0,0)_70%)]" 
+        className="pointer-events-none absolute right-[-120px] top-[220px] h-72 w-72 rotate-[-12deg] rounded-[210px] bg-[radial-gradient(ellipse_70%_70%_at_50%_50%,rgba(255,90,31,0.12)_0%,rgba(0,0,0,0)_70%)]" 
       />
     </section>
   );

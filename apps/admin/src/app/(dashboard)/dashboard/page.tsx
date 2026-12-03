@@ -88,14 +88,14 @@ function LineChart({ demands, fulfilled, labels }: { demands: number[], fulfille
           stroke="#f4f4f5" strokeWidth="1" />
       ))}
       {/* Area fills */}
-      <path d={area(demands)} fill="rgba(59,130,246,0.08)" />
+      <path d={area(demands)} fill="rgba(255,106,51,0.08)" />
       <path d={area(fulfilled)} fill="rgba(16,185,129,0.08)" />
       {/* Lines */}
-      <path d={line(demands)} fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinejoin="round" />
+      <path d={line(demands)} fill="none" stroke="#FF6A33" strokeWidth="2" strokeLinejoin="round" />
       <path d={line(fulfilled)} fill="none" stroke="#10b981" strokeWidth="2" strokeLinejoin="round" />
       {/* Dots */}
       {demands.map((v, i) => (
-        <circle key={i} cx={toX(i)} cy={toY(v)} r="3" fill="#3b82f6" />
+        <circle key={i} cx={toX(i)} cy={toY(v)} r="3" fill="#FF6A33" />
       ))}
       {fulfilled.map((v, i) => (
         <circle key={i} cx={toX(i)} cy={toY(v)} r="3" fill="#10b981" />
@@ -123,7 +123,7 @@ function DonutChart({ slices }: { slices: { label: string; count: number; color:
   let cumAngle = -Math.PI / 2
 
   const colorMap: Record<string, string> = {
-    'bg-blue-500': '#3b82f6',
+    'bg-blue-500': '#FF6A33',
     'bg-emerald-500': '#10b981',
     'bg-orange-500': '#f97316',
     'bg-purple-500': '#a855f7',
@@ -138,7 +138,7 @@ function DonutChart({ slices }: { slices: { label: string; count: number; color:
     const x2 = CX + R * Math.cos(cumAngle)
     const y2 = CY + R * Math.sin(cumAngle)
     const large = angle > Math.PI ? 1 : 0
-    return { d: `M${CX},${CY} L${x1},${y1} A${R},${R} 0 ${large},1 ${x2},${y2} Z`, color: colorMap[s.color] || '#3b82f6' }
+    return { d: `M${CX},${CY} L${x1},${y1} A${R},${R} 0 ${large},1 ${x2},${y2} Z`, color: colorMap[s.color] || '#FF6A33' }
   })
 
   return (

@@ -181,7 +181,7 @@ export function LoginForm() {
               type="email"
               placeholder="Enter your email"
               className={cn(
-                "h-12 border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-300 focus-visible:ring-blue-700",
+                "h-12 border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-400 focus-visible:ring-blue-700",
                 form.formState.errors.email && "border-red-500 ring-1 ring-red-500"
               )}
             />
@@ -197,7 +197,7 @@ export function LoginForm() {
                 type={showPassword ? "text" : "password"}
                 placeholder="Enter desired password"
                 className={cn(
-                  "h-12 border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-300 focus-visible:ring-blue-700 pr-11",
+                  "h-12 border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-400 focus-visible:ring-blue-700 pr-11",
                   form.formState.errors.password && "border-red-500 ring-1 ring-red-500"
                 )}
               />

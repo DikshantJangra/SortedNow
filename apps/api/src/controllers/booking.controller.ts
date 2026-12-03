@@ -1163,7 +1163,7 @@ export class BookingController {
           subject: `New Booking Request — ${service?.name || 'Service'}`,
           html: `
             <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px">
-              <h2 style="color:#1d4ed8">New Booking Request</h2>
+              <h2 style="color:#E8470E">New Booking Request</h2>
               ${onlineStatus}
               <p>Hi <strong>${escapeHtml(engineer.name)}</strong>,</p>
               <p>A customer has selected you for a service booking.</p>
@@ -1174,7 +1174,7 @@ export class BookingController {
                 <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Scheduled</td><td style="padding:8px;font-weight:600">${escapeHtml(booking.scheduledDate || 'ASAP')} ${escapeHtml(booking.scheduledTime || '')}</td></tr>
                 <tr><td style="padding:8px;color:#6b7280;font-size:13px">Issue</td><td style="padding:8px">${escapeHtml(booking.issueDetails)}</td></tr>
               </table>
-              <a href="${process.env.FRONTEND_URL}/messages?tab=Request" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">View Booking Request</a>
+              <a href="${process.env.FRONTEND_URL}/messages?tab=Request" style="display:inline-block;background:#E8470E;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">View Booking Request</a>
             </div>
           `,
         });
@@ -1187,7 +1187,7 @@ export class BookingController {
           subject: `Pro Partner Selected — ${service?.name || 'Service'}`,
           html: `
             <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px">
-              <h2 style="color:#1d4ed8">Pro Partner Assigned</h2>
+              <h2 style="color:#E8470E">Pro Partner Assigned</h2>
               <p>Hi <strong>${escapeHtml(user.name)}</strong>,</p>
               <p>Your booking request has been sent to <strong>${escapeHtml(engineer.name)}</strong>.</p>
               <table style="width:100%;border-collapse:collapse;margin:16px 0">
@@ -1196,7 +1196,7 @@ export class BookingController {
                 <tr><td style="padding:8px;color:#6b7280;font-size:13px">Location</td><td style="padding:8px;font-weight:600">${escapeHtml(booking.location?.city)}, ${escapeHtml(booking.location?.state)}</td></tr>
                 <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Scheduled</td><td style="padding:8px;font-weight:600">${escapeHtml(booking.scheduledDate || 'ASAP')} ${escapeHtml(booking.scheduledTime || '')}</td></tr>
               </table>
-              <a href="${process.env.FRONTEND_URL}/bookings/${escapeHtml(bookingId)}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Track Booking</a>
+              <a href="${process.env.FRONTEND_URL}/bookings/${escapeHtml(bookingId)}" style="display:inline-block;background:#E8470E;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Track Booking</a>
             </div>
           `,
         });

@@ -80,7 +80,7 @@ export const ChatSidebar = ({ initialTab }: { initialTab?: string }) => {
           <input
             type="text"
             placeholder="Search conversation"
-            className="w-full h-12 pl-4 pr-11 bg-white rounded-lg outline outline-1 outline-offset-[-1px] outline-zinc-300 text-sm text-zinc-800 placeholder:text-zinc-300 focus:outline-none focus:ring-2 focus:ring-blue-500/10 transition-all"
+            className="w-full h-12 pl-4 pr-11 bg-white rounded-lg outline outline-1 outline-offset-[-1px] outline-zinc-300 text-sm text-zinc-800 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/10 transition-all"
           />
           <HiOutlineSearch className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
         </div>

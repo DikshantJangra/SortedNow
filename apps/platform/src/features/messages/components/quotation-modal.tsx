@@ -131,7 +131,7 @@ export const QuotationModal = ({ isOpen, onClose, bookingId }: QuotationModalPro
                 <input 
                   type="number"
                   placeholder="Enter the amount you will charge for the job"
-                  className="self-stretch h-12 px-4 py-3 rounded-lg outline outline-1 outline-offset-[-1px] outline-zinc-300 focus:outline-blue-700 text-zinc-800 text-sm font-normal font-['Inter'] leading-5 placeholder:text-zinc-300"
+                  className="self-stretch h-12 px-4 py-3 rounded-lg outline outline-1 outline-offset-[-1px] outline-zinc-300 focus:outline-blue-700 text-zinc-800 text-sm font-normal font-['Inter'] leading-5 placeholder:text-zinc-400"
                   value={laborFee}
                   onChange={(e) => setLaborFee(e.target.value)}
                 />
@@ -158,7 +158,7 @@ export const QuotationModal = ({ isOpen, onClose, bookingId }: QuotationModalPro
                       <input 
                         type="text"
                         placeholder="item name (e.g Copper Pipe)"
-                        className="w-80 h-12 px-4 py-3 rounded-lg outline outline-1 outline-offset-[-1px] outline-zinc-300 focus:outline-blue-700 text-zinc-800 text-sm font-normal font-['Inter'] leading-5 placeholder:text-zinc-300"
+                        className="w-80 h-12 px-4 py-3 rounded-lg outline outline-1 outline-offset-[-1px] outline-zinc-300 focus:outline-blue-700 text-zinc-800 text-sm font-normal font-['Inter'] leading-5 placeholder:text-zinc-400"
                         value={item.name}
                         onChange={(e) => updateItem(index, 'name', e.target.value)}
                       />
@@ -166,7 +166,7 @@ export const QuotationModal = ({ isOpen, onClose, bookingId }: QuotationModalPro
                         <input 
                           type="number"
                           placeholder="₦0.00"
-                          className="w-full h-12 px-4 py-3 rounded-lg outline outline-1 outline-offset-[-1px] outline-zinc-300 focus:outline-blue-700 text-zinc-800 text-sm font-normal font-['Inter'] leading-5 placeholder:text-zinc-300"
+                          className="w-full h-12 px-4 py-3 rounded-lg outline outline-1 outline-offset-[-1px] outline-zinc-300 focus:outline-blue-700 text-zinc-800 text-sm font-normal font-['Inter'] leading-5 placeholder:text-zinc-400"
                           value={item.price}
                           onChange={(e) => updateItem(index, 'price', e.target.value)}
                         />
@@ -174,7 +174,7 @@ export const QuotationModal = ({ isOpen, onClose, bookingId }: QuotationModalPro
                       <input 
                         type="number"
                         placeholder="1"
-                        className="w-24 h-12 px-4 py-3 rounded-lg outline outline-1 outline-offset-[-1px] outline-zinc-300 focus:outline-blue-700 text-zinc-800 text-sm font-normal font-['Inter'] leading-5 placeholder:text-zinc-300"
+                        className="w-24 h-12 px-4 py-3 rounded-lg outline outline-1 outline-offset-[-1px] outline-zinc-300 focus:outline-blue-700 text-zinc-800 text-sm font-normal font-['Inter'] leading-5 placeholder:text-zinc-400"
                         value={item.quantity}
                         onChange={(e) => updateItem(index, 'quantity', e.target.value)}
                       />

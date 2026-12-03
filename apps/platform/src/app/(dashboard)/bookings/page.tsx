@@ -168,7 +168,7 @@ export default function BookingsPage() {
             placeholder="Search booking"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-11 md:h-12 pl-4 pr-12 border-zinc-300 rounded-xl text-sm placeholder:text-zinc-300 focus:border-blue-700 transition-all"
+            className="h-11 md:h-12 pl-4 pr-12 border-zinc-300 rounded-xl text-sm placeholder:text-zinc-400 focus:border-blue-700 transition-all"
           />
           <HiOutlineSearch className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-600 w-5 h-5 group-focus-within:text-blue-700 pointer-events-none" />
         </div>

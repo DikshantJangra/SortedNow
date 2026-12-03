@@ -155,7 +155,7 @@ apiRoutes.post('/admin/invite', authMiddleware, async (c) => {
           <p style="color: #52525b; font-size: 14px; line-height: 1.6; margin-bottom: 24px;">
             <strong>${user.name || 'The SortedNow team'}</strong> has invited you to join SortedNow as a <strong>${roleLabel}</strong>.
           </p>
-          <a href="${inviteUrl}" style="display: inline-block; background: #1d4ed8; color: #fff; font-size: 14px; font-weight: 600; padding: 12px 28px; border-radius: 10px; text-decoration: none;">Accept Invitation</a>
+          <a href="${inviteUrl}" style="display: inline-block; background: #E8470E; color: #fff; font-size: 14px; font-weight: 600; padding: 12px 28px; border-radius: 10px; text-decoration: none;">Accept Invitation</a>
           <p style="color: #a1a1aa; font-size: 12px; margin-top: 24px;">If you didn't expect this invitation, you can ignore this email.</p>
         </div>
       `

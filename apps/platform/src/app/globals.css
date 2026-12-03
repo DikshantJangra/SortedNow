@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../../../../packages/ui/src/theme.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -8,16 +9,16 @@
     --font-heading: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
     --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     
-    --color-brand-blue: #1A56DB;
-    --color-brand-blue-light: #E8EEFC;
-    --color-brand-blue-muted: #769CEF;
-    --color-brand-blue-soft: #BACDF7;
-    --color-brand-blue-pale: #F6F8FE;
+    --color-brand-blue: #E8470E;
+    --color-brand-blue-light: #FFE6DB;
+    --color-brand-blue-muted: #FF8050;
+    --color-brand-blue-soft: #FFCBB5;
+    --color-brand-blue-pale: #FFF4EF;
     
-    --color-grey-1: #3B3B3B;
-    --color-grey-2: #636363;
-    --color-grey-3: #D9D9D9;
-    --color-grey-4: #F9F9F9;
+    --color-grey-1: #2A2522;
+    --color-grey-2: #756D67;
+    --color-grey-3: #E8E4E0;
+    --color-grey-4: #FAF9F7;
     --color-grey-5: #FCFCFC;
     
     --color-success-1: #5BB579;
@@ -70,45 +71,45 @@
 
 :root {
     --background: #FFFFFF;
-    --foreground: #3B3B3B;
+    --foreground: #2A2522;
     --card: #FFFFFF;
-    --card-foreground: #3B3B3B;
+    --card-foreground: #2A2522;
     --popover: #FFFFFF;
-    --popover-foreground: #3B3B3B;
-    --primary: #1A56DB;
+    --popover-foreground: #2A2522;
+    --primary: #E8470E;
     --primary-foreground: #FFFFFF;
-    --secondary: #F6F8FE;
-    --secondary-foreground: #1A56DB;
-    --muted: #F9F9F9;
-    --muted-foreground: #636363;
-    --accent: #E8EEFC;
-    --accent-foreground: #1A56DB;
+    --secondary: #FFF4EF;
+    --secondary-foreground: #E8470E;
+    --muted: #FAF9F7;
+    --muted-foreground: #756D67;
+    --accent: #FFE6DB;
+    --accent-foreground: #E8470E;
     --destructive: #FB2424;
-    --border: #D9D9D9;
-    --input: #D9D9D9;
-    --ring: #1A56DB;
+    --border: #E8E4E0;
+    --input: #E8E4E0;
+    --ring: #E8470E;
     --radius: 12px;
 }
 
 .dark {
-    --background: #0F172A;
-    --foreground: #F9F9F9;
-    --card: #1E293B;
-    --card-foreground: #F9F9F9;
-    --popover: #1E293B;
-    --popover-foreground: #F9F9F9;
-    --primary: #769CEF;
-    --primary-foreground: #0F172A;
-    --secondary: #1E293B;
-    --secondary-foreground: #769CEF;
-    --muted: #1E293B;
-    --muted-foreground: #BACDF7;
-    --accent: #1E293B;
-    --accent-foreground: #769CEF;
+    --background: #0F0C0B;
+    --foreground: #FAF9F7;
+    --card: #1B1715;
+    --card-foreground: #FAF9F7;
+    --popover: #1B1715;
+    --popover-foreground: #FAF9F7;
+    --primary: #FF8050;
+    --primary-foreground: #0F0C0B;
+    --secondary: #1B1715;
+    --secondary-foreground: #FF8050;
+    --muted: #1B1715;
+    --muted-foreground: #FFCBB5;
+    --accent: #1B1715;
+    --accent-foreground: #FF8050;
     --destructive: #FD8282;
-    --border: #334155;
-    --input: #334155;
-    --ring: #769CEF;
+    --border: #433D39;
+    --input: #433D39;
+    --ring: #FF8050;
 }
 
 @layer base {
@@ -215,7 +216,7 @@ body .uppy-Dashboard-inner {
 }
 
 body .uppy-Dashboard-browse {
-  color: #1A56DB !important;
+  color: #E8470E !important;
 }
 
 body .uppy-Dashboard-AddFiles-title {

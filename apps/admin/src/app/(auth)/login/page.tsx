@@ -128,7 +128,7 @@ function LoginContent() {
               Admin Sign In
             </h1>
             <p className="text-zinc-600 text-base font-normal leading-6 text-center">
-              Enter secure credentials to access the Resolv platform command center.
+              Enter secure credentials to access the SortedNow platform command center.
             </p>
           </div>
 
@@ -139,9 +139,9 @@ function LoginContent() {
                 <Input 
                   {...register('email')}
                   type="email"
-                  placeholder="e.g samwood@resolve.com"
+                  placeholder="e.g name@example.com"
                   className={cn(
-                    "h-12 bg-white border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-300 focus-visible:ring-blue-700",
+                    "h-12 bg-white border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-400 focus-visible:ring-blue-700",
                     errors.email && "border-red-500 ring-1 ring-red-500"
                   )}
                 />
@@ -164,7 +164,7 @@ function LoginContent() {
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     className={cn(
-                      "h-12 bg-white border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-300 focus-visible:ring-blue-700 pr-11",
+                      "h-12 bg-white border-zinc-300 rounded-lg px-4 py-3 text-sm placeholder:text-zinc-400 focus-visible:ring-blue-700 pr-11",
                       errors.password && "border-red-500 ring-1 ring-red-500"
                     )}
                   />

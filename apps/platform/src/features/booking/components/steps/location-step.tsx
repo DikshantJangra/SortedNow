@@ -214,7 +214,7 @@ export const LocationStep = () => {
       zoom: 14,
     })
 
-    const marker = new maplibregl.Marker({ draggable: true, color: '#1d4ed8' })
+    const marker = new maplibregl.Marker({ draggable: true, color: '#E8470E' })
       .setLngLat(center)
       .addTo(map)
 

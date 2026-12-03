@@ -31,7 +31,7 @@ const workers: Worker[] = [
     todayJobs: "2 jobs today",
     distance: "5.2 km",
     status: "On the way · 25 min",
-    statusColor: "bg-[#1A56DB]",
+    statusColor: "bg-[#E8470E]",
     image: "/assets/workers/ngozi.png"
   },
   {

@@ -85,7 +85,7 @@ export function Map({ viewport, onViewportChange, markers, className }: MapProps
       if (!map.isStyleLoaded()) { setTimeout(waitForMap, 100); return }
       markers.forEach(({ lngLat, color, label }) => {
         const el = document.createElement('div')
-        el.style.cssText = `width:14px;height:14px;border-radius:50%;background:${color ?? '#1d4ed8'};border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.4);`
+        el.style.cssText = `width:14px;height:14px;border-radius:50%;background:${color ?? '#E8470E'};border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.4);`
         if (label) el.title = label
         const m = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(map)
         markerRefs.current.push(m)

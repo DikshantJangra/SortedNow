@@ -89,7 +89,7 @@ export function AdminLoginForm() {
             Admin Sign In
           </h1>
           <p className="text-zinc-600 text-base font-normal font-inter leading-6">
-            Enter secure credentials to access the Resolv platform command center and operational controls.
+            Enter secure credentials to access the SortedNow platform command center and operational controls.
           </p>
         </div>
 
@@ -106,7 +106,7 @@ export function AdminLoginForm() {
               type="email"
               placeholder="Enter your email"
               className={cn(
-                "h-12 px-4 py-3 rounded-lg border-zinc-300 bg-white text-zinc-900 text-sm font-normal font-inter leading-5 placeholder:text-zinc-300 focus-visible:ring-blue-700",
+                "h-12 px-4 py-3 rounded-lg border-zinc-300 bg-white text-zinc-900 text-sm font-normal font-inter leading-5 placeholder:text-zinc-400 focus-visible:ring-blue-700",
                 form.formState.errors.email && "border-red-500 ring-1 ring-red-500"
               )}
             />
@@ -136,7 +136,7 @@ export function AdminLoginForm() {
                 type={showPassword ? "text" : "password"}
                 placeholder="Enter desired password"
                 className={cn(
-                  "h-12 px-4 py-3 rounded-lg border-zinc-300 bg-white text-zinc-900 text-sm font-normal font-inter leading-5 placeholder:text-zinc-300 focus-visible:ring-blue-700 pr-12",
+                  "h-12 px-4 py-3 rounded-lg border-zinc-300 bg-white text-zinc-900 text-sm font-normal font-inter leading-5 placeholder:text-zinc-400 focus-visible:ring-blue-700 pr-12",
                   form.formState.errors.password && "border-red-500 ring-1 ring-red-500"
                 )}
               />

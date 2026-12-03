@@ -15,7 +15,7 @@ export function getResetPasswordEmailTemplate(resetUrl: string, userName: string
 
           <!-- Header -->
           <tr>
-            <td style="background-color: #1d4ed8; padding: 36px 20px; text-align: center;">
+            <td style="background-color: #E8470E; padding: 36px 20px; text-align: center;">
               <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.3px;">SortedNow</h1>
             </td>
           </tr>
@@ -34,7 +34,7 @@ export function getResetPasswordEmailTemplate(resetUrl: string, userName: string
                 <tr>
                   <td align="center">
                     <a href="${resetUrl}"
-                      style="display: inline-block; padding: 14px 40px; background-color: #1d4ed8; color: #ffffff; text-decoration: none; border-radius: 8px; font-size: 15px; font-weight: 600;">
+                      style="display: inline-block; padding: 14px 40px; background-color: #E8470E; color: #ffffff; text-decoration: none; border-radius: 8px; font-size: 15px; font-weight: 600;">
                       Reset Password
                     </a>
                   </td>
@@ -52,7 +52,7 @@ export function getResetPasswordEmailTemplate(resetUrl: string, userName: string
                 If the button doesn't work, copy and paste this link into your browser:
               </p>
               <p style="margin: 0;">
-                <a href="${resetUrl}" style="color: #1d4ed8; font-size: 13px; word-break: break-all;">${resetUrl}</a>
+                <a href="${resetUrl}" style="color: #E8470E; font-size: 13px; word-break: break-all;">${resetUrl}</a>
               </p>
 
               <p style="color: #9ca3af; font-size: 13px; line-height: 1.6; margin: 24px 0 0;">

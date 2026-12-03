@@ -132,7 +132,7 @@ export const IssueDetailsStep = () => {
             value={issueDetails}
             onChange={(e) => setIssueDetails(e.target.value)}
             placeholder="Tell us exactly what happened, when it started..."
-            className="flex-1 resize-none border-stone-300 rounded-lg p-4 text-sm font-normal text-zinc-600 focus:border-blue-700 placeholder:text-zinc-300"
+            className="flex-1 resize-none border-stone-300 rounded-lg p-4 text-sm font-normal text-zinc-600 focus:border-blue-700 placeholder:text-zinc-400"
           />
         </div>
 

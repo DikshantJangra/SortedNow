@@ -200,13 +200,13 @@ export function setupSocketIO(server: any) {
                 subject: `New Message from ${senderName} on SortedNow`,
                 html: `
                   <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px">
-                    <h2 style="color:#1d4ed8">New Message</h2>
+                    <h2 style="color:#E8470E">New Message</h2>
                     <p>Hi <strong>${escapeHtml(recipientUser.name || 'there')}</strong>,</p>
                     <p>You have received a new message from <strong>${escapeHtml(senderName)}</strong>:</p>
-                    <blockquote style="background:#f3f4f6;padding:16px;border-left:4px solid #1d4ed8;margin:16px 0;border-radius:4px">
+                    <blockquote style="background:#f3f4f6;padding:16px;border-left:4px solid #E8470E;margin:16px 0;border-radius:4px">
                       ${data.message ? escapeHtml(data.message) : '<i>Sent an attachment</i>'}
                     </blockquote>
-                    <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/messages" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Reply Now</a>
+                    <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/messages" style="display:inline-block;background:#E8470E;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Reply Now</a>
                   </div>
                 `,
               });

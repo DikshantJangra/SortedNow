@@ -22,8 +22,8 @@ const faqs = [
     icon: HiOutlineClock,
   },
   {
-    question: 'Are your Resolv Pro partners verified?',
-    answer: 'Every Resolv Pro partner is certified, identity verified, and background checked before entering your home.',
+    question: 'Are your SortedNow Pro partners verified?',
+    answer: 'Every SortedNow Pro partner is certified, identity verified, and background checked before entering your home.',
     icon: HiOutlineShieldCheck,
   },
   {
@@ -57,7 +57,7 @@ const faqs = [
     icon: HiOutlineCurrencyDollar,
   },
   {
-    question: 'What services does Resolv cover?',
+    question: 'What services does SortedNow cover?',
     answer: 'Plumbing, electrical, HVAC, appliance repair, and maintenance available on-demand or scheduled.',
     icon: HiOutlineWrenchScrewdriver,
   },
@@ -123,7 +123,7 @@ export const ContactFAQ = () => {
                   value={formData.firstName}
                   onChange={handleInputChange}
                   placeholder="e.g Yemi"
-                  className="h-12 px-4 py-3 rounded-lg border border-zinc-300 bg-white text-sm text-neutral-700 placeholder:text-zinc-300 focus:border-blue-700 outline-none transition-all"
+                  className="h-12 px-4 py-3 rounded-lg border border-zinc-300 bg-white text-sm text-neutral-700 placeholder:text-zinc-400 focus:border-blue-700 outline-none transition-all"
                   required
                 />
               </div>
@@ -139,7 +139,7 @@ export const ContactFAQ = () => {
                   value={formData.lastName}
                   onChange={handleInputChange}
                   placeholder="e.g Samuel"
-                  className="h-12 px-4 py-3 rounded-lg border border-zinc-300 bg-white text-sm text-neutral-700 placeholder:text-zinc-300 focus:border-blue-700 outline-none transition-all"
+                  className="h-12 px-4 py-3 rounded-lg border border-zinc-300 bg-white text-sm text-neutral-700 placeholder:text-zinc-400 focus:border-blue-700 outline-none transition-all"
                   required
                 />
               </div>
@@ -155,7 +155,7 @@ export const ContactFAQ = () => {
                   value={formData.email}
                   onChange={handleInputChange}
                   placeholder="e.g Yemi.fig@mail.com"
-                  className="h-12 px-4 py-3 rounded-lg border border-zinc-300 bg-white text-sm text-neutral-700 placeholder:text-zinc-300 focus:border-blue-700 outline-none transition-all"
+                  className="h-12 px-4 py-3 rounded-lg border border-zinc-300 bg-white text-sm text-neutral-700 placeholder:text-zinc-400 focus:border-blue-700 outline-none transition-all"
                   required
                 />
               </div>
@@ -170,7 +170,7 @@ export const ContactFAQ = () => {
                   value={formData.message}
                   onChange={handleInputChange}
                   placeholder="Type here..."
-                  className="h-36 p-3 rounded-lg border border-zinc-300 bg-white text-sm text-neutral-700 placeholder:text-zinc-300 focus:border-blue-700 outline-none transition-all resize-none"
+                  className="h-36 p-3 rounded-lg border border-zinc-300 bg-white text-sm text-neutral-700 placeholder:text-zinc-400 focus:border-blue-700 outline-none transition-all resize-none"
                   required
                 />
               </div>

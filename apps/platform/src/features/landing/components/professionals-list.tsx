@@ -6,7 +6,7 @@ const professionals = [
     role: "Plumber",
     roleClass: "bg-[#EF4444]/10 text-[#EF4444]",
     status: "On the way · 25 min",
-    statusClass: "bg-[#1D4ED8]/90 text-white",
+    statusClass: "bg-[#E8470E]/90 text-white",
     rating: "4.6",
     jobs: "75+ jobs",
     location: "Yaba",
@@ -19,7 +19,7 @@ const professionals = [
   {
     name: "James A.",
     role: "Plumber",
-    roleClass: "bg-[#1D4ED8]/10 text-[#1D4ED8]",
+    roleClass: "bg-[#E8470E]/10 text-[#E8470E]",
     status: "Available now",
     statusClass: "bg-[#10B981]/90 text-white",
     rating: "4.9",
@@ -80,7 +80,7 @@ const professionals = [
 
 export const ProfessionalsList = () => {
   return (
-    <section className="overflow-hidden bg-gradient-to-b from-[#F8FAFC] to-white pb-10 pt-8">
+    <section className="overflow-hidden bg-gradient-to-b from-[#FAF9F7] to-white pb-10 pt-8">
       <div className="mx-auto max-w-[1440px] px-0">
         <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex w-max gap-5 px-4 pb-8 lg:px-8">
