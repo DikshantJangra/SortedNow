@@ -1,14 +1,16 @@
 {
-  "name": "electrical-and-plumbing-services",
+  "name": "@sortednow/server",
   "version": "1.0.0",
-  "description": "Backend API with Hono, Better Auth, and Scalar documentation",
+  "description": "SortedNow backend API with Hono, Better Auth, and Scalar documentation",
   "main": "dist/index.js",
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "debug": "tsx watch --inspect src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/**/*.test.ts"
   },
   "keywords": [],
   "author": "",
@@ -34,5 +36,6 @@
     "@types/node": "^20.19.39",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"
-  }
+  },
+  "private": true
 }
