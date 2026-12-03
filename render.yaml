@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: electrical-plumbing-api
+    name: sortednow-api
     env: docker
     plan: free
     region: oregon
