@@ -1,98 +1,36 @@
-# ⚡ SortedNow (Monorepo)
+<img src="assets/icon.svg" width="64" height="64" alt="">
 
-**Premium Electrical & Plumbing Services Platform**
+# SortedNow
 
-SortedNow is a modern, high-fidelity platform designed to streamline the booking and management of essential home services. Built as a **Turborepo Monorepo**, it maintains a unified design system and shared API logic across its multiple interfaces.
+Electrical and plumbing services platform. pnpm + Turborepo monorepo.
 
----
+| Path | What | Port |
+|---|---|---|
+| `apps/platform` | Customer and engineer web app (Next.js) | 3001 |
+| `apps/admin` | Admin panel (Next.js) | 3002 |
+| `apps/api` | Hono API, MongoDB, Better Auth, Socket.IO | 3000 |
+| `packages/api` | API client, endpoints, types | |
+| `packages/ui` | Shared components | |
 
-## 🛠️ Technology Stack
-
-- **Monorepo Engine:** [Turborepo](https://turbo.build)
-- **Framework:** [Next.js 15+](https://nextjs.org) (App Router) + [React 19](https://react.dev)
-- **Styling:** [Tailwind CSS v4](https://tailwindcss.com) + [Shadcn UI](https://ui.shadcn.com)
-- **Animations:** [Framer Motion](https://framer.com/motion) + [tw-animate-css](https://github.com/thefubuki/tw-animate-css)
-- **State Management:** [Zustand](https://zustand-demo.pmnd.rs) + [TanStack Query v5](https://tanstack.com/query)
-- **API Client:** Shared [Axios](https://axios-http.com) package with custom interceptors
-- **Forms:** [React Hook Form](https://react-hook-form.com) + [Zod](https://zod.dev)
-
----
-
-## 📦 Workspace Architecture
-
-This project is organized into shared packages and independent applications:
-
-### Applications (`apps/`)
-- **`apps/platform`**: The main customer-facing booking and dashboard application.
-- **`apps/admin`**: The administrative control panel for managing users, bookings, and financial statistics.
-
-### Shared Packages (`packages/`)
-- **`packages/ui`**: Centralized design system containing all Shadcn UI components and the `cn` utility.
-- **`packages/api`**: Shared logic including the `apiClient`, `ENDPOINTS` registry, and generated types.
-
----
-
-## 🔌 Backend & API Integration
-
-This project follows a **Spec-First** approach for backend integration to ensure 100% type safety.
-
-### 🏗️ Type Generation
-We use `openapi-typescript` to generate live types from our backend schema.
+## Setup
 
 ```bash
-# Update shared types from the latest openapi.json
-npm run generate-api
-```
-*Generated types live in `packages/api/src/api.d.ts`.*
-
----
-
-## 🚀 Getting Started
-
-### 1. Prerequisites
-- Node.js 20+
-- npm
-
-### 2. Installation
-```bash
-git clone <repo-url>
-cd sortednow
-npm install
+pnpm install
+cp apps/api/.env.example apps/api/.env
+cp apps/platform/.env.example apps/platform/.env.local
+cp apps/admin/.env.example apps/admin/.env.local
+pnpm dev
 ```
 
-### 3. Run Development Servers
-You can run all applications simultaneously or pick a specific one:
+The API needs a TLS MongoDB (for example Atlas). Without `NEXT_PUBLIC_API_URL`, the web apps use the production API.
 
-```bash
-# Run all (Platform + Admin)
-npm run dev
+## Commands
 
-# Run only Platform
-npm run dev --workspace=platform
+`pnpm build`, `pnpm typecheck`, `pnpm start`, `pnpm --filter platform dev`
 
-# Run only Admin
-npm run dev --workspace=admin
-```
+## Deploy
 
----
+- Web: one Vercel project each, root directory `apps/platform` or `apps/admin`.
+- API: `Dockerfile` and `render.yaml` at the repo root.
 
-## 📂 Internal Directory Structure (Platform)
-
-Within `apps/platform/src`:
-- `app/`: Next.js App Router (Routes & Layouts)
-- `features/`: Feature-sliced components and hooks (e.g., `landing`, `booking`)
-- `components/`: App-specific shared components
-- `store/`: Global Zustand stores
-
----
-
-## 🎨 Design System
-The design follows a premium "Glassmorphism" and "Dark Mode" aesthetic with:
-- Custom color palettes (Harmonious HSL values)
-- Sticky stacking card animations in the Service Grid
-- Fluid responsive layouts for all screen sizes
-
----
-
-## 📖 Guidelines for Developers
-For a deep dive into implementation rules, state boundaries, and coding standards, refer to [**AGENTS.md**](./AGENTS.md).
+API reference: [API.md](API.md), live docs at `/docs`.
