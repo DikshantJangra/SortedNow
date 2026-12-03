@@ -19,10 +19,6 @@ const initAuth = async () => {
       'http://localhost:3001',
       'http://localhost:3002',
       'http://localhost:3003',
-      'http://localhost:3001',
-      'http://localhost:3001',
-      'http://localhost:3001',
-      'http://localhost:3001',
       ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS?.split(',').filter(Boolean) || []),
     ],
     database: mongodbAdapter(db, { client }),
@@ -36,7 +32,7 @@ const initAuth = async () => {
         role: {
           type: 'string',
           required: false,
-          input: true, // Users CAN set this during sign-up
+          input: false, // assigned server-side only
           defaultValue: 'user', // Default role for new users if not specified
         },
         image: {
