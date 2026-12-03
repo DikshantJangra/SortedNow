@@ -9,8 +9,6 @@ let db: Db;
 async function connectDB() {
   if (!client) {
     client = new MongoClient(uri, {
-      tls: true,
-      tlsAllowInvalidCertificates: false,
       serverSelectionTimeoutMS: 5000,
       connectTimeoutMS: 10000,
     });
