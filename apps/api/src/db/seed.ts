@@ -15,6 +15,11 @@ export async function seedAdmin() {
       return;
     }
 
+    if (process.env.NODE_ENV === 'production' && !(process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD)) {
+      logger.warn('No admin seeded: set ADMIN_EMAIL and ADMIN_PASSWORD');
+      return;
+    }
+
     const auth = await getAuth();
 
     // Create admin user using Better Auth signUp
@@ -43,8 +48,6 @@ export async function seedAdmin() {
     );
 
     logger.info({ email: adminEmail }, '✅ Admin user created successfully');
-    logger.info('⚠️  Default credentials - Email: ' + adminEmail + ', Password: ' + adminPassword);
-    logger.info('⚠️  Please change the admin password after first login!');
   } catch (error: any) {
     logger.error({ error: error.message }, '❌ Failed to seed admin user');
   }

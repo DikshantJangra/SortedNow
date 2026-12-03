@@ -1,3 +1,4 @@
+import './lib/env.js'; // must stay first
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
@@ -112,6 +113,9 @@ app.get('/uploads/*', async (c) => {
   }
 });
 
+// Liveness probe for the host
+app.get('/health', (c) => c.json({ status: 'ok' }));
+
 // Health check
 app.get('/', (c) => {
   return c.json({
@@ -131,7 +135,8 @@ const host = '0.0.0.0'; // Important for Docker/Render
 seedAdmin().then(async () => {
   // Seed test users (customer and engineer)
   await seedCategoriesAndServices()
-  return seedTestUsers();
+  // Demo accounts have known passwords: opt in only
+  if (process.env.SEED_TEST_USERS === 'true') return seedTestUsers();
 
 }).then(() => {
   // Start cron jobs
