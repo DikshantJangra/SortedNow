@@ -178,31 +178,23 @@ export class PaymentVerificationService {
             }
 
             const amountInNaira = PaystackService.koboToNaira(verification.data.amount);
-            const newBalance = (wallet.balance || 0) + amountInNaira;
 
-            // Update wallet
-            await walletsCollection.updateOne(
+            // Claim the pending transaction first so webhook and redirect cannot both credit it
+            const claim = await transactionsCollection.updateOne(
+                { id: transaction.id, status: 'pending' },
+                { $set: { status: 'completed', updatedAt: new Date() } }
+            );
+            if (!claim.modifiedCount) {
+                return { success: false, message: 'Transaction already processed' };
+            }
+
+            const updated = await walletsCollection.findOneAndUpdate(
                 { id: wallet.id },
-                {
-                    $set: {
-                        balance: newBalance,
-                        totalDeposits: (wallet.totalDeposits || 0) + amountInNaira,
-                        updatedAt: new Date(),
-                    },
-                }
+                { $inc: { balance: amountInNaira, totalDeposits: amountInNaira }, $set: { updatedAt: new Date() } },
+                { returnDocument: 'after' }
             );
-
-            // Update transaction
-            await transactionsCollection.updateOne(
-                { id: transaction.id },
-                {
-                    $set: {
-                        status: 'completed',
-                        balanceAfter: newBalance,
-                        updatedAt: new Date(),
-                    },
-                }
-            );
+            const newBalance = updated!.balance;
+            await transactionsCollection.updateOne({ id: transaction.id }, { $set: { balanceAfter: newBalance } });
 
             logger.info({ userId, amount: amountInNaira, reference }, 'Deposit verified and wallet credited via service');
             return { success: true, balance: newBalance };

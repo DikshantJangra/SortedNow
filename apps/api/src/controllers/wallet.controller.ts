@@ -4,6 +4,7 @@ import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
 import { PaystackService } from '../lib/paystack.js';
 import { PaystackIdentityService } from '../lib/paystack-identity.js';
+import { isValidPaystackSignature } from '../lib/security.js';
 import { PaymentVerificationService } from '../services/payment-verification.service.js';
 
 export class WalletController {
@@ -360,85 +361,27 @@ export class WalletController {
   // Paystack webhook handler
   static async paystackWebhook(c: Context) {
     try {
-      const body = await c.req.json();
-      const event = body.event;
-      const data = body.data;
+      const rawBody = await c.req.text();
+      if (!isValidPaystackSignature(rawBody, c.req.header('x-paystack-signature'), process.env.PAYSTACK_SECRET_KEY)) {
+        logger.warn('Rejected Paystack webhook with invalid signature');
+        return c.json({ error: 'Invalid signature' }, 401);
+      }
 
-      logger.info({ event, reference: data.reference }, 'Paystack webhook received');
-
-      // Verify webhook signature (optional but recommended)
-      const signature = c.req.header('x-paystack-signature');
-      // TODO: Implement signature verification for production
+      const { event, data } = JSON.parse(rawBody);
+      logger.info({ event, reference: data?.reference }, 'Paystack webhook received');
 
       if (event === 'charge.success') {
-        const reference = data.reference;
         const db = await getDB();
-        const transactionsCollection = db.collection('transactions');
-        const walletsCollection = db.collection('wallets');
-
-        // Find transaction
-        const transaction = await transactionsCollection.findOne({
-          reference,
+        const transaction = await db.collection('transactions').findOne({
+          reference: String(data.reference),
           type: 'deposit',
           status: 'pending',
         });
 
-        if (!transaction) {
-          logger.warn({ reference }, 'Transaction not found for webhook');
-          return ResponseHelper.ok(c, { message: 'Transaction not found' });
+        // Re-verifies with Paystack and credits the wallet at most once
+        if (transaction) {
+          await PaymentVerificationService.verifyDeposit(transaction.reference, transaction.userId);
         }
-
-        // Get wallet
-        const wallet = await walletsCollection.findOne({ id: transaction.walletId });
-        if (!wallet) {
-          logger.error({ walletId: transaction.walletId }, 'Wallet not found for webhook');
-          return ResponseHelper.ok(c, { message: 'Wallet not found' });
-        }
-
-        // Convert amount from kobo to naira
-        const amountInNaira = PaystackService.koboToNaira(data.amount);
-
-        // Update wallet balance
-        const newBalance = wallet.balance + amountInNaira;
-        const newTotalDeposits = wallet.totalDeposits + amountInNaira;
-
-        await walletsCollection.updateOne(
-          { id: wallet.id },
-          {
-            $set: {
-              balance: newBalance,
-              totalDeposits: newTotalDeposits,
-              updatedAt: new Date(),
-            },
-          }
-        );
-
-        // Update transaction
-        await transactionsCollection.updateOne(
-          { id: transaction.id },
-          {
-            $set: {
-              status: 'completed',
-              balanceAfter: newBalance,
-              metadata: {
-                ...transaction.metadata,
-                webhookData: data,
-                verifiedAt: new Date(),
-              },
-              updatedAt: new Date(),
-            },
-          }
-        );
-
-        logger.info(
-          {
-            userId: transaction.userId,
-            amount: amountInNaira,
-            reference,
-            newBalance,
-          },
-          'Deposit verified via webhook and wallet credited'
-        );
       }
 
       return ResponseHelper.ok(c, { message: 'Webhook processed' });
