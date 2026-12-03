@@ -1,8 +1,16 @@
 import { Context } from 'hono';
 import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
+import { isOwnUpload } from '../lib/security.js';
 import * as path from 'path';
 import * as fs from 'fs/promises';
+
+// Extension comes from the validated type, never from the client's file name
+const extensions: Record<string, string> = {
+  'image/jpeg': '.jpg', 'image/jpg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp',
+  'application/pdf': '.pdf', 'application/msword': '.doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+};
 
 export class UploadController {
   // Upload single or multiple files (authenticated users)
@@ -93,7 +101,7 @@ export class UploadController {
           // Generate unique filename
           const timestamp = Date.now();
           const randomString = Math.random().toString(36).substring(7);
-          const extension = path.extname(file.name);
+          const extension = extensions[file.type];
           const filename = `${user.id}_${timestamp}_${randomString}${extension}`;
           const filepath = path.join(uploadsDir, filename);
 
@@ -143,7 +151,7 @@ export class UploadController {
         // Generate unique filename
         const timestamp = Date.now();
         const randomString = Math.random().toString(36).substring(7);
-        const extension = path.extname(file.name);
+        const extension = extensions[file.type];
         const filename = `${user.id}_${timestamp}_${randomString}${extension}`;
         const filepath = path.join(uploadsDir, filename);
 
@@ -204,7 +212,7 @@ export class UploadController {
 
       for (const fname of filesToDelete) {
         // Security check: ensure filename belongs to the user
-        if (!fname.startsWith(user.id)) {
+        if (!isOwnUpload(fname, user.id)) {
           results.failed.push({ filename: fname, reason: 'You can only delete your own files' });
           continue;
         }

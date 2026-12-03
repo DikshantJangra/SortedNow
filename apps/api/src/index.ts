@@ -24,14 +24,11 @@ app.use(
   '*',
   cors({
     origin: [
-      process.env.CORS_ORIGIN || 'http://localhost:3001',
+      ...(process.env.CORS_ORIGIN || 'http://localhost:3001').split(','),
       'http://localhost:3000',
       'http://localhost:3001',
       'http://localhost:3002',
       'http://localhost:3003',
-      'http://localhost:3001',
-      'http://localhost:3001',
-      'http://localhost:3001',
     ],
     allowHeaders: ['Content-Type', 'Authorization'],
     allowMethods: ['POST', 'GET', 'OPTIONS', 'PUT', 'DELETE'],
@@ -78,7 +75,9 @@ app.get('/uploads/*', async (c) => {
   const path = await import('path');
 
   try {
-    const fullPath = path.join(process.cwd(), 'uploads', filepath);
+    const uploadsDir = path.resolve(process.cwd(), 'uploads');
+    const fullPath = path.resolve(uploadsDir, filepath);
+    if (!fullPath.startsWith(uploadsDir + path.sep)) return c.notFound();
     const file = await readFile(fullPath);
     const ext = path.extname(filepath).toLowerCase();
 
@@ -98,6 +97,7 @@ app.get('/uploads/*', async (c) => {
     return new Response(file, {
       headers: {
         'Content-Type': contentType,
+        'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'public, max-age=31536000',
         'Access-Control-Allow-Origin': '*',
       },
@@ -115,7 +115,7 @@ app.get('/uploads/*', async (c) => {
 // Health check
 app.get('/', (c) => {
   return c.json({
-    message: 'Electrical and Plumbing Services API',
+    message: 'SortedNow API',
     status: 'running',
     docs: '/docs',
   });
