@@ -1,3 +1,4 @@
+import { escapeHtml } from '../lib/security.js';
 import { Context } from 'hono';
 import { ObjectId } from 'mongodb';
 import { getDB } from '../db/index.js';
@@ -573,6 +574,13 @@ export class BookingController {
     }
   }
 
+  // Engineer fields safe to show to anyone on a booking (no ID documents, bank or guarantor data)
+  private static publicEngineer(e: any) {
+    const keys = ['id', 'userId', 'name', 'fullName', 'image', 'phone', 'email', 'role', 'rating', 'completedJobs',
+      'category', 'categoryId', 'categoryName', 'primarySpecialty', 'isOnline', 'location', 'reviews'];
+    return Object.fromEntries(keys.filter((k) => e[k] !== undefined).map((k) => [k, e[k]]));
+  }
+
   // Helper to populate service and engineer details
   private static async populateBookingDetails(booking: any, db: any) {
     const servicesCollection = db.collection('services');
@@ -641,16 +649,16 @@ export class BookingController {
           .sort({ createdAt: -1 })
           .limit(10)
           .toArray();
-        booking.engineer = {
+        booking.engineer = BookingController.publicEngineer({
           ...engineer,
-          image: engineerUser?.image || engineer.image || engineer.idDocument || '',
+          image: engineerUser?.image || engineer.image || '',
           reviews: reviews.map((r: any) => ({
             rating: r.rating,
             comment: r.comment,
             customerName: r.customerName,
             createdAt: r.createdAt,
           })),
-        };
+        });
       } else {
         booking.engineer = null;
       }
@@ -664,9 +672,9 @@ export class BookingController {
       const engineers = await engineersCollection
         .find({ id: { $in: booking.engineerIds } })
         .toArray();
-      booking.engineers = engineers; // Keep engineers array for potential future use
+      booking.engineers = engineers.map(BookingController.publicEngineer); // Keep engineers array for potential future use
       if (engineers.length > 0) {
-        booking.engineer = engineers[0]; // Assign the first engineer for display
+        booking.engineer = booking.engineers[0]; // Assign the first engineer for display
       }
     } else if (!booking.engineerIds) {
       booking.engineers = [];
@@ -1191,14 +1199,14 @@ export class BookingController {
             <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px">
               <h2 style="color:#1d4ed8">New Booking Request</h2>
               ${onlineStatus}
-              <p>Hi <strong>${engineer.name}</strong>,</p>
+              <p>Hi <strong>${escapeHtml(engineer.name)}</strong>,</p>
               <p>A customer has selected you for a service booking.</p>
               <table style="width:100%;border-collapse:collapse;margin:16px 0">
-                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Service</td><td style="padding:8px;font-weight:600">${service?.name || 'N/A'}</td></tr>
-                <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Customer</td><td style="padding:8px;font-weight:600">${user.name}</td></tr>
-                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Location</td><td style="padding:8px;font-weight:600">${booking.location?.city}, ${booking.location?.state}</td></tr>
-                <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Scheduled</td><td style="padding:8px;font-weight:600">${booking.scheduledDate || 'ASAP'} ${booking.scheduledTime || ''}</td></tr>
-                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Issue</td><td style="padding:8px">${booking.issueDetails}</td></tr>
+                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Service</td><td style="padding:8px;font-weight:600">${escapeHtml(service?.name || 'N/A')}</td></tr>
+                <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Customer</td><td style="padding:8px;font-weight:600">${escapeHtml(user.name)}</td></tr>
+                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Location</td><td style="padding:8px;font-weight:600">${escapeHtml(booking.location?.city)}, ${escapeHtml(booking.location?.state)}</td></tr>
+                <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Scheduled</td><td style="padding:8px;font-weight:600">${escapeHtml(booking.scheduledDate || 'ASAP')} ${escapeHtml(booking.scheduledTime || '')}</td></tr>
+                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Issue</td><td style="padding:8px">${escapeHtml(booking.issueDetails)}</td></tr>
               </table>
               <a href="${process.env.FRONTEND_URL}/messages?tab=Request" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">View Booking Request</a>
             </div>
@@ -1214,15 +1222,15 @@ export class BookingController {
           html: `
             <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px">
               <h2 style="color:#1d4ed8">Pro Partner Assigned</h2>
-              <p>Hi <strong>${user.name}</strong>,</p>
-              <p>Your booking request has been sent to <strong>${engineer.name}</strong>.</p>
+              <p>Hi <strong>${escapeHtml(user.name)}</strong>,</p>
+              <p>Your booking request has been sent to <strong>${escapeHtml(engineer.name)}</strong>.</p>
               <table style="width:100%;border-collapse:collapse;margin:16px 0">
-                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Service</td><td style="padding:8px;font-weight:600">${service?.name || 'N/A'}</td></tr>
-                <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Professional</td><td style="padding:8px;font-weight:600">${engineer.name}</td></tr>
-                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Location</td><td style="padding:8px;font-weight:600">${booking.location?.city}, ${booking.location?.state}</td></tr>
-                <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Scheduled</td><td style="padding:8px;font-weight:600">${booking.scheduledDate || 'ASAP'} ${booking.scheduledTime || ''}</td></tr>
+                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Service</td><td style="padding:8px;font-weight:600">${escapeHtml(service?.name || 'N/A')}</td></tr>
+                <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Professional</td><td style="padding:8px;font-weight:600">${escapeHtml(engineer.name)}</td></tr>
+                <tr><td style="padding:8px;color:#6b7280;font-size:13px">Location</td><td style="padding:8px;font-weight:600">${escapeHtml(booking.location?.city)}, ${escapeHtml(booking.location?.state)}</td></tr>
+                <tr style="background:#f9fafb"><td style="padding:8px;color:#6b7280;font-size:13px">Scheduled</td><td style="padding:8px;font-weight:600">${escapeHtml(booking.scheduledDate || 'ASAP')} ${escapeHtml(booking.scheduledTime || '')}</td></tr>
               </table>
-              <a href="${process.env.FRONTEND_URL}/bookings/${bookingId}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Track Booking</a>
+              <a href="${process.env.FRONTEND_URL}/bookings/${escapeHtml(bookingId)}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Track Booking</a>
             </div>
           `,
         });
