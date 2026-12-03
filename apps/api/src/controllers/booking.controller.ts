@@ -243,22 +243,6 @@ export class BookingController {
       // Find verified active engineers — match by assignedServices OR assignedCategories
       const categoryId = service?.categoryId;
 
-      // DEBUG: dump all engineers raw to see their actual field values
-      const allEngineersRaw = await engineersCollection.find({}).toArray();
-      logger.info({
-        total: allEngineersRaw.length,
-        engineers: allEngineersRaw.map((e: any) => ({
-          id: e.id,
-          name: e.name,
-          isActive: e.isActive,
-          verificationStatus: e.verificationStatus,
-          assignedServices: e.assignedServices,
-          assignedCategories: e.assignedCategories,
-          categoryId: e.categoryId,
-          category: e.category,
-        }))
-      }, '🗄️ ALL engineers in DB (raw dump)');
-
       const allEngineers = await engineersCollection.find({
         isActive: true,
         isVerified: true,
@@ -874,24 +858,6 @@ export class BookingController {
         ? await servicesCollection.findOne({ id: bookingServiceIds[0] })
         : null;
       const categoryId = firstService?.categoryId;
-
-      // DEBUG: dump all engineers raw
-      const allEngineersRaw = await engineersCollection.find({}).toArray();
-      logger.info({
-        total: allEngineersRaw.length,
-        serviceIds: bookingServiceIds,
-        categoryId,
-        engineers: allEngineersRaw.map((e: any) => ({
-          id: e.id,
-          name: e.name,
-          isActive: e.isActive,
-          verificationStatus: e.verificationStatus,
-          assignedServices: e.assignedServices,
-          assignedCategories: e.assignedCategories,
-          categoryId: e.categoryId,
-          category: e.category,
-        }))
-      }, '🗄️ getAvailableEngineers — ALL engineers raw dump');
 
       // Find engineers assigned to this service OR this category
       const engineerQuery: any = {
