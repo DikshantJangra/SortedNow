@@ -57,21 +57,25 @@ export class PaymentController {
         );
       }
 
-      // Start transaction-like operations
-      const balanceBefore = wallet.balance;
-      const balanceAfter = balanceBefore - totalCost;
-
-      // Deduct from wallet
-      await walletsCollection.updateOne(
-        { userId: user.id },
-        {
-          $set: {
-            balance: balanceAfter,
-            totalSpent: (wallet.totalSpent || 0) + totalCost,
-            updatedAt: new Date(),
-          },
-        }
+      // Claim the booking, then debit only if funds remain: no double or overdrawn payment
+      const claimed = await bookingsCollection.updateOne(
+        { id: bookingId, status: 'payment_pending' },
+        { $set: { status: 'processing_payment' } }
       );
+      if (!claimed.modifiedCount) {
+        return ResponseHelper.conflict(c, 'Payment already made for this booking');
+      }
+      const debited = await walletsCollection.findOneAndUpdate(
+        { userId: user.id, balance: { $gte: totalCost } },
+        { $inc: { balance: -totalCost, totalSpent: totalCost }, $set: { updatedAt: new Date() } },
+        { returnDocument: 'after' }
+      );
+      if (!debited) {
+        await bookingsCollection.updateOne({ id: bookingId }, { $set: { status: 'payment_pending' } });
+        return ResponseHelper.badRequest(c, 'Insufficient balance');
+      }
+      const balanceAfter = debited.balance;
+      const balanceBefore = balanceAfter + totalCost;
 
       // Create transaction record
       const transaction = {
@@ -243,19 +247,20 @@ export class PaymentController {
       const materialVendorPayout = escrow.materialCost * 0.8;
       const platformRevenue = escrow.platformFee;
 
-      // Credit engineer wallet
-      const engineerBalanceBefore = engineerWallet.balance;
-      const engineerBalanceAfter = engineerBalanceBefore + engineerPayout;
+      // Claim the escrow first so it cannot be released twice
+      const claim = await escrowCollection.updateOne({ id: escrow.id, status: 'held' }, { $set: { status: 'released' } });
+      if (!claim.modifiedCount) {
+        return ResponseHelper.notFound(c, 'Escrow not found or already released');
+      }
 
-      await walletsCollection.updateOne(
+      // Credit engineer wallet
+      const credited = await walletsCollection.findOneAndUpdate(
         { userId: engineer.userId },
-        {
-          $set: {
-            balance: engineerBalanceAfter,
-            updatedAt: new Date(),
-          },
-        }
+        { $inc: { balance: engineerPayout }, $set: { updatedAt: new Date() } },
+        { returnDocument: 'after' }
       );
+      const engineerBalanceAfter = credited!.balance;
+      const engineerBalanceBefore = engineerBalanceAfter - engineerPayout;
 
       // Create transaction for engineer
       const engineerTransaction = {

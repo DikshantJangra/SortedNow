@@ -4,6 +4,7 @@ import { logger } from '../lib/logger.js';
 import { ResponseHelper } from '../lib/response.js';
 import { PaystackService } from '../lib/paystack.js';
 import { PaystackIdentityService } from '../lib/paystack-identity.js';
+import { isCustomer, isProfessional } from '../lib/roles.js';
 import { isValidPaystackSignature } from '../lib/security.js';
 import { PaymentVerificationService } from '../services/payment-verification.service.js';
 
@@ -246,7 +247,7 @@ export class WalletController {
       const { amount } = body;
 
       // Validate amount
-      if (!amount || amount <= 0) {
+      if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
         return ResponseHelper.badRequest(c, 'Invalid amount. Amount must be greater than 0');
       }
 
@@ -763,7 +764,7 @@ export class WalletController {
       }
 
       // Check if user is an engineer
-      if (user.role !== 'Work as a Professional') {
+      if (!isProfessional(user.role)) {
         return ResponseHelper.forbidden(c, 'Only engineers can withdraw funds');
       }
 
@@ -771,7 +772,7 @@ export class WalletController {
       const { amount } = body;
 
       // Validate amount
-      if (!amount || amount <= 0) {
+      if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
         return ResponseHelper.badRequest(c, 'Invalid amount. Amount must be greater than 0');
       }
 
@@ -799,6 +800,17 @@ export class WalletController {
         return ResponseHelper.badRequest(c, `Insufficient balance. Available: ₦${wallet.balance.toLocaleString()}`);
       }
 
+      // Debit only if the balance still covers it, so parallel requests cannot overdraw
+      const debited = await walletsCollection.findOneAndUpdate(
+        { id: wallet.id, balance: { $gte: amount } },
+        { $inc: { balance: -amount, totalWithdrawals: amount }, $set: { updatedAt: new Date() } },
+        { returnDocument: 'after' }
+      );
+      if (!debited) {
+        return ResponseHelper.badRequest(c, 'Insufficient balance');
+      }
+      const newBalance = debited.balance;
+
       // Create withdrawal transaction
       const transactionsCollection = db.collection('transactions');
       const reference = `WTH-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
@@ -809,8 +821,8 @@ export class WalletController {
         userId: user.id,
         type: 'withdrawal',
         amount,
-        balanceBefore: wallet.balance,
-        balanceAfter: wallet.balance - amount,
+        balanceBefore: newBalance + amount,
+        balanceAfter: newBalance,
         status: 'pending',
         reference,
         description: `Withdrawal of ₦${amount.toLocaleString()} to ${wallet.bankDetails.bankName}`,
@@ -823,21 +835,6 @@ export class WalletController {
       };
 
       await transactionsCollection.insertOne(transaction);
-
-      // Update wallet balance
-      const newBalance = wallet.balance - amount;
-      const newTotalWithdrawals = wallet.totalWithdrawals + amount;
-
-      await walletsCollection.updateOne(
-        { id: wallet.id },
-        {
-          $set: {
-            balance: newBalance,
-            totalWithdrawals: newTotalWithdrawals,
-            updatedAt: new Date(),
-          },
-        }
-      );
 
       // Update transaction status to completed
       await transactionsCollection.updateOne(
@@ -891,7 +888,7 @@ export class WalletController {
       }
 
       // Check if user is a customer
-      if (user.role !== 'Hire a professional') {
+      if (!isCustomer(user.role)) {
         return ResponseHelper.forbidden(c, 'Only customers can top-up wallet');
       }
 
